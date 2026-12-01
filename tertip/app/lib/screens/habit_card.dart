@@ -334,58 +334,60 @@ class HabitCard extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Text(
+                              habit.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: p.text,
+                                fontSize: 20,
+                                height: 1.15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
                             Row(
                               children: [
                                 Flexible(
-                                  child: Text(
-                                    habit.name,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: p.text,
-                                      fontSize: 20,
-                                      height: 1.15,
-                                      fontWeight: FontWeight.w700,
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 250),
+                                    transitionBuilder: (w, a) => FadeTransition(
+                                      opacity: a,
+                                      child: SlideTransition(
+                                        position: Tween(
+                                                begin: const Offset(0, 0.4),
+                                                end: Offset.zero)
+                                            .animate(a),
+                                        child: w,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      subtitle(s),
+                                      key: ValueKey(
+                                          running ? 'run' : subtitle(s)),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: failedQuit ||
+                                                (done &&
+                                                    habit.effTrack ==
+                                                        TrackType.task)
+                                            ? c
+                                            : p.muted,
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w500,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures()
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
-                                if (streak > 1) ...[
+                                if (streak > 1 && !habit.isQuit) ...[
                                   const SizedBox(width: 8),
                                   _StreakChip(streak: streak, color: c),
                                 ],
                               ],
-                            ),
-                            const SizedBox(height: 3),
-                            AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 250),
-                              transitionBuilder: (w, a) => FadeTransition(
-                                opacity: a,
-                                child: SlideTransition(
-                                  position: Tween(
-                                          begin: const Offset(0, 0.4),
-                                          end: Offset.zero)
-                                      .animate(a),
-                                  child: w,
-                                ),
-                              ),
-                              child: Text(
-                                subtitle(s),
-                                key: ValueKey(running ? 'run' : subtitle(s)),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: failedQuit ||
-                                          (done &&
-                                              habit.effTrack == TrackType.task)
-                                      ? c
-                                      : p.muted,
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w500,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures()
-                                  ],
-                                ),
-                              ),
                             ),
                           ],
                         ),

@@ -440,6 +440,7 @@ class BarChart extends StatelessWidget {
   final double? target;
   final String Function(double) fmt;
   final double height;
+  final bool integer;
   const BarChart({
     super.key,
     required this.values,
@@ -448,6 +449,7 @@ class BarChart extends StatelessWidget {
     required this.fmt,
     this.target,
     this.height = 210,
+    this.integer = true,
   });
 
   @override
@@ -456,6 +458,7 @@ class BarChart extends StatelessWidget {
     var maxV = values.isEmpty ? 1.0 : values.reduce(max);
     if (target != null) maxV = max(maxV, target!);
     if (maxV <= 0) maxV = 1;
+    if (integer) maxV = ((maxV / 4).ceil() * 4).toDouble();
     final style =
         TextStyle(color: p.muted, fontSize: 10.5, fontWeight: FontWeight.w600);
     final dense = values.length > 12;
@@ -656,7 +659,7 @@ class Heatmap extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: monthLabels),
+          SizedBox(height: 16, child: Row(children: monthLabels)),
           const SizedBox(height: 4),
           Row(children: cols),
         ],

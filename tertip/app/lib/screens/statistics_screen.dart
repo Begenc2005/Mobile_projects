@@ -297,6 +297,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                         values: timeVals,
                         labels: buckets.map((b) => b.$3).toList(),
                         color: const Color(0xFF4FC3F7),
+                        integer: false,
                         fmt: (v) => fmtHours(v.round()),
                       ),
                       delay: 140,

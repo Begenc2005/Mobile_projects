@@ -8,3 +8,7 @@
 .metadata
 *.iml
 .idea/
+
+# local screenshot rendering
+/test/shots/
+/test/shots_test.dart

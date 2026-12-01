@@ -428,7 +428,7 @@ class _WeekRow extends StatelessWidget {
                 duration: const Duration(milliseconds: 250),
                 child: Container(
                   width: 58,
-                  height: 102,
+                  height: 94,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       begin: Alignment.topCenter,
