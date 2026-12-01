@@ -56,7 +56,12 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          flutter build apk --release --target-platform android-arm,android-arm64 2>&1 | tee build.log || { grep -E -i 'error|failed|what went wrong|\.dart:[0-9]+' build.log | head -25 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          ok=0
+          for attempt in 1 2 3; do
+            if flutter build apk --release --target-platform android-arm,android-arm64 2>&1 | tee build.log; then ok=1; break; fi
+            echo "Build attempt $attempt failed (often a network hiccup), retrying..."; sleep 20
+          done
+          if [ "$ok" != 1 ]; then grep -E -i 'error|failed|what went wrong|\.dart:[0-9]+' build.log | head -25 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; fi
           VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: //; s/+.*//')
           cp build/app/outputs/flutter-apk/app-release.apk "build/Tertip-v${VERSION}.apk"
           ls -la build/*.apk
