@@ -280,6 +280,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
                       target: h.isQuit || h.effTrack == TrackType.task
                           ? null
                           : h.effTarget.toDouble(),
+                      integer: !isTime,
                       fmt: (v) =>
                           isTime ? fmtHours(v.round()) : v.round().toString(),
                     ),
