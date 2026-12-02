@@ -10,6 +10,7 @@ import '../core/store.dart';
 import '../ui/charts.dart';
 import '../ui/common.dart';
 import '../ui/confetti.dart';
+import '../ui/glow.dart';
 import '../ui/theme.dart';
 import 'habit_card.dart';
 import 'habit_editor.dart';
@@ -43,6 +44,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onEvent(CelebrationEvent e) {
     final s = StoreScope.read(context);
+    if (e.habit != null) Glow.pulse(Color(e.habit!.color));
     if (!s.settings.celebrations) return;
     final st = celebrationKey.currentState;
     if (st == null) return;
@@ -72,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final p = Pal.of(context);
     final list = s.habitsFor(selected);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.scaffold,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -239,8 +241,8 @@ class _Header extends StatelessWidget {
             ),
           ),
           Bouncy(
-            onTap: () =>
-                Navigator.of(context).push(fadeRoute(const PrimeScreen())),
+            onTap: () => Navigator.of(context)
+                .push(fadeRoute(const PrimeScreen(), background: false)),
             child: const _Crown(),
           ),
         ],
@@ -627,8 +629,8 @@ class _BottomBar extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: [
             p.bg.withValues(alpha: 0),
-            p.bg.withValues(alpha: 0.95),
-            p.bg
+            p.bg.withValues(alpha: Pal.glow ? 0.6 : 0.95),
+            p.bg.withValues(alpha: Pal.glow ? 0.8 : 1),
           ],
           stops: const [0, 0.45, 1],
         ),

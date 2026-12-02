@@ -16,6 +16,12 @@ class Pal {
   final bool dark;
   const Pal(this.dark);
 
+  /// True while the live glowing background is enabled: pages then use a
+  /// transparent scaffold so the glow painted behind them shows through.
+  static bool glow = false;
+
+  Color get scaffold => glow ? Colors.transparent : bg;
+
   static Pal of(BuildContext context) =>
       Pal(Theme.of(context).brightness == Brightness.dark);
 

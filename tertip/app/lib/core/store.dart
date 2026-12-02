@@ -429,7 +429,8 @@ class AppStore extends ChangeNotifier {
         return true;
       case 'start':
         if (_runs.containsKey(h.id)) return false;
-        _runs[h.id] = _Run(D.key(date), ts > 0 ? ts : DateTime.now().millisecondsSinceEpoch);
+        _runs[h.id] = _Run(
+            D.key(date), ts > 0 ? ts : DateTime.now().millisecondsSinceEpoch);
         _ensureTicker();
         return true;
       case 'stop':

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/store.dart';
+import 'glow.dart';
 import 'theme.dart';
 
 /// Haptic feedback that respects the user's setting.
@@ -239,10 +240,12 @@ class DialogCard extends StatelessWidget {
   }
 }
 
-Route<T> fadeRoute<T>(Widget page) => PageRouteBuilder<T>(
+Route<T> fadeRoute<T>(Widget page, {bool background = true}) =>
+    PageRouteBuilder<T>(
       transitionDuration: const Duration(milliseconds: 520),
       reverseTransitionDuration: const Duration(milliseconds: 360),
-      pageBuilder: (_, __, ___) => page,
+      pageBuilder: (_, __, ___) =>
+          background ? GlowBackground(child: page) : page,
       transitionsBuilder: (_, a, __, child) {
         final c = CurvedAnimation(
             parent: a,
@@ -261,9 +264,9 @@ Route<T> fadeRoute<T>(Widget page) => PageRouteBuilder<T>(
 Route<T> slideUpRoute<T>(Widget page) => PageRouteBuilder<T>(
       transitionDuration: const Duration(milliseconds: 560),
       reverseTransitionDuration: const Duration(milliseconds: 380),
-      opaque: false,
+      opaque: true,
       barrierColor: Colors.black54,
-      pageBuilder: (_, __, ___) => page,
+      pageBuilder: (_, __, ___) => GlowBackground(child: page),
       transitionsBuilder: (_, a, __, child) {
         final c = CurvedAnimation(
             parent: a,

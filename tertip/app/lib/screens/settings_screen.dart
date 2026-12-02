@@ -10,6 +10,7 @@ import '../services/home_widget_service.dart';
 import '../ui/common.dart';
 import '../ui/pickers.dart';
 import '../ui/theme.dart';
+import 'glow_settings.dart';
 import 'habit_card.dart';
 import 'prime_screen.dart';
 
@@ -40,7 +41,7 @@ class SettingsScreen extends StatelessWidget {
         };
 
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.scaffold,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -178,6 +179,7 @@ class SettingsScreen extends StatelessWidget {
                           (x) => x.mondayFirst = !x.mondayFirst),
                     ),
                   ], delay: 80),
+                  Entrance(delayMs: 100, child: const GlowSettingsCard()),
                   group([
                     _Row(
                       icon: Icons.swap_vert_rounded,
@@ -272,7 +274,7 @@ class SettingsScreen extends StatelessWidget {
                     _Row(
                       icon: Icons.code_rounded,
                       label: tr('App Version'),
-                      value: 'v1.1.0',
+                      value: 'v1.2.0',
                     ),
                     _Row(
                       icon: Icons.favorite_rounded,
@@ -425,7 +427,8 @@ class _PrimeBannerState extends State<_PrimeBanner>
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Bouncy(
         scale: 0.97,
-        onTap: () => Navigator.of(context).push(fadeRoute(const PrimeScreen())),
+        onTap: () => Navigator.of(context)
+            .push(fadeRoute(const PrimeScreen(), background: false)),
         child: AnimatedBuilder(
           animation: _c,
           builder: (_, __) {
@@ -632,7 +635,7 @@ class ArchivedScreen extends StatelessWidget {
     final p = Pal.of(context);
     final list = s.archived;
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.scaffold,
       body: SafeArea(
         child: Column(
           children: [

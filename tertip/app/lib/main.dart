@@ -11,6 +11,7 @@ import 'services/home_widget_service.dart';
 import 'services/notifications.dart';
 import 'ui/common.dart';
 import 'ui/confetti.dart';
+import 'ui/glow.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
@@ -20,6 +21,7 @@ Future<void> main() async {
   Hx.store = store;
   L.resolve('');
   await store.load();
+  Pal.glow = store.settings.glow;
   await WidgetService.applyQueue(store);
   L.resolve(store.settings.lang);
   store.onPersist = (s) {
@@ -53,6 +55,7 @@ class _TertipAppState extends State<TertipApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    Pal.glow = widget.store.settings.glow;
     widget.store.addListener(_onStore);
     Timer(const Duration(milliseconds: 1500), () {
       if (mounted) setState(() => _splash = false);
@@ -66,7 +69,9 @@ class _TertipAppState extends State<TertipApp> with WidgetsBindingObserver {
     final st = widget.store.settings;
     if (st.lang != _lastLang ||
         st.themeMode != _lastTheme ||
-        st.uiScale != _lastScale) {
+        st.uiScale != _lastScale ||
+        st.glow != Pal.glow) {
+      Pal.glow = st.glow;
       _lastLang = st.lang;
       _lastTheme = st.themeMode;
       _lastScale = st.uiScale;
@@ -149,7 +154,7 @@ class _TertipAppState extends State<TertipApp> with WidgetsBindingObserver {
             ),
           );
         },
-        home: const HomeScreen(),
+        home: const GlowBackground(child: HomeScreen()),
       ),
     );
   }

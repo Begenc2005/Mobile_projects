@@ -169,7 +169,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         color: kAccent, fontSize: 34, fontWeight: FontWeight.w800);
 
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.scaffold,
       body: SafeArea(
         bottom: false,
         child: Column(

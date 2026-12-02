@@ -105,7 +105,7 @@ class _HabitEditorState extends State<HabitEditor>
     final p = Pal.of(context);
     final bottom = MediaQuery.of(context).padding.bottom;
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.scaffold,
       body: SafeArea(
         bottom: false,
         child: Column(

@@ -35,7 +35,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
     final p = Pal.of(context);
     final h = s.byId(widget.habitId);
     if (h == null) {
-      return Scaffold(backgroundColor: p.bg);
+      return Scaffold(backgroundColor: p.scaffold);
     }
     final c = Color(h.color);
     final date = widget.date;
@@ -116,7 +116,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
           };
 
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.scaffold,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -200,7 +200,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
           ),
           SliverToBoxAdapter(
             child: Container(
-              color: p.bg,
+              color: p.scaffold,
               padding: const EdgeInsets.symmetric(vertical: 22),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,

@@ -23,7 +23,8 @@ class WidgetService {
   static Future<void> update(AppStore s) async {
     if (kIsWeb) return;
     try {
-      await HomeWidget.saveWidgetData<String>(_jsonKey, jsonEncode(snapshot(s)));
+      await HomeWidget.saveWidgetData<String>(
+          _jsonKey, jsonEncode(snapshot(s)));
       await HomeWidget.updateWidget(qualifiedAndroidName: _qualified);
     } catch (e) {
       debugPrint('widget update failed: $e');
@@ -103,7 +104,8 @@ class WidgetService {
       final list = (jsonDecode(raw) as List)
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList()
-        ..sort((a, b) => ((a['seq'] ?? 0) as num).compareTo((b['seq'] ?? 0) as num));
+        ..sort((a, b) =>
+            ((a['seq'] ?? 0) as num).compareTo((b['seq'] ?? 0) as num));
       var changed = false;
       var maxSeq = s.settings.widgetSeq;
       for (final a in list) {
