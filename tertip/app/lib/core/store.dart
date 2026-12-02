@@ -401,6 +401,65 @@ class AppStore extends ChangeNotifier {
     _changed();
   }
 
+  // ---------------------------------------------------------- home widget
+  /// Persist now (used after applying actions that came from the widget).
+  void commit() => _changed();
+
+  Map<String, Map<String, dynamic>> runsJson() =>
+      _runs.map((k, v) => MapEntry(k, v.toJson()));
+
+  /// Applies one action recorded by the Android widget while the app was
+  /// closed. Returns true if anything changed.
+  bool applyWidgetAction(Map<String, dynamic> a) {
+    final h = byId((a['id'] ?? '') as String);
+    final date = D.parseKey((a['d'] ?? '') as String);
+    if (h == null || date == null) return false;
+    final op = a['op'] as String? ?? '';
+    final ts = ((a['ts'] ?? 0) as num).toInt();
+    switch (op) {
+      case 'set':
+        final v = ((a['v'] ?? 0) as num).toInt();
+        final m = records.putIfAbsent(h.id, () => {});
+        if (v <= 0) {
+          m.remove(D.key(date));
+        } else {
+          m[D.key(date)] = v;
+        }
+        skips[h.id]?.remove(D.key(date));
+        return true;
+      case 'start':
+        if (_runs.containsKey(h.id)) return false;
+        _runs[h.id] = _Run(D.key(date), ts > 0 ? ts : DateTime.now().millisecondsSinceEpoch);
+        _ensureTicker();
+        return true;
+      case 'stop':
+        final run = _runs.remove(h.id);
+        if (run == null) return false;
+        final end = ts > 0 ? ts : DateTime.now().millisecondsSinceEpoch;
+        final elapsed = max(0, ((end - run.startedAt) / 1000).floor());
+        final m = records.putIfAbsent(h.id, () => {});
+        m[run.date] = (m[run.date] ?? 0) + elapsed;
+        _ensureTicker();
+        return true;
+    }
+    return false;
+  }
+
+  /// Reloads persisted state (e.g. after the widget changed it in background).
+  Future<void> reload() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final raw = prefs.getString(_storageKey);
+      if (raw != null && raw.isNotEmpty) {
+        _applyJson(jsonDecode(raw) as Map<String, dynamic>);
+        D.mondayFirst = settings.mondayFirst;
+        _ensureTicker();
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
   // ------------------------------------------------------------ scheduling
   bool isActive(Habit h, DateTime d) {
     final dd = D.only(d);

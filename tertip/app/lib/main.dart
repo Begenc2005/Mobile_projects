@@ -20,6 +20,7 @@ Future<void> main() async {
   Hx.store = store;
   L.resolve('');
   await store.load();
+  await WidgetService.applyQueue(store);
   L.resolve(store.settings.lang);
   store.onPersist = (s) {
     Notifier.reschedule(s.habits, s.settings.notifications);
@@ -60,11 +61,15 @@ class _TertipAppState extends State<TertipApp> with WidgetsBindingObserver {
 
   String _lastLang = '';
   String _lastTheme = '';
+  double _lastScale = 0;
   void _onStore() {
     final st = widget.store.settings;
-    if (st.lang != _lastLang || st.themeMode != _lastTheme) {
+    if (st.lang != _lastLang ||
+        st.themeMode != _lastTheme ||
+        st.uiScale != _lastScale) {
       _lastLang = st.lang;
       _lastTheme = st.themeMode;
+      _lastScale = st.uiScale;
       L.resolve(st.lang);
       setState(() {});
     }
@@ -73,8 +78,12 @@ class _TertipAppState extends State<TertipApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      // date may have changed while in background
-      setState(() {});
+      // Apply habits ticked on the home screen widget, then refresh it
+      // (the date may also have changed while in background).
+      WidgetService.applyQueue(widget.store).then((_) {
+        WidgetService.update(widget.store);
+        if (mounted) setState(() {});
+      });
     }
     if (state == AppLifecycleState.paused) {
       WidgetService.update(widget.store);
@@ -121,19 +130,22 @@ class _TertipAppState extends State<TertipApp> with WidgetsBindingObserver {
               systemNavigationBarColor: Colors.transparent,
               systemNavigationBarContrastEnforced: false,
             ),
-            child: Stack(
-              children: [
-                Celebration(key: celebrationKey, child: child!),
-                IgnorePointer(
-                  ignoring: !_splash,
-                  child: AnimatedOpacity(
-                    opacity: _splash ? 1 : 0,
-                    duration: const Duration(milliseconds: 550),
-                    curve: Curves.easeOut,
-                    child: const SplashView(),
+            child: ScaledApp(
+              scale: widget.store.settings.uiScale,
+              child: Stack(
+                children: [
+                  Celebration(key: celebrationKey, child: child!),
+                  IgnorePointer(
+                    ignoring: !_splash,
+                    child: AnimatedOpacity(
+                      opacity: _splash ? 1 : 0,
+                      duration: const Duration(milliseconds: 550),
+                      curve: Curves.easeOut,
+                      child: const SplashView(),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
@@ -272,4 +284,44 @@ class _SplashRing extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SplashRing old) => old.t != t;
+}
+
+/// Renders the whole app at [scale] of its natural size: layout happens in a
+/// larger logical space which is then scaled down, so every size, font,
+/// padding and icon shrinks uniformly (hit-testing stays correct).
+class ScaledApp extends StatelessWidget {
+  final double scale;
+  final Widget child;
+  const ScaledApp({super.key, required this.scale, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final s = scale.clamp(0.6, 1.2);
+    // Very large system font sizes break layouts – keep them in a sane range.
+    final text = mq.textScaler.clamp(minScaleFactor: 0.85, maxScaleFactor: 1.1);
+    if (s == 1.0) {
+      return MediaQuery(data: mq.copyWith(textScaler: text), child: child);
+    }
+    final data = mq.copyWith(
+      size: mq.size / s,
+      padding: mq.padding / s,
+      viewPadding: mq.viewPadding / s,
+      viewInsets: mq.viewInsets / s,
+      systemGestureInsets: mq.systemGestureInsets / s,
+      devicePixelRatio: mq.devicePixelRatio * s,
+      textScaler: text,
+    );
+    return SizedBox.expand(
+      child: FittedBox(
+        fit: BoxFit.fill,
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: data.size.width,
+          height: data.size.height,
+          child: MediaQuery(data: data, child: child),
+        ),
+      ),
+    );
+  }
 }

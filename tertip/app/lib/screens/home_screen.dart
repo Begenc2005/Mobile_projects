@@ -214,13 +214,18 @@ class _Header extends StatelessWidget {
                       ValueKey('${date.year}-${date.month}-${D.isToday(date)}'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      '${monthName(date.month)} ${date.year}',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: p.text,
-                          fontSize: 25,
-                          fontWeight: FontWeight.w700),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${monthName(date.month)} ${date.year}',
+                        maxLines: 1,
+                        softWrap: false,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            color: p.text,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700),
+                      ),
                     ),
                     if (!D.isToday(date))
                       Text(tr('Tap to go to today'),

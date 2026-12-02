@@ -132,6 +132,24 @@ class SettingsScreen extends StatelessWidget {
                       },
                     ),
                     _Row(
+                      icon: Icons.format_size_rounded,
+                      label: tr('Display size'),
+                      value: _scaleLabel(st.uiScale),
+                      onTap: () async {
+                        final r = await showOptionsSheet<double>(context,
+                            title: tr('Display size'),
+                            selected: _scaleOptions.contains(st.uiScale)
+                                ? st.uiScale
+                                : null,
+                            options: [
+                              for (final v in _scaleOptions)
+                                SheetOption(v, _scaleLabel(v),
+                                    subtitle: '${(v * 100).round()}%'),
+                            ]);
+                        if (r != null) s.updateSettings((x) => x.uiScale = r);
+                      },
+                    ),
+                    _Row(
                       icon: Icons.translate_rounded,
                       label: tr('Language'),
                       value: st.lang.isEmpty
@@ -254,7 +272,7 @@ class SettingsScreen extends StatelessWidget {
                     _Row(
                       icon: Icons.code_rounded,
                       label: tr('App Version'),
-                      value: 'v1.0.0',
+                      value: 'v1.1.0',
                     ),
                     _Row(
                       icon: Icons.favorite_rounded,
@@ -271,6 +289,15 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+const _scaleOptions = [0.8, 0.88, 0.95, 1.0];
+
+String _scaleLabel(double v) {
+  if (v <= 0.8) return tr('Compact');
+  if (v <= 0.88) return tr('Default');
+  if (v <= 0.95) return tr('Comfortable');
+  return tr('Large');
 }
 
 class _Profile extends StatelessWidget {

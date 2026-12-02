@@ -176,6 +176,12 @@ class Settings {
   String profileName;
   String profileEmoji;
 
+  /// Global UI scale (1.0 = original size).
+  double uiScale;
+
+  /// Last widget action sequence applied to the data.
+  int widgetSeq;
+
   Settings({
     this.themeMode = 'system',
     this.lang = '',
@@ -185,6 +191,8 @@ class Settings {
     this.mondayFirst = true,
     this.profileName = '',
     this.profileEmoji = '🦁',
+    this.uiScale = 0.88,
+    this.widgetSeq = 0,
   });
 
   Map<String, dynamic> toJson() => {
@@ -196,6 +204,8 @@ class Settings {
         'mondayFirst': mondayFirst,
         'profileName': profileName,
         'profileEmoji': profileEmoji,
+        'uiScale': uiScale,
+        'widgetSeq': widgetSeq,
       };
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -207,5 +217,7 @@ class Settings {
         mondayFirst: (j['mondayFirst'] ?? true) as bool,
         profileName: (j['profileName'] ?? '') as String,
         profileEmoji: (j['profileEmoji'] ?? '🦁') as String,
+        uiScale: ((j['uiScale'] ?? 0.88) as num).toDouble(),
+        widgetSeq: ((j['widgetSeq'] ?? 0) as num).toInt(),
       );
 }
