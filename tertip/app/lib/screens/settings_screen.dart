@@ -1,4 +1,3 @@
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,7 +11,6 @@ import '../ui/pickers.dart';
 import '../ui/theme.dart';
 import 'glow_settings.dart';
 import 'habit_card.dart';
-import 'prime_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -73,7 +71,6 @@ class SettingsScreen extends StatelessWidget {
                   group([
                     _Profile(),
                   ]),
-                  Entrance(delayMs: 40, child: const _PrimeBanner()),
                   group([
                     _Row(
                       icon: Icons.notifications_rounded,
@@ -274,7 +271,7 @@ class SettingsScreen extends StatelessWidget {
                     _Row(
                       icon: Icons.code_rounded,
                       label: tr('App Version'),
-                      value: 'v1.2.0',
+                      value: 'v1.2.1',
                     ),
                     _Row(
                       icon: Icons.favorite_rounded,
@@ -399,133 +396,6 @@ class _Profile extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _PrimeBanner extends StatefulWidget {
-  const _PrimeBanner();
-  @override
-  State<_PrimeBanner> createState() => _PrimeBannerState();
-}
-
-class _PrimeBannerState extends State<_PrimeBanner>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(seconds: 6))
-        ..repeat();
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Bouncy(
-        scale: 0.97,
-        onTap: () => Navigator.of(context)
-            .push(fadeRoute(const PrimeScreen(), background: false)),
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (_, __) {
-            final t = _c.value;
-            return Container(
-              padding: const EdgeInsets.fromLTRB(22, 22, 18, 22),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(26),
-                gradient: LinearGradient(
-                  begin: Alignment(-1 + 2 * sin(t * 2 * pi), -1),
-                  end: Alignment(1, 1 - 2 * cos(t * 2 * pi) * 0.5),
-                  colors: const [
-                    Color(0xFFFF8A65),
-                    Color(0xFFFF6E7F),
-                    Color(0xFFFFA94D)
-                  ],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                      color: const Color(0xFFFF7A6A).withValues(alpha: 0.35),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8)),
-                ],
-              ),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  for (var i = 0; i < 9; i++)
-                    Positioned(
-                      left: (i * 37 + t * 90 * (i.isEven ? 1 : -1)) % 300,
-                      top: (i * 23 + sin(t * 2 * pi + i) * 10 + 30) % 90,
-                      child: Opacity(
-                        opacity: 0.25 + 0.25 * sin(t * 2 * pi * 2 + i).abs(),
-                        child: Container(
-                          width: 4 + (i % 3) * 2.0,
-                          height: 4 + (i % 3) * 2.0,
-                          decoration: const BoxDecoration(
-                              color: Colors.white, shape: BoxShape.circle),
-                        ),
-                      ),
-                    ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                const Icon(Icons.workspace_premium_rounded,
-                                    color: Color(0xFFFFE082), size: 26),
-                                const SizedBox(width: 6),
-                                Text(tr('Prime · Lifetime'),
-                                    style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 21,
-                                        fontWeight: FontWeight.w800)),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                                tr('Every premium feature is unlocked. Enjoy!'),
-                                style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.9),
-                                    fontSize: 14,
-                                    height: 1.35)),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.verified_rounded,
-                                color: Color(0xFFFF6E7F), size: 18),
-                            const SizedBox(width: 4),
-                            Text(tr('Active'),
-                                style: const TextStyle(
-                                    color: Color(0xFFFF6E7F),
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 15)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
       ),
     );
   }

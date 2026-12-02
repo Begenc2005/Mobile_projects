@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 
@@ -14,7 +13,6 @@ import '../ui/glow.dart';
 import '../ui/theme.dart';
 import 'habit_card.dart';
 import 'habit_editor.dart';
-import 'prime_screen.dart';
 import 'settings_screen.dart';
 import 'statistics_screen.dart';
 import 'streak_sheet.dart';
@@ -166,37 +164,6 @@ class _Header extends StatelessWidget {
                   Icon(Icons.calendar_today_rounded, color: kAccent, size: 30),
             ),
           ),
-          Bouncy(
-            onTap: () => showStreakSheet(context),
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  const _Flame(size: 34),
-                  if (streak > 0)
-                    Positioned(
-                      right: -6,
-                      bottom: -2,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 5, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: p.bg,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: kAccent, width: 1.2),
-                        ),
-                        child: Text('$streak',
-                            style: const TextStyle(
-                                color: kAccent,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800)),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
           Expanded(
             child: GestureDetector(
               onTap: onToday,
@@ -241,68 +208,38 @@ class _Header extends StatelessWidget {
             ),
           ),
           Bouncy(
-            onTap: () => Navigator.of(context)
-                .push(fadeRoute(const PrimeScreen(), background: false)),
-            child: const _Crown(),
+            onTap: () => showStreakSheet(context),
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const _Flame(size: 34),
+                  if (streak > 0)
+                    Positioned(
+                      right: -6,
+                      bottom: -2,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: p.bg,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: kAccent, width: 1.2),
+                        ),
+                        child: Text('$streak',
+                            style: const TextStyle(
+                                color: kAccent,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Crown extends StatefulWidget {
-  const _Crown();
-  @override
-  State<_Crown> createState() => _CrownState();
-}
-
-class _CrownState extends State<_Crown> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(seconds: 3))
-        ..repeat();
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (_, __) {
-        final t = _c.value;
-        final wobble = sin(t * 2 * pi * 2) * 0.08 * (t < 0.3 ? 1 : 0);
-        return Container(
-          width: 58,
-          height: 58,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: SweepGradient(
-              transform: GradientRotation(t * 2 * pi),
-              colors: const [
-                kAccent,
-                Color(0xFFFFB067),
-                kAccent,
-                kAccentDeep,
-                kAccent
-              ],
-            ),
-            boxShadow: [
-              BoxShadow(
-                  color: kAccent.withValues(
-                      alpha: 0.25 + 0.2 * sin(t * 2 * pi).abs()),
-                  blurRadius: 18),
-            ],
-          ),
-          child: Transform.rotate(
-            angle: wobble,
-            child: const Icon(Icons.workspace_premium_rounded,
-                color: Color(0xFF1A0E08), size: 30),
-          ),
-        );
-      },
     );
   }
 }
