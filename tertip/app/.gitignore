@@ -12,3 +12,4 @@
 # local screenshot rendering
 /test/shots/
 /test/shots_test.dart
+/test/failures/
