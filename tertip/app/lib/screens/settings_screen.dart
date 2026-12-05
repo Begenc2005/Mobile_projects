@@ -392,7 +392,7 @@ class SettingsScreen extends StatelessWidget {
                     _Row(
                       icon: Icons.code_rounded,
                       label: tr('App Version'),
-                      value: 'v1.4.0',
+                      value: 'v1.4.1',
                     ),
                     _Row(
                       icon: Icons.favorite_rounded,

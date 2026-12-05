@@ -991,8 +991,9 @@ Future<void> showSlotsSheet(BuildContext context) {
   return showAppSheet<void>(context, (ctx) {
     final s = StoreScope.of(ctx);
     final p = Pal.of(ctx);
-    final prog = s.slotProgress();
+    final (prog, rate) = s.slotStatus();
     const total = AppStore.slotDays;
+    final good = rate >= AppStore.slotRate;
     return SafeArea(
       top: false,
       child: Padding(
@@ -1020,10 +1021,10 @@ Future<void> showSlotsSheet(BuildContext context) {
                         children: [
                           Icon(Icons.lock_rounded, color: kAccent, size: 34),
                           const SizedBox(height: 4),
-                          Text('$prog/$total',
+                          Text('${(rate * 100).round()}%',
                               style: TextStyle(
-                                  color: p.text,
-                                  fontSize: 22,
+                                  color: good ? kAccent : p.text,
+                                  fontSize: 24,
                                   fontWeight: FontWeight.w800)),
                         ],
                       ),
@@ -1038,11 +1039,15 @@ Future<void> showSlotsSheet(BuildContext context) {
                 style: TextStyle(
                     color: p.text, fontSize: 22, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            Text(
-                tr('Complete all your habits 7 days in a row to unlock a new slot.'),
+            Text(tr('Reach 85% completion over 7 days to unlock a new slot.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: p.muted, fontSize: 15, height: 1.4)),
             const SizedBox(height: 18),
+            Text(tr('Day {a} of {b}', {'a': prog, 'b': total}),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: kAccent, fontSize: 14, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 14),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

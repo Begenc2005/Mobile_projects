@@ -1,7 +1,7 @@
 name: tertip
 description: "Tertip — habit tracker. Build good habits, quit bad ones. Every feature unlocked."
 publish_to: 'none'
-version: 1.4.0+6
+version: 1.4.1+7
 
 environment:
   sdk: '>=3.6.0 <4.0.0'
