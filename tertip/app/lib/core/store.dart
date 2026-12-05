@@ -14,7 +14,9 @@ enum DayStatus { none, future, pending, success, fail, skipped }
 class CelebrationEvent {
   final Habit? habit;
   final bool perfectDay;
-  CelebrationEvent({this.habit, this.perfectDay = false});
+  final bool slotUnlocked;
+  CelebrationEvent(
+      {this.habit, this.perfectDay = false, this.slotUnlocked = false});
 }
 
 class _Run {
@@ -65,6 +67,10 @@ class AppStore extends ChangeNotifier {
       _seed();
     }
     D.mondayFirst = settings.mondayFirst;
+    // Never lock habits a user already has.
+    if (active.length > settings.habitSlots) {
+      settings.habitSlots = active.length;
+    }
     loaded = true;
     _ensureTicker();
     notifyListeners();
@@ -81,17 +87,6 @@ class AppStore extends ChangeNotifier {
         color: 0xFF2196F3,
         start: t,
         order: 0,
-      ),
-      Habit(
-        id: newId(),
-        name: tr('Drink water'),
-        track: TrackType.amount,
-        target: 8,
-        unit: tr('glasses'),
-        color: 0xFF00BCD4,
-        emoji: '💧',
-        start: t,
-        order: 1,
       ),
       Habit(
         id: newId(),
@@ -160,6 +155,9 @@ class AppStore extends ChangeNotifier {
       if (j['habits'] is! List) return false;
       _applyJson(j);
       D.mondayFirst = settings.mondayFirst;
+      if (active.length > settings.habitSlots) {
+        settings.habitSlots = active.length;
+      }
       _changed();
       return true;
     } catch (_) {
@@ -295,6 +293,7 @@ class AppStore extends ChangeNotifier {
     if (celebrate && !h.isQuit && !wasDone && isDone(h, d)) {
       _fireDone(h, d, wasPerfect);
     }
+    checkSlotUnlock();
   }
 
   void _fireDone(Habit h, DateTime d, bool wasPerfect) {
@@ -399,6 +398,35 @@ class AppStore extends ChangeNotifier {
     if (_runs[h.id]?.date == D.key(d)) _runs.remove(h.id);
     _celebrated.remove('${h.id}|${D.key(d)}');
     _changed();
+  }
+
+  // ------------------------------------------------------------ habit slots
+  static const slotDays = 7;
+
+  bool get canAddHabit => active.length < settings.habitSlots;
+
+  /// Perfect days in a row (since the last unlock) counting towards a slot.
+  int slotProgress() {
+    final since = D.parseKey(settings.slotSince);
+    var d = D.today();
+    if (!isPerfectDay(d)) d = D.add(d, -1);
+    var n = 0;
+    while (n < slotDays) {
+      if (since != null && !d.isAfter(since)) break;
+      if (dayRatio(d) == null || !isPerfectDay(d)) break;
+      n++;
+      d = D.add(d, -1);
+    }
+    return n;
+  }
+
+  /// Unlocks a new habit slot after [slotDays] perfect days in a row.
+  void checkSlotUnlock() {
+    if (active.isEmpty || slotProgress() < slotDays) return;
+    settings.habitSlots++;
+    settings.slotSince = D.key(D.today());
+    _changed();
+    _events.add(CelebrationEvent(slotUnlocked: true));
   }
 
   // ---------------------------------------------------------- home widget

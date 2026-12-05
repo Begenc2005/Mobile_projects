@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'core/l10n.dart';
 import 'core/store.dart';
 import 'screens/home_screen.dart';
+import 'services/backup_service.dart';
 import 'services/home_widget_service.dart';
 import 'services/notifications.dart';
 import 'ui/common.dart';
@@ -26,13 +27,14 @@ Future<void> main() async {
   await WidgetService.applyQueue(store);
   L.resolve(store.settings.lang);
   store.onPersist = (s) {
-    Notifier.reschedule(s.habits, s.settings.notifications);
+    Notifier.rescheduleAll(s);
     WidgetService.update(s);
   };
   runApp(TertipApp(store: store));
   // Heavy platform init after the first frame.
   unawaited(Notifier.init().then((_) async {
-    Notifier.reschedule(store.habits, store.settings.notifications);
+    Notifier.rescheduleAll(store);
+    Future.delayed(const Duration(seconds: 4), () => Backup.autoDaily(store));
     WidgetService.update(store);
     if (store.settings.notifications) {
       await Future.delayed(const Duration(seconds: 2));
@@ -111,6 +113,7 @@ class _TertipAppState extends State<TertipApp> with WidgetsBindingObserver {
     }
     if (state == AppLifecycleState.paused) {
       WidgetService.update(widget.store);
+      Backup.autoDaily(widget.store);
     }
   }
 

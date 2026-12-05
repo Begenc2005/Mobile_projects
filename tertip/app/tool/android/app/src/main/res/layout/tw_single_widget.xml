@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+  <ImageView android:id="@+id/bg" android:layout_width="match_parent" android:layout_height="match_parent"
+      android:scaleType="fitXY" android:src="@drawable/tw_bg_28" />
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
+      android:orientation="vertical" android:padding="10dp">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:minWidth="64dp" android:minHeight="64dp">
+      <ImageView android:id="@+id/ring" android:layout_width="match_parent" android:layout_height="match_parent"
+          android:scaleType="fitCenter" android:src="@drawable/tw_ring" />
+      <ImageView android:id="@+id/dot" android:layout_width="match_parent" android:layout_height="match_parent"
+          android:padding="11dp" android:scaleType="fitCenter" android:src="@drawable/tw_dot" />
+      <TextView android:id="@+id/emoji" android:layout_width="match_parent" android:layout_height="match_parent"
+          android:gravity="center" android:textSize="30sp" android:textColor="#FFFFFFFF" android:fontFamily="sans-serif-black" android:text="📚" />
+    </FrameLayout>
+    <TextView android:id="@+id/name" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:maxLines="1" android:ellipsize="end" android:textSize="14sp"
+        android:textColor="#FFFFFFFF" android:fontFamily="sans-serif-medium" android:text="Reading" />
+    <TextView android:id="@+id/value" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:maxLines="1" android:textSize="11sp" android:textColor="#FF8B94A3" android:text="12:40 / 1:00:00" />
+    <Chronometer android:id="@+id/chrono" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:visibility="gone" android:textSize="11sp" android:fontFamily="sans-serif-medium" />
+  </LinearLayout>
+</FrameLayout>

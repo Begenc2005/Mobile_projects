@@ -2,6 +2,7 @@ package tm.tertip.tertip
 
 object WidgetI18n {
     private val tr = mapOf(
+        "pickHabit" to "Bir alışkanlık seç",
         "title" to "Widget ayarları", "subtitle" to "Görünümü telefonuna göre özelleştir",
         "style" to "Stil", "theme" to "Tema", "system" to "Sistem", "light" to "Açık", "dark" to "Koyu",
         "opacity" to "Arka plan opaklığı", "accent" to "Vurgu rengi",
@@ -12,6 +13,7 @@ object WidgetI18n {
         "hint" to "Widget'taki daireye dokunarak alışkanlıkları uygulamayı açmadan tamamlayabilirsin.",
     )
     private val tk = mapOf(
+        "pickHabit" to "Endäp saýla",
         "title" to "Widjet sazlamalary", "subtitle" to "Görnüşini telefonyňa görä sazla",
         "style" to "Stil", "theme" to "Tema", "system" to "Ulgam", "light" to "Ýagty", "dark" to "Garaňky",
         "opacity" to "Fonuň aýdyňlygy", "accent" to "Esasy reňk",
@@ -22,6 +24,7 @@ object WidgetI18n {
         "hint" to "Widjetdäki tegelege basyp, endäpleri programmany açman tamamlap bilersiň.",
     )
     private val ru = mapOf(
+        "pickHabit" to "Выберите привычку",
         "title" to "Настройки виджета", "subtitle" to "Сделайте его родным для вашего телефона",
         "style" to "Стиль", "theme" to "Тема", "system" to "Система", "light" to "Светлая", "dark" to "Тёмная",
         "opacity" to "Непрозрачность фона", "accent" to "Акцентный цвет",
@@ -32,6 +35,7 @@ object WidgetI18n {
         "hint" to "Нажмите на кружок привычки, чтобы отметить её прямо с главного экрана.",
     )
     private val en = mapOf(
+        "pickHabit" to "Choose a habit",
         "title" to "Widget settings", "subtitle" to "Make it look native on your phone",
         "style" to "Style", "theme" to "Theme", "system" to "System", "light" to "Light", "dark" to "Dark",
         "opacity" to "Background opacity", "accent" to "Accent color",

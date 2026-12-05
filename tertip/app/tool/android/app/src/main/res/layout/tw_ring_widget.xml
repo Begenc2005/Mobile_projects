@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+  <ImageView android:id="@+id/bg" android:layout_width="match_parent" android:layout_height="match_parent"
+      android:scaleType="fitXY" android:src="@drawable/tw_bg_28" />
+  <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:padding="12dp">
+    <ImageView android:id="@+id/ring" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitCenter" android:src="@drawable/tw_ring" />
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center"
+        android:gravity="center_horizontal" android:orientation="vertical">
+      <TextView android:id="@+id/label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+          android:textSize="11sp" android:textColor="#FFFF8652" android:fontFamily="sans-serif-medium" android:text="Today" />
+      <TextView android:id="@+id/pct" android:layout_width="wrap_content" android:layout_height="wrap_content"
+          android:textSize="26sp" android:textColor="#FFFFFFFF" android:fontFamily="sans-serif-black" android:includeFontPadding="false" android:text="67%" />
+      <TextView android:id="@+id/count" android:layout_width="wrap_content" android:layout_height="wrap_content"
+          android:textSize="12sp" android:textColor="#FF8B94A3" android:fontFamily="sans-serif-medium" android:text="2/3" />
+    </LinearLayout>
+  </FrameLayout>
+</FrameLayout>

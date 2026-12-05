@@ -182,6 +182,19 @@ class Settings {
   /// Last widget action sequence applied to the data.
   int widgetSeq;
 
+  /// Habit slots: starts at 3, +1 for every 7 perfect days in a row.
+  int habitSlots;
+  String slotSince;
+
+  // Smart reminders (evening summary + streak warning)
+  bool smartReminders;
+  int smartHour;
+  int smartMinute;
+
+  // Automatic daily backup to Downloads/Tertip
+  bool autoBackup;
+  String lastBackup;
+
   /// App accent colour (ARGB).
   int accent;
 
@@ -205,6 +218,13 @@ class Settings {
     this.uiScale = 0.88,
     this.widgetSeq = 0,
     this.accent = 0xFFFF8652,
+    this.habitSlots = 3,
+    this.slotSince = '',
+    this.smartReminders = true,
+    this.smartHour = 21,
+    this.smartMinute = 0,
+    this.autoBackup = true,
+    this.lastBackup = '',
     this.glow = true,
     this.glowStyle = 'aurora',
     this.glowPalette = 'accent',
@@ -225,6 +245,13 @@ class Settings {
         'uiScale': uiScale,
         'widgetSeq': widgetSeq,
         'accent': accent,
+        'habitSlots': habitSlots,
+        'slotSince': slotSince,
+        'smartReminders': smartReminders,
+        'smartHour': smartHour,
+        'smartMinute': smartMinute,
+        'autoBackup': autoBackup,
+        'lastBackup': lastBackup,
         'glow': glow,
         'glowStyle': glowStyle,
         'glowPalette': glowPalette,
@@ -245,6 +272,13 @@ class Settings {
         uiScale: ((j['uiScale'] ?? 0.88) as num).toDouble(),
         widgetSeq: ((j['widgetSeq'] ?? 0) as num).toInt(),
         accent: ((j['accent'] ?? 0xFFFF8652) as num).toInt(),
+        habitSlots: ((j['habitSlots'] ?? 3) as num).toInt(),
+        slotSince: (j['slotSince'] ?? '') as String,
+        smartReminders: (j['smartReminders'] ?? true) as bool,
+        smartHour: ((j['smartHour'] ?? 21) as num).toInt(),
+        smartMinute: ((j['smartMinute'] ?? 0) as num).toInt(),
+        autoBackup: (j['autoBackup'] ?? true) as bool,
+        lastBackup: (j['lastBackup'] ?? '') as String,
         glow: (j['glow'] ?? true) as bool,
         glowStyle: (j['glowStyle'] ?? 'aurora') as String,
         glowPalette: (j['glowPalette'] ?? 'accent') as String,

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../core/l10n.dart';
 import '../core/store.dart';
+import '../services/backup_service.dart';
 import '../services/notifications.dart';
 import '../services/home_widget_service.dart';
 import '../ui/common.dart';
@@ -90,6 +91,34 @@ class SettingsScreen extends StatelessWidget {
                         },
                       ),
                     ),
+                    _Row(
+                      icon: Icons.tips_and_updates_rounded,
+                      label: tr('Smart reminders'),
+                      trailing: _Switch(
+                        value: st.smartReminders,
+                        onChanged: (v) =>
+                            s.updateSettings((x) => x.smartReminders = v),
+                      ),
+                    ),
+                    if (st.smartReminders)
+                      _Row(
+                        icon: Icons.schedule_rounded,
+                        label: tr('Summary time'),
+                        value:
+                            '${st.smartHour.toString().padLeft(2, '0')}:${st.smartMinute.toString().padLeft(2, '0')}',
+                        onTap: () async {
+                          final t = await pickTime(
+                              context,
+                              TimeOfDay(
+                                  hour: st.smartHour, minute: st.smartMinute));
+                          if (t != null) {
+                            s.updateSettings((x) {
+                              x.smartHour = t.hour;
+                              x.smartMinute = t.minute;
+                            });
+                          }
+                        },
+                      ),
                     _Row(
                       icon: Icons.vibration_rounded,
                       label: tr('Haptics (vibrations)'),
@@ -243,6 +272,68 @@ class SettingsScreen extends StatelessWidget {
                   ], delay: 120),
                   group([
                     _Row(
+                      icon: Icons.backup_rounded,
+                      label: tr('Automatic daily backup'),
+                      trailing: _Switch(
+                        value: st.autoBackup,
+                        onChanged: (v) {
+                          s.updateSettings((x) => x.autoBackup = v);
+                          if (v) Backup.autoDaily(s);
+                        },
+                      ),
+                    ),
+                    _Row(
+                      icon: Icons.save_alt_rounded,
+                      label: tr('Back up now'),
+                      value: st.lastBackup.isEmpty ? null : st.lastBackup,
+                      onTap: () async {
+                        final ok = await Backup.saveToDownloads(s);
+                        if (context.mounted) {
+                          toast(
+                              context,
+                              ok
+                                  ? tr('Saved to Downloads/Tertip')
+                                  : tr('Backup failed'),
+                              icon: ok
+                                  ? Icons.check_circle_rounded
+                                  : Icons.error_rounded);
+                        }
+                      },
+                    ),
+                    _Row(
+                      icon: Icons.add_to_drive_rounded,
+                      label: tr('Save backup to… (Google Drive)'),
+                      onTap: () async {
+                        final ok = await Backup.saveAs(s);
+                        if (ok && context.mounted) {
+                          toast(context, tr('Backup saved'),
+                              icon: Icons.check_circle_rounded);
+                        }
+                      },
+                    ),
+                    _Row(
+                      icon: Icons.restore_page_rounded,
+                      label: tr('Restore from file'),
+                      onTap: () async {
+                        final text = await Backup.pickFile();
+                        if (text == null || !context.mounted) return;
+                        final ok = await confirm(context, tr('Import backup?'),
+                            tr('Current data will be replaced with the selected backup.'),
+                            yes: tr('Import'), no: tr('Cancel'));
+                        if (!ok || !context.mounted) return;
+                        final r = s.importJson(text);
+                        L.resolve(s.settings.lang);
+                        toast(
+                            context,
+                            r
+                                ? tr('Backup restored')
+                                : tr('Invalid backup data'),
+                            icon: r
+                                ? Icons.check_circle_rounded
+                                : Icons.error_rounded);
+                      },
+                    ),
+                    _Row(
                       icon: Icons.cloud_upload_rounded,
                       label: tr('Export backup'),
                       onTap: () async {
@@ -301,7 +392,7 @@ class SettingsScreen extends StatelessWidget {
                     _Row(
                       icon: Icons.code_rounded,
                       label: tr('App Version'),
-                      value: 'v1.3.0',
+                      value: 'v1.4.0',
                     ),
                     _Row(
                       icon: Icons.favorite_rounded,

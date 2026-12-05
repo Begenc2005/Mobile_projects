@@ -32,6 +32,8 @@ def patch_manifest():
         "android.permission.VIBRATE",
         "android.permission.WAKE_LOCK",
     ]
+    if "WRITE_EXTERNAL_STORAGE" not in s:
+        s = s.replace("<application", '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>\n    <application', 1)
     for p in perms:
         if p not in s:
             s = s.replace("<application", f'<uses-permission android:name="{p}"/>\n    <application', 1)
@@ -56,6 +58,28 @@ def patch_manifest():
                 android:name="android.appwidget.provider"
                 android:resource="@xml/tertip_widget_info" />
         </receiver>
+        <receiver android:name=".ProgressWidgetProvider" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_ring_info" />
+        </receiver>
+        <receiver android:name=".SingleHabitWidgetProvider" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_single_info" />
+        </receiver>
+        <activity
+            android:name=".SingleHabitConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/TertipWidgetConfigTheme">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".WidgetConfigActivity"
             android:exported="true"

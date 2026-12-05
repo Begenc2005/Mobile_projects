@@ -25,7 +25,13 @@ class WidgetService {
     try {
       await HomeWidget.saveWidgetData<String>(
           _jsonKey, jsonEncode(snapshot(s)));
-      await HomeWidget.updateWidget(qualifiedAndroidName: _qualified);
+      for (final n in const [
+        _qualified,
+        'tm.tertip.tertip.ProgressWidgetProvider',
+        'tm.tertip.tertip.SingleHabitWidgetProvider',
+      ]) {
+        await HomeWidget.updateWidget(qualifiedAndroidName: n);
+      }
     } catch (e) {
       debugPrint('widget update failed: $e');
     }

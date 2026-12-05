@@ -46,6 +46,11 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!s.settings.celebrations) return;
     final st = celebrationKey.currentState;
     if (st == null) return;
+    if (e.slotUnlocked) {
+      Hx.heavy();
+      st.party(tr('New habit slot unlocked! 🔓'));
+      return;
+    }
     if (e.perfectDay) {
       Hx.heavy();
       st.party(tr('Perfect day! 🎉'));
@@ -133,7 +138,9 @@ class _HomeScreenState extends State<HomeScreen> {
             Navigator.of(context).push(slideUpRoute(const StatisticsScreen())),
         onSettings: () =>
             Navigator.of(context).push(slideUpRoute(const SettingsScreen())),
-        onAdd: () => showHabitTypeSheet(context),
+        onAdd: () => StoreScope.read(context).canAddHabit
+            ? showHabitTypeSheet(context)
+            : showSlotsSheet(context),
       ),
     );
   }
@@ -768,6 +775,14 @@ Future<void> showHabitTypeSheet(BuildContext context) async {
           mainAxisSize: MainAxisSize.min,
           children: [
             const SheetHandle(),
+            Text(
+                tr('Slots: {a}/{b}', {
+                  'a': StoreScope.of(ctx).active.length,
+                  'b': StoreScope.of(ctx).settings.habitSlots
+                }),
+                style: TextStyle(
+                    color: kAccent, fontSize: 13, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
             Text(tr('What type of a habit?'),
                 style: TextStyle(
                     color: p.text, fontSize: 30, fontWeight: FontWeight.w700)),
@@ -969,4 +984,97 @@ class _MonthPickerState extends State<_MonthPicker> {
       ),
     );
   }
+}
+
+// ------------------------------------------------------------ habit slots
+Future<void> showSlotsSheet(BuildContext context) {
+  return showAppSheet<void>(context, (ctx) {
+    final s = StoreScope.of(ctx);
+    final p = Pal.of(ctx);
+    final prog = s.slotProgress();
+    const total = AppStore.slotDays;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SheetHandle(),
+            Center(
+              child: SizedBox(
+                width: 140,
+                height: 140,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: prog / total),
+                  duration: const Duration(milliseconds: 1200),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, __) => CustomPaint(
+                    painter: RingPainter(
+                        v, kAccent, kAccent.withValues(alpha: 0.15),
+                        width: 10),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.lock_rounded, color: kAccent, size: 34),
+                          const SizedBox(height: 4),
+                          Text('$prog/$total',
+                              style: TextStyle(
+                                  color: p.text,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(tr('All {n} slots are in use', {'n': s.settings.habitSlots}),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: p.text, fontSize: 22, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Text(
+                tr('Complete all your habits 7 days in a row to unlock a new slot.'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: p.muted, fontSize: 15, height: 1.4)),
+            const SizedBox(height: 18),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < total; i++)
+                  Entrance(
+                    delayMs: 60 * i,
+                    scale: true,
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: i < prog ? kAccent : p.card2,
+                      ),
+                      child: Icon(
+                          i < prog
+                              ? Icons.local_fire_department_rounded
+                              : Icons.circle_outlined,
+                          size: 18,
+                          color: i < prog
+                              ? kOnAccent
+                              : p.muted.withValues(alpha: 0.5)),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            PrimaryButton(label: tr('Got it'), onTap: () => Navigator.pop(ctx)),
+          ],
+        ),
+      ),
+    );
+  });
 }

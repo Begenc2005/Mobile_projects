@@ -109,10 +109,10 @@ class TertipWidgetProvider : AppWidgetProvider() {
         when (intent.action) {
             ACTION_TAP -> {
                 intent.getStringExtra(EXTRA_HABIT)?.let { handleTap(ctx, it) }
-                updateAll(ctx)
+                Widgets.updateEverything(ctx)
             }
             ACTION_REFRESH, Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED -> {
-                updateAll(ctx)
+                Widgets.updateEverything(ctx)
                 scheduleMidnight(ctx)
             }
             else -> super.onReceive(ctx, intent)
