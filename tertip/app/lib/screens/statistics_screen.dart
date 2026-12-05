@@ -165,8 +165,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             ],
           ),
         );
-    final numStyle = const TextStyle(
-        color: kAccent, fontSize: 34, fontWeight: FontWeight.w800);
+    final numStyle =
+        TextStyle(color: kAccent, fontSize: 34, fontWeight: FontWeight.w800);
 
     return Scaffold(
       backgroundColor: p.scaffold,
@@ -261,7 +261,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.keyboard_arrow_down_rounded,
+                          Icon(Icons.keyboard_arrow_down_rounded,
                               color: kAccent),
                           const SizedBox(width: 8),
                           Text(_periodLabel(period),
@@ -421,10 +421,10 @@ class _HabitRow extends StatelessWidget {
                                 fontWeight: FontWeight.w600,
                                 fontSize: 15)),
                       ),
-                      const Icon(Icons.local_fire_department_rounded,
+                      Icon(Icons.local_fire_department_rounded,
                           color: kAccent, size: 16),
                       Text(' ${s.currentStreak(habit)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: kAccent,
                               fontWeight: FontWeight.w800,
                               fontSize: 13)),

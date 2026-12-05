@@ -32,12 +32,14 @@ class WidgetConfigActivity : Activity() {
     private var lang = "en"
     private var dark = true
 
-    private val orange = 0xFFFF8652.toInt()
+    private var orange = 0xFFFF8652.toInt()
     private val bgColor get() = if (dark) 0xFF05080C.toInt() else 0xFFF3F5F9.toInt()
     private val cardColor get() = if (dark) 0xFF0D1218.toInt() else 0xFFFFFFFF.toInt()
     private val card2 get() = if (dark) 0xFF161D25.toInt() else 0xFFE9EDF3.toInt()
     private val textColor get() = if (dark) 0xFFE9ECF2.toInt() else 0xFF121722.toInt()
     private val mutedColor get() = if (dark) 0xFF8B94A3.toInt() else 0xFF687385.toInt()
+
+    private val onAccent get() = if (Color.luminance(orange) > 0.33f) 0xFF1A0E08.toInt() else Color.WHITE
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
     private fun t(k: String) = WidgetI18n.t(lang, k)
@@ -53,7 +55,9 @@ class WidgetConfigActivity : Activity() {
         // Keep the widget even if the user backs out (defaults are fine).
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
         cfg = WidgetConfig.load(this, widgetId)
-        lang = WidgetModel.load(this)?.lang ?: Locale.getDefault().language
+        val model = WidgetModel.load(this)
+        lang = model?.lang ?: Locale.getDefault().language
+        orange = model?.accent ?: orange
         dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         window.statusBarColor = bgColor
         window.navigationBarColor = bgColor
@@ -169,7 +173,7 @@ class WidgetConfigActivity : Activity() {
             seg.removeAllViews()
             for (th in listOf("system", "light", "dark")) {
                 val sel = cfg.theme == th
-                val b = text(t(th), 14.5f, if (sel) 0xFF1A0E08.toInt() else textColor, true).apply {
+                val b = text(t(th), 14.5f, if (sel) onAccent else textColor, true).apply {
                     gravity = Gravity.CENTER
                     background = rounded(if (sel) orange else Color.TRANSPARENT, 14)
                     setPadding(0, dp(12), 0, dp(12))
@@ -280,7 +284,7 @@ class WidgetConfigActivity : Activity() {
         toggle("habitColors", { cfg.habitColors }, { cfg.habitColors = it })
 
         // save
-        val save = text(t("save"), 18f, 0xFF1A0E08.toInt(), true).apply {
+        val save = text(t("save"), 18f, onAccent, true).apply {
             gravity = Gravity.CENTER
             background = rounded(orange, 20)
             setPadding(0, dp(18), 0, dp(18))

@@ -67,6 +67,7 @@ class WidgetService {
     return {
       'v': 2,
       'lang': L.lang,
+      'accent': s.settings.accent,
       'applied': s.settings.widgetSeq,
       'updated': DateTime.now().millisecondsSinceEpoch,
       'streak': s.perfectStreak(),

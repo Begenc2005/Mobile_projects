@@ -1,8 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const kAccent = Color(0xFFFF8652);
-const kAccentDeep = Color(0xFFFF6A3D);
+/// Poppins has no Cyrillic: Russian text falls back to Montserrat.
+const kFontFallback = ['MontserratCyr'];
+
+const kDefaultAccent = 0xFFFF8652;
+
+/// Accent colours offered in Settings (any custom colour is allowed too).
+const kAccentChoices = <int>[
+  0xFFFF8652, // orange (default)
+  0xFFFF5E5E, // coral red
+  0xFFFF5C8A, // pink
+  0xFFB45CFF, // purple
+  0xFF7C6CFF, // indigo
+  0xFF3E91FF, // blue
+  0xFF1EC8E8, // cyan
+  0xFF1FCFA0, // mint
+  0xFF34C759, // green
+  0xFFA6D93B, // lime
+  0xFFFFC233, // gold
+  0xFFE0B48A, // sand
+];
+
+/// The app-wide accent colour (changed from Settings).
+class AccentColor {
+  static Color value = const Color(kDefaultAccent);
+}
+
+Color get kAccent => AccentColor.value;
+
+/// Deeper/darker variant used in gradients.
+Color get kAccentDeep {
+  final h = HSLColor.fromColor(kAccent);
+  return h
+      .withLightness((h.lightness - 0.07).clamp(0.0, 1.0))
+      .withSaturation((h.saturation + 0.05).clamp(0.0, 1.0))
+      .toColor();
+}
+
+/// Lighter variant used in gradients.
+Color get kAccentLight {
+  final h = HSLColor.fromColor(kAccent);
+  return h.withLightness((h.lightness + 0.08).clamp(0.0, 1.0)).toColor();
+}
+
+/// Text/icon colour on top of the accent (dark on light accents).
+Color get kOnAccent =>
+    kAccent.computeLuminance() > 0.33 ? const Color(0xFF1A0E08) : Colors.white;
 
 const kHabitColors = <int>[
   0xFF2196F3, 0xFFE53935, 0xFF6A3DE8, 0xFFE8643A, 0xFFE5B83A, 0xFFDDDD3A, //
@@ -33,8 +77,10 @@ class Pal {
   Color get text => dark ? const Color(0xFFE9ECF2) : const Color(0xFF121722);
   Color get muted => dark ? const Color(0xFF8B94A3) : const Color(0xFF687385);
   Color get faint => dark ? const Color(0xFF3A4350) : const Color(0xFFC3CAD5);
-  Color get dayCircle =>
-      dark ? const Color(0xFF34211A) : const Color(0xFFFFE3D6);
+  Color get dayCircle => dark
+      ? Color.alphaBlend(
+          kAccent.withValues(alpha: 0.17), const Color(0xFF0B0F14))
+      : Color.alphaBlend(kAccent.withValues(alpha: 0.16), Colors.white);
   Color get divider => dark ? const Color(0xFF1A2129) : const Color(0xFFE3E7EE);
 
   /// Background for a habit card tinted with the habit color.
@@ -58,7 +104,7 @@ ThemeData buildTheme(Brightness b) {
     brightness: b,
   ).copyWith(
     primary: kAccent,
-    onPrimary: const Color(0xFF1A0E08),
+    onPrimary: kOnAccent,
     surface: p.sheet,
     onSurface: p.text,
   );
@@ -67,6 +113,7 @@ ThemeData buildTheme(Brightness b) {
     brightness: b,
     colorScheme: scheme,
     fontFamily: 'Poppins',
+    fontFamilyFallback: kFontFallback,
     scaffoldBackgroundColor: p.bg,
     canvasColor: p.bg,
     splashFactory: InkSparkle.splashFactory,
@@ -91,7 +138,10 @@ ThemeData buildTheme(Brightness b) {
       behavior: SnackBarBehavior.floating,
       backgroundColor: p.raised,
       contentTextStyle: TextStyle(
-          color: p.text, fontFamily: 'Poppins', fontWeight: FontWeight.w500),
+          color: p.text,
+          fontFamily: 'Poppins',
+          fontFamilyFallback: kFontFallback,
+          fontWeight: FontWeight.w500),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {

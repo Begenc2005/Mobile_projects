@@ -41,6 +41,7 @@ object WidgetRenderer {
     fun palette(ctx: Context, cfg: WidgetConfig): Palette {
         val dark = isDark(ctx, cfg)
         val custom = cfg.accent
+        val appAccent = WidgetModel.load(ctx)?.accent ?: 0xFFFF8652.toInt()
         return when (cfg.style) {
             "samsung" -> if (dark) Palette(
                 0xFF252525.toInt(), 0xFFFAFAFA.toInt(), 0xFF9A9A9F.toInt(), 0xFF333333.toInt(),
@@ -58,10 +59,10 @@ object WidgetRenderer {
             )
             else -> if (dark) Palette(
                 0xFF0D1218.toInt(), 0xFFE9ECF2.toInt(), 0xFF8B94A3.toInt(), 0xFF161D25.toInt(),
-                if (custom != 0) custom else 0xFFFF8652.toInt(), 0xFF3A4350.toInt(), true,
+                if (custom != 0) custom else appAccent, 0xFF3A4350.toInt(), true,
             ) else Palette(
                 0xFFFFFFFF.toInt(), 0xFF121722.toInt(), 0xFF687385.toInt(), 0xFFEEF1F5.toInt(),
-                if (custom != 0) custom else 0xFFFF8652.toInt(), 0xFFC3CAD5.toInt(), false,
+                if (custom != 0) custom else appAccent, 0xFFC3CAD5.toInt(), false,
             )
         }
     }

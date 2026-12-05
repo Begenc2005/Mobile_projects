@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -9,6 +8,7 @@ import '../services/home_widget_service.dart';
 import '../ui/common.dart';
 import '../ui/pickers.dart';
 import '../ui/theme.dart';
+import 'accent_settings.dart';
 import 'glow_settings.dart';
 import 'habit_card.dart';
 
@@ -128,6 +128,36 @@ class SettingsScreen extends StatelessWidget {
                             ]);
                         if (r != null) s.updateSettings((x) => x.themeMode = r);
                       },
+                    ),
+                    _Row(
+                      icon: Icons.color_lens_rounded,
+                      label: tr('Accent color'),
+                      onTap: () => showAccentSheet(context),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(accentName(st.accent),
+                              style: TextStyle(
+                                  color: p.text,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700)),
+                          const SizedBox(width: 10),
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: kAccent,
+                              boxShadow: [
+                                BoxShadow(
+                                    color: kAccent.withValues(alpha: 0.5),
+                                    blurRadius: 8)
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     _Row(
                       icon: Icons.format_size_rounded,
@@ -271,7 +301,7 @@ class SettingsScreen extends StatelessWidget {
                     _Row(
                       icon: Icons.code_rounded,
                       label: tr('App Version'),
-                      value: 'v1.2.1',
+                      value: 'v1.3.0',
                     ),
                     _Row(
                       icon: Icons.favorite_rounded,
@@ -389,7 +419,7 @@ class _Profile extends StatelessWidget {
                 border: Border.all(color: kAccent, width: 1.5),
               ),
               child: Text(tr('Edit'),
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: kAccent,
                       fontWeight: FontWeight.w700,
                       fontSize: 16)),
@@ -560,7 +590,7 @@ class ArchivedScreen extends StatelessWidget {
                                     tooltip: tr('Restore'),
                                     onPressed: () =>
                                         s.setArchived(list[i].id, false),
-                                    icon: const Icon(Icons.unarchive_rounded,
+                                    icon: Icon(Icons.unarchive_rounded,
                                         color: kAccent),
                                   ),
                                   IconButton(

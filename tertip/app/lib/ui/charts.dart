@@ -65,7 +65,7 @@ class LaurelStat extends StatelessWidget {
                           height: 1.05,
                           fontWeight: FontWeight.w800),
                     ),
-                    Text(tr('days'),
+                    Text(daysWord(value),
                         style: TextStyle(
                             color: p.text,
                             fontSize: 13,

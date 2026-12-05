@@ -37,7 +37,6 @@ class Glow {
   static Color get pulseColor => _pulseColor;
 
   static const palettes = <String, List<int>>{
-    'accent': [0xFFFF8652, 0xFFFF6A3D, 0xFFFFB067],
     'sunset': [0xFFFF8652, 0xFFFF5E8A, 0xFFFFC371],
     'ocean': [0xFF2196F3, 0xFF00BCD4, 0xFF3D5AFE],
     'forest': [0xFF43A047, 0xFF1DE9B6, 0xFF8BC34A],
@@ -59,7 +58,9 @@ class Glow {
       }
       return out;
     }
-    return (palettes[palette] ?? palettes['accent']!).map(Color.new).toList();
+    final p = palettes[palette];
+    if (p == null) return [kAccent, kAccentDeep, kAccentLight];
+    return p.map(Color.new).toList();
   }
 }
 

@@ -167,11 +167,11 @@ class GlowSettingsCard extends StatelessWidget {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.tune_rounded,
+                                    Icon(Icons.tune_rounded,
                                         color: kAccent, size: 18),
                                     const SizedBox(width: 6),
                                     Text(tr('Customize'),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             color: kAccent,
                                             fontWeight: FontWeight.w700,
                                             fontSize: 14)),
@@ -217,7 +217,7 @@ class _GlowSheet extends StatelessWidget {
               ),
               if (value != null)
                 Text(value,
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: kAccent,
                         fontSize: 14,
                         fontWeight: FontWeight.w700)),
@@ -438,7 +438,7 @@ class _GlowSheet extends StatelessWidget {
                         color: p.card, borderRadius: BorderRadius.circular(20)),
                     child: Row(
                       children: [
-                        const Icon(Icons.flare_rounded, color: kAccent),
+                        Icon(Icons.flare_rounded, color: kAccent),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
@@ -479,13 +479,16 @@ class _GlowSheet extends StatelessWidget {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.bolt_rounded, color: kAccent),
+                              Icon(Icons.bolt_rounded, color: kAccent),
                               const SizedBox(width: 8),
-                              Text(tr('Try the flare'),
-                                  style: TextStyle(
-                                      color: p.text,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 15)),
+                              Flexible(
+                                  child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(tr('Try the flare'),
+                                          style: TextStyle(
+                                              color: p.text,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 15)))),
                             ],
                           ),
                         ),
@@ -507,11 +510,14 @@ class _GlowSheet extends StatelessWidget {
                             children: [
                               Icon(Icons.restart_alt_rounded, color: p.muted),
                               const SizedBox(width: 8),
-                              Text(tr('Reset'),
-                                  style: TextStyle(
-                                      color: p.text,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 15)),
+                              Flexible(
+                                  child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(tr('Reset'),
+                                          style: TextStyle(
+                                              color: p.text,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 15)))),
                             ],
                           ),
                         ),

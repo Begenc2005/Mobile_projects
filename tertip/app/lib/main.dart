@@ -22,6 +22,7 @@ Future<void> main() async {
   L.resolve('');
   await store.load();
   Pal.glow = store.settings.glow;
+  AccentColor.value = Color(store.settings.accent);
   await WidgetService.applyQueue(store);
   L.resolve(store.settings.lang);
   store.onPersist = (s) {
@@ -70,14 +71,32 @@ class _TertipAppState extends State<TertipApp> with WidgetsBindingObserver {
     if (st.lang != _lastLang ||
         st.themeMode != _lastTheme ||
         st.uiScale != _lastScale ||
-        st.glow != Pal.glow) {
+        st.glow != Pal.glow ||
+        st.accent != AccentColor.value.toARGB32()) {
+      final full =
+          st.lang != _lastLang || st.accent != AccentColor.value.toARGB32();
       Pal.glow = st.glow;
+      AccentColor.value = Color(st.accent);
+      if (full) _rebuildAll();
       _lastLang = st.lang;
       _lastTheme = st.themeMode;
       _lastScale = st.uiScale;
       L.resolve(st.lang);
       setState(() {});
     }
+  }
+
+  /// Forces every element to rebuild (also const widgets), so a new accent
+  /// colour or language shows up everywhere immediately.
+  void _rebuildAll() {
+    void rebuild(Element el) {
+      el.markNeedsBuild();
+      el.visitChildren(rebuild);
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) (context as Element).visitChildren(rebuild);
+    });
   }
 
   @override
@@ -214,10 +233,10 @@ class _SplashViewState extends State<SplashView>
                           height: 104,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(32),
-                            gradient: const LinearGradient(
+                            gradient: LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: [Color(0xFFFFA06A), kAccentDeep],
+                              colors: [kAccentLight, kAccentDeep],
                             ),
                             boxShadow: [
                               BoxShadow(
@@ -247,14 +266,16 @@ class _SplashViewState extends State<SplashView>
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1.5,
                               decoration: TextDecoration.none,
-                              fontFamily: 'Poppins')),
+                              fontFamily: 'Poppins',
+                              fontFamilyFallback: kFontFallback)),
                       Text(tr('Build discipline, one day at a time'),
                           style: TextStyle(
                               color: p.muted,
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                               decoration: TextDecoration.none,
-                              fontFamily: 'Poppins')),
+                              fontFamily: 'Poppins',
+                              fontFamilyFallback: kFontFallback)),
                     ],
                   ),
                 ),
@@ -279,8 +300,8 @@ class _SplashRing extends CustomPainter {
         2 * pi * t,
         false,
         Paint()
-          ..shader = const SweepGradient(
-            colors: [kAccent, Color(0xFFFFD45C), Color(0xFFFF5E8A), kAccent],
+          ..shader = SweepGradient(
+            colors: [kAccent, kAccentLight, kAccentDeep, kAccent],
           ).createShader(r)
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round

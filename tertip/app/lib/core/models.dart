@@ -182,6 +182,9 @@ class Settings {
   /// Last widget action sequence applied to the data.
   int widgetSeq;
 
+  /// App accent colour (ARGB).
+  int accent;
+
   // Live glowing background
   bool glow;
   String glowStyle; // aurora, orbs, pulse
@@ -201,6 +204,7 @@ class Settings {
     this.profileEmoji = '🦁',
     this.uiScale = 0.88,
     this.widgetSeq = 0,
+    this.accent = 0xFFFF8652,
     this.glow = true,
     this.glowStyle = 'aurora',
     this.glowPalette = 'accent',
@@ -220,6 +224,7 @@ class Settings {
         'profileEmoji': profileEmoji,
         'uiScale': uiScale,
         'widgetSeq': widgetSeq,
+        'accent': accent,
         'glow': glow,
         'glowStyle': glowStyle,
         'glowPalette': glowPalette,
@@ -239,6 +244,7 @@ class Settings {
         profileEmoji: (j['profileEmoji'] ?? '🦁') as String,
         uiScale: ((j['uiScale'] ?? 0.88) as num).toDouble(),
         widgetSeq: ((j['widgetSeq'] ?? 0) as num).toInt(),
+        accent: ((j['accent'] ?? 0xFFFF8652) as num).toInt(),
         glow: (j['glow'] ?? true) as bool,
         glowStyle: (j['glowStyle'] ?? 'aurora') as String,
         glowPalette: (j['glowPalette'] ?? 'accent') as String,

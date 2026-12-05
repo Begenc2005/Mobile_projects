@@ -424,10 +424,9 @@ class _StreakChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.local_fire_department_rounded,
-              size: 14, color: kAccent),
+          Icon(Icons.local_fire_department_rounded, size: 14, color: kAccent),
           Text('$streak',
-              style: const TextStyle(
+              style: TextStyle(
                   color: kAccent, fontSize: 12, fontWeight: FontWeight.w800)),
         ],
       ),

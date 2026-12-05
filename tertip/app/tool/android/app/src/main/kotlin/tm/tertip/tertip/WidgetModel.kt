@@ -46,6 +46,7 @@ class WidgetModel(private val root: JSONObject) {
 
     val lang: String get() = root.optString("lang", Locale.getDefault().language)
     val streak: Int get() = root.optInt("streak", 0)
+    val accent: Int get() = root.optLong("accent", 0xFFFF8652).toInt()
 
     fun str(key: String, def: String): String = root.optJSONObject("str")?.optString(key, def) ?: def
 

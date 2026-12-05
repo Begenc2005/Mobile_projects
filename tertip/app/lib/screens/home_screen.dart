@@ -158,7 +158,7 @@ class _Header extends StatelessWidget {
         children: [
           Bouncy(
             onTap: onCalendar,
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.all(8),
               child:
                   Icon(Icons.calendar_today_rounded, color: kAccent, size: 30),
@@ -228,7 +228,7 @@ class _Header extends StatelessWidget {
                           border: Border.all(color: kAccent, width: 1.2),
                         ),
                         child: Text('$streak',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 color: kAccent,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800)),
@@ -374,10 +374,10 @@ class _WeekRow extends StatelessWidget {
                   width: 58,
                   height: 94,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xFFFF9A62), kAccent],
+                      colors: [kAccentLight, kAccent],
                     ),
                     borderRadius: BorderRadius.circular(30),
                     boxShadow: [
@@ -442,9 +442,8 @@ class _DayCell extends StatelessWidget {
             duration: const Duration(milliseconds: 300),
             style: TextStyle(
               fontFamily: 'Poppins',
-              color: selected
-                  ? const Color(0xFF1A0E08)
-                  : (today ? kAccent : p.text),
+              fontFamilyFallback: kFontFallback,
+              color: selected ? kOnAccent : (today ? kAccent : p.text),
               fontSize: 16,
               fontWeight: selected || today ? FontWeight.w700 : FontWeight.w500,
             ),
@@ -477,9 +476,7 @@ class _DayCell extends StatelessWidget {
                       duration: const Duration(milliseconds: 700),
                       curve: Curves.easeOutCubic,
                       builder: (_, v, __) => CustomPaint(
-                        painter: RingPainter(
-                            v,
-                            selected ? const Color(0xFF1A0E08) : kAccent,
+                        painter: RingPainter(v, selected ? kOnAccent : kAccent,
                             Colors.transparent,
                             width: 2.6),
                       ),
@@ -577,7 +574,7 @@ class _BottomBar extends StatelessWidget {
         children: [
           Bouncy(
             onTap: onStats,
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.all(14),
               child: Icon(Icons.bar_chart_rounded, color: kAccent, size: 36),
             ),
@@ -585,7 +582,7 @@ class _BottomBar extends StatelessWidget {
           _Fab(onTap: onAdd),
           Bouncy(
             onTap: onSettings,
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.all(14),
               child: Icon(Icons.settings_rounded, color: kAccent, size: 34),
             ),
@@ -618,10 +615,10 @@ class _FabState extends State<_Fab> {
         height: 80,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFFA06A), kAccentDeep],
+            colors: [kAccentLight, kAccentDeep],
           ),
           boxShadow: [
             BoxShadow(
@@ -634,8 +631,7 @@ class _FabState extends State<_Fab> {
           turns: turns,
           duration: const Duration(milliseconds: 500),
           curve: Curves.easeOutBack,
-          child:
-              const Icon(Icons.add_rounded, color: Color(0xFF1A0E08), size: 46),
+          child: Icon(Icons.add_rounded, color: kOnAccent, size: 46),
         ),
       ),
     );
@@ -945,7 +941,7 @@ class _MonthPickerState extends State<_MonthPicker> {
               TextButton(
                 onPressed: () => Navigator.pop(context, D.today()),
                 child: Text(tr('TODAY'),
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: kAccent,
                         fontWeight: FontWeight.w700,
                         fontSize: 16)),
@@ -954,7 +950,7 @@ class _MonthPickerState extends State<_MonthPicker> {
               TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: Text(tr('CANCEL'),
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: kAccent,
                         fontWeight: FontWeight.w600,
                         fontSize: 18)),
@@ -962,7 +958,7 @@ class _MonthPickerState extends State<_MonthPicker> {
               TextButton(
                 onPressed: () => Navigator.pop(context, sel),
                 child: Text(tr('OK'),
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: kAccent,
                         fontWeight: FontWeight.w700,
                         fontSize: 18)),

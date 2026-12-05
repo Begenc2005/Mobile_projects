@@ -174,8 +174,8 @@ class CelebrationState extends State<Celebration>
                         padding: const EdgeInsets.symmetric(
                             horizontal: 28, vertical: 18),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                              colors: [kAccent, Color(0xFFFF5E8A)]),
+                          gradient:
+                              LinearGradient(colors: [kAccent, kAccentDeep]),
                           borderRadius: BorderRadius.circular(26),
                           boxShadow: [
                             BoxShadow(
@@ -192,6 +192,7 @@ class CelebrationState extends State<Celebration>
                             fontWeight: FontWeight.w800,
                             decoration: TextDecoration.none,
                             fontFamily: 'Poppins',
+                            fontFamilyFallback: kFontFallback,
                           ),
                         ),
                       ),

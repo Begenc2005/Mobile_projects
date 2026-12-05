@@ -56,6 +56,7 @@ class _WheelState extends State<Wheel> {
           duration: const Duration(milliseconds: 180),
           style: TextStyle(
             fontFamily: 'Poppins',
+            fontFamilyFallback: kFontFallback,
             color: sel ? p.text : p.muted,
             fontSize: widget.fontSize,
             fontWeight: sel ? FontWeight.w500 : FontWeight.w400,
@@ -800,7 +801,7 @@ Future<T?> showOptionsSheet<T>(BuildContext context,
                                     ),
                                   ),
                                   if (selected == options[i].value)
-                                    const Icon(Icons.check_circle_rounded,
+                                    Icon(Icons.check_circle_rounded,
                                         color: kAccent),
                                 ],
                               ),
@@ -844,6 +845,7 @@ Widget _pickerTheme(BuildContext context, Widget? child) {
             foregroundColor: kAccent,
             textStyle: const TextStyle(
                 fontFamily: 'Poppins',
+                fontFamilyFallback: kFontFallback,
                 fontWeight: FontWeight.w700,
                 fontSize: 16)),
       ),

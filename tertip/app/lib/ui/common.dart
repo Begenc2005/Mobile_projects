@@ -154,13 +154,11 @@ class SheetHandle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Container(
-        margin: const EdgeInsets.only(top: 14, bottom: 18),
+        margin: EdgeInsets.only(top: 14, bottom: 18),
         width: 58,
         height: 7,
         decoration: BoxDecoration(
-          color: Pal.of(context).dark
-              ? const Color(0xFFE9ECF2)
-              : const Color(0xFFC3CAD5),
+          color: Pal.of(context).dark ? Color(0xFFE9ECF2) : Color(0xFFC3CAD5),
           borderRadius: BorderRadius.circular(8),
         ),
       ),
@@ -176,7 +174,7 @@ Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder,
     useSafeArea: true,
     backgroundColor: Pal.of(context).sheet,
     barrierColor: Colors.black.withValues(alpha: 0.55),
-    sheetAnimationStyle: const AnimationStyle(
+    sheetAnimationStyle: AnimationStyle(
       duration: Duration(milliseconds: 480),
       reverseDuration: Duration(milliseconds: 260),
       curve: Curves.easeOutCubic,
@@ -194,7 +192,7 @@ Future<T?> showAppDialog<T>(BuildContext context, WidgetBuilder builder) {
     barrierDismissible: true,
     barrierLabel: 'dialog',
     barrierColor: Colors.black.withValues(alpha: 0.6),
-    transitionDuration: const Duration(milliseconds: 380),
+    transitionDuration: Duration(milliseconds: 380),
     pageBuilder: (ctx, a, b) => builder(ctx),
     transitionBuilder: (ctx, a, b, child) {
       final c = CurvedAnimation(
@@ -227,11 +225,11 @@ class DialogCard extends StatelessWidget {
             right: 22,
             bottom: MediaQuery.of(context).viewInsets.bottom * 0.5),
         child: Material(
-          color: p.dark ? const Color(0xFF0C1118) : Colors.white,
+          color: p.dark ? Color(0xFF0C1118) : Colors.white,
           borderRadius: BorderRadius.circular(30),
           clipBehavior: Clip.antiAlias,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
+            constraints: BoxConstraints(maxWidth: 460),
             child: Padding(padding: padding, child: child),
           ),
         ),
@@ -242,8 +240,8 @@ class DialogCard extends StatelessWidget {
 
 Route<T> fadeRoute<T>(Widget page, {bool background = true}) =>
     PageRouteBuilder<T>(
-      transitionDuration: const Duration(milliseconds: 520),
-      reverseTransitionDuration: const Duration(milliseconds: 360),
+      transitionDuration: Duration(milliseconds: 520),
+      reverseTransitionDuration: Duration(milliseconds: 360),
       pageBuilder: (_, __, ___) =>
           background ? GlowBackground(child: page) : page,
       transitionsBuilder: (_, a, __, child) {
@@ -262,8 +260,8 @@ Route<T> fadeRoute<T>(Widget page, {bool background = true}) =>
     );
 
 Route<T> slideUpRoute<T>(Widget page) => PageRouteBuilder<T>(
-      transitionDuration: const Duration(milliseconds: 560),
-      reverseTransitionDuration: const Duration(milliseconds: 380),
+      transitionDuration: Duration(milliseconds: 560),
+      reverseTransitionDuration: Duration(milliseconds: 380),
       opaque: true,
       barrierColor: Colors.black54,
       pageBuilder: (_, __, ___) => GlowBackground(child: page),
@@ -273,8 +271,7 @@ Route<T> slideUpRoute<T>(Widget page) => PageRouteBuilder<T>(
             curve: Curves.easeOutQuint,
             reverseCurve: Curves.easeInCubic);
         return SlideTransition(
-          position:
-              Tween(begin: const Offset(0, 1), end: Offset.zero).animate(c),
+          position: Tween(begin: Offset(0, 1), end: Offset.zero).animate(c),
           child: child,
         );
       },
@@ -283,26 +280,27 @@ Route<T> slideUpRoute<T>(Widget page) => PageRouteBuilder<T>(
 class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
-  final Color color;
+  final Color? color;
   final IconData? icon;
   final double height;
   const PrimaryButton({
     super.key,
     required this.label,
     this.onTap,
-    this.color = kAccent,
+    this.color,
     this.icon,
     this.height = 62,
   });
 
   @override
   Widget build(BuildContext context) {
-    final fg = onColor(color);
+    final color = this.color ?? kAccent;
+    final fg = color == kAccent ? kOnAccent : onColor(color);
     return Bouncy(
       onTap: onTap,
       scale: 0.96,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 400),
+        duration: Duration(milliseconds: 400),
         curve: Curves.easeOutCubic,
         height: height,
         decoration: BoxDecoration(
@@ -312,7 +310,7 @@ class PrimaryButton extends StatelessWidget {
             BoxShadow(
               color: color.withValues(alpha: 0.35),
               blurRadius: 24,
-              offset: const Offset(0, 8),
+              offset: Offset(0, 8),
             )
           ],
         ),
@@ -322,7 +320,7 @@ class PrimaryButton extends StatelessWidget {
           children: [
             if (icon != null) ...[
               Icon(icon, color: fg, size: 22),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
             ],
             Text(label,
                 style: TextStyle(
@@ -354,7 +352,7 @@ class TileButton extends StatelessWidget {
       onTap: onTap,
       scale: 0.97,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
+        duration: Duration(milliseconds: 300),
         height: height,
         decoration: BoxDecoration(
           color: color ?? p.card,
@@ -434,7 +432,7 @@ class CountUp extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value.toDouble()),
-      duration: const Duration(milliseconds: 1100),
+      duration: Duration(milliseconds: 1100),
       curve: Curves.easeOutCubic,
       builder: (_, v, __) =>
           Text('${v.toStringAsFixed(decimals)}$suffix', style: style),
@@ -447,11 +445,11 @@ void toast(BuildContext context, String msg, {IconData? icon}) {
   if (m == null) return;
   m.hideCurrentSnackBar();
   m.showSnackBar(SnackBar(
-    duration: const Duration(milliseconds: 2200),
+    duration: Duration(milliseconds: 2200),
     content: Row(children: [
       if (icon != null) ...[
         Icon(icon, color: kAccent),
-        const SizedBox(width: 12),
+        SizedBox(width: 12),
       ],
       Expanded(child: Text(msg)),
     ]),
@@ -459,7 +457,8 @@ void toast(BuildContext context, String msg, {IconData? icon}) {
 }
 
 Future<bool> confirm(BuildContext context, String title, String body,
-    {required String yes, required String no, Color yesColor = kAccent}) async {
+    {required String yes, required String no, Color? yesColor}) async {
+  yesColor ??= kAccent;
   final r = await showAppDialog<bool>(context, (ctx) {
     final p = Pal.of(ctx);
     return DialogCard(
@@ -494,7 +493,7 @@ Future<bool> confirm(BuildContext context, String title, String body,
                 onTap: () => Navigator.pop(ctx, true),
                 child: Text(yes,
                     style: TextStyle(
-                        color: onColor(yesColor),
+                        color: onColor(yesColor!),
                         fontWeight: FontWeight.w700,
                         fontSize: 16)),
               ),

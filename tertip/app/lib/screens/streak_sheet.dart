@@ -45,7 +45,7 @@ class _StreakSheet extends StatelessWidget {
             const SizedBox(height: 4),
             CountUp(
               value: streak,
-              style: const TextStyle(
+              style: TextStyle(
                   color: kAccent,
                   fontSize: 64,
                   height: 1,
@@ -101,7 +101,7 @@ class _StreakSheet extends StatelessWidget {
                                           : Icons.close_rounded,
                                   size: 22,
                                   color: perfect
-                                      ? const Color(0xFF1A0E08)
+                                      ? kOnAccent
                                       : p.muted.withValues(alpha: 0.6),
                                 ),
                               ),
@@ -181,10 +181,10 @@ class _BigFlameState extends State<_BigFlame>
                       1 + 0.04 * sin(t * 2), 1 + 0.08 * sin(t * 1.5), 1, 1)
                   ..rotateZ(0.05 * sin(t)),
                 child: ShaderMask(
-                  shaderCallback: (r) => const LinearGradient(
+                  shaderCallback: (r) => LinearGradient(
                     begin: Alignment.bottomCenter,
                     end: Alignment.topCenter,
-                    colors: [Color(0xFFFF4E2B), kAccent, Color(0xFFFFD45C)],
+                    colors: [kAccentDeep, kAccent, kAccentLight],
                   ).createShader(r),
                   child: const Icon(Icons.local_fire_department_rounded,
                       size: 120, color: Colors.white),

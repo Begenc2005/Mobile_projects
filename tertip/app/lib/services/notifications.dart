@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../ui/theme.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -64,7 +65,7 @@ class Notifier {
         id: 99999,
         title: tr('Tertip is ready! 🔥'),
         body: tr('Notifications are working perfectly.'),
-        notificationDetails: _details(const Color(0xFFFF8652)),
+        notificationDetails: _details(kAccent),
       );
     } catch (e) {
       debugPrint('test notification failed: $e');
