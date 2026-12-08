@@ -484,10 +484,7 @@ class _HabitEditorState extends State<HabitEditor>
       margin: const EdgeInsets.only(top: 12),
       height: 72,
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: p.card,
-        borderRadius: BorderRadius.circular(18),
-      ),
+      decoration: p.glass(radius: 18),
       child: Row(
         children: [
           CircleIconButton(
@@ -666,10 +663,7 @@ class _HabitEditorState extends State<HabitEditor>
               child: Container(
                 height: 64,
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                decoration: BoxDecoration(
-                  color: p.card,
-                  borderRadius: BorderRadius.circular(18),
-                ),
+                decoration: p.glass(radius: 18),
                 child: Row(
                   children: [
                     Icon(Icons.notifications_active_rounded, color: color),

@@ -69,10 +69,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
         child: Container(
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-          decoration: BoxDecoration(
-            color: p.card,
-            borderRadius: BorderRadius.circular(28),
-          ),
+          decoration: p.glass(radius: 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

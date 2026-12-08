@@ -71,8 +71,24 @@ class Pal {
 
   Color get bg => dark ? const Color(0xFF05080C) : const Color(0xFFF3F5F9);
   Color get sheet => dark ? const Color(0xFF080C11) : const Color(0xFFFFFFFF);
-  Color get card => dark ? const Color(0xFF0D1218) : const Color(0xFFFFFFFF);
-  Color get card2 => dark ? const Color(0xFF161D25) : const Color(0xFFE9EDF3);
+
+  /// Translucent "glass" surfaces – they let the live background through.
+  Color get card => dark ? const Color(0x14FFFFFF) : const Color(0xD9FFFFFF);
+  Color get card2 => dark ? const Color(0x1FFFFFFF) : const Color(0x14000000);
+  Color get stroke => dark ? const Color(0x17FFFFFF) : const Color(0x0F000000);
+
+  /// Modern glass surface: translucent fill, hairline border, optional tint.
+  BoxDecoration glass(
+          {double radius = 24, Color? tint, double tintAlpha = 0.14}) =>
+      BoxDecoration(
+        color: tint == null
+            ? card
+            : Color.alphaBlend(
+                tint.withValues(alpha: dark ? tintAlpha : tintAlpha * 0.7),
+                card),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: stroke, width: 1),
+      );
   Color get raised => dark ? const Color(0xFF1E262F) : const Color(0xFFDDE3EB);
   Color get text => dark ? const Color(0xFFE9ECF2) : const Color(0xFF121722);
   Color get muted => dark ? const Color(0xFF8B94A3) : const Color(0xFF687385);

@@ -91,8 +91,7 @@ class GlowSettingsCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
-      decoration:
-          BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(22)),
+      decoration: p.glass(radius: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -434,8 +433,7 @@ class _GlowSheet extends StatelessWidget {
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.fromLTRB(18, 12, 14, 12),
-                    decoration: BoxDecoration(
-                        color: p.card, borderRadius: BorderRadius.circular(20)),
+                    decoration: p.glass(radius: 20),
                     child: Row(
                       children: [
                         Icon(Icons.flare_rounded, color: kAccent),
@@ -548,8 +546,7 @@ class _Slider extends StatelessWidget {
     final p = Pal.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration:
-          BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(18)),
+      decoration: p.glass(radius: 18),
       child: SliderTheme(
         data: SliderThemeData(
           trackHeight: 8,

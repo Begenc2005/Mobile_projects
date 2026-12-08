@@ -60,8 +60,7 @@ class _StreakSheet extends StatelessWidget {
             const SizedBox(height: 22),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-              decoration: BoxDecoration(
-                  color: p.card, borderRadius: BorderRadius.circular(24)),
+              decoration: p.glass(radius: 24),
               child: Row(
                 children: [
                   for (var i = 0; i < 7; i++)

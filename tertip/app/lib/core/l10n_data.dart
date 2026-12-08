@@ -16,72 +16,18 @@ const kWeekLetter = {
 };
 
 const kMonths = {
-  'en': [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December"
-  ],
-  'tr': [
-    "Ocak",
-    "Şubat",
-    "Mart",
-    "Nisan",
-    "Mayıs",
-    "Haziran",
-    "Temmuz",
-    "Ağustos",
-    "Eylül",
-    "Ekim",
-    "Kasım",
-    "Aralık"
-  ],
-  'tk': [
-    "Ýanwar",
-    "Fewral",
-    "Mart",
-    "Aprel",
-    "Maý",
-    "Iýun",
-    "Iýul",
-    "Awgust",
-    "Sentýabr",
-    "Oktýabr",
-    "Noýabr",
-    "Dekabr"
-  ],
-  'ru': [
-    "Январь",
-    "Февраль",
-    "Март",
-    "Апрель",
-    "Май",
-    "Июнь",
-    "Июль",
-    "Август",
-    "Сентябрь",
-    "Октябрь",
-    "Ноябрь",
-    "Декабрь"
-  ],
+  'en': ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  'tr': ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"],
+  'tk': ["Ýanwar", "Fewral", "Mart", "Aprel", "Maý", "Iýun", "Iýul", "Awgust", "Sentýabr", "Oktýabr", "Noýabr", "Dekabr"],
+  'ru': ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"],
 };
 
 const Map<String, Map<String, String>> kStrings = {
   'tr': {
-    "It's time for your habit. Keep the streak alive! 🔥":
-        "Alışkanlık zamanı! Seriyi koru! 🔥",
+    "It's time for your habit. Keep the streak alive! 🔥": "Alışkanlık zamanı! Seriyi koru! 🔥",
     "Let's go!": "Haydi başlayalım!",
     "Skipped days don't break your streak": "Atlanan günler seriyi bozmaz",
-    "You can't complete future days yet":
-        "Gelecek günleri henüz tamamlayamazsın",
+    "You can't complete future days yet": "Gelecek günleri henüz tamamlayamazsın",
     "1 year": "1 yıl",
     "Active": "Aktif",
     "Activity per weekday": "Haftanın günlerine göre aktivite",
@@ -90,17 +36,13 @@ const Map<String, Map<String, String>> kStrings = {
     "All Time": "Tüm Zamanlar",
     "All data is stored on this device": "Tüm veriler bu cihazda saklanır",
     "All features active": "Tüm özellikler aktif",
-    "All habits and history will be deleted. This cannot be undone.":
-        "Tüm alışkanlıklar ve geçmiş silinecek. Bu işlem geri alınamaz.",
-    "All history of this habit will be removed forever.":
-        "Bu alışkanlığın tüm geçmişi kalıcı olarak silinecek.",
+    "All habits and history will be deleted. This cannot be undone.": "Tüm alışkanlıklar ve geçmiş silinecek. Bu işlem geri alınamaz.",
+    "All history of this habit will be removed forever.": "Bu alışkanlığın tüm geçmişi kalıcı olarak silinecek.",
     "All time": "Tüm zamanlar",
-    "Allow notifications in system settings":
-        "Sistem ayarlarından bildirimlere izin ver",
+    "Allow notifications in system settings": "Sistem ayarlarından bildirimlere izin ver",
     "Amount": "Miktar",
     "And much more!": "Ve çok daha fazlası!",
-    "Any days, a number of times per week":
-        "Herhangi günler, haftada belirli sayıda",
+    "Any days, a number of times per week": "Herhangi günler, haftada belirli sayıda",
     "App Version": "Uygulama Sürümü",
     "Appearance": "Görünüm",
     "Archive": "Arşivle",
@@ -110,10 +52,8 @@ const Map<String, Map<String, String>> kStrings = {
     "Backup restored": "Yedek geri yüklendi",
     "Best Streak": "En İyi Seri",
     "Best: {n} days": "En iyi: {n} gün",
-    "Build a good habit, like flossing, reading, or exercising":
-        "Diş ipi kullanmak, okumak veya spor gibi iyi bir alışkanlık edin",
-    "Build discipline, one day at a time":
-        "Disiplini her gün biraz daha inşa et",
+    "Build a good habit, like flossing, reading, or exercising": "Diş ipi kullanmak, okumak veya spor gibi iyi bir alışkanlık edin",
+    "Build discipline, one day at a time": "Disiplini her gün biraz daha inşa et",
     "Build": "Edin",
     "CANCEL": "İPTAL",
     "Cancel": "İptal",
@@ -126,8 +66,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Completions": "Tamamlananlar",
     "Copy a backup to the clipboard first": "Önce bir yedeği panoya kopyala",
     "Current Streak": "Mevcut Seri",
-    "Current data will be replaced with the backup from the clipboard.":
-        "Mevcut veriler panodaki yedekle değiştirilecek.",
+    "Current data will be replaced with the backup from the clipboard.": "Mevcut veriler panodaki yedekle değiştirilecek.",
     "Custom color": "Özel renk",
     "Dark": "Koyu",
     "Data backup & restore": "Veri yedekleme ve geri yükleme",
@@ -140,8 +79,7 @@ const Map<String, Map<String, String>> kStrings = {
     "End at": "Bitiş",
     "Enter emoji": "Emoji gir",
     "Every few days": "Birkaç günde bir",
-    "Every premium feature is unlocked. Enjoy!":
-        "Tüm premium özellikler açık. Keyfini çıkar!",
+    "Every premium feature is unlocked. Enjoy!": "Tüm premium özellikler açık. Keyfini çıkar!",
     "Every week": "Her hafta",
     "Every {n} days": "Her {n} günde bir",
     "Every {n} weeks": "Her {n} haftada bir",
@@ -167,8 +105,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Last 7 days": "Son 7 gün",
     "Lifetime": "Ömür boyu",
     "Light": "Açık",
-    "Long-press your home screen → Widgets → Tertip":
-        "Ana ekrana uzun bas → Widget'lar → Tertip",
+    "Long-press your home screen → Widgets → Tertip": "Ana ekrana uzun bas → Widget'lar → Tertip",
     "Made with love": "Sevgiyle yapıldı",
     "Medium": "Orta",
     "Missed": "Kaçırıldı",
@@ -179,8 +116,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Name": "İsim",
     "Never": "Asla",
     "No archived habits": "Arşivlenmiş alışkanlık yok",
-    "No habits are scheduled for this day.":
-        "Bu gün için planlanmış alışkanlık yok.",
+    "No habits are scheduled for this day.": "Bu gün için planlanmış alışkanlık yok.",
     "No habits for today": "Bugün alışkanlık yok",
     "Not completed": "Tamamlanmadı",
     "Notifications are working perfectly.": "Bildirimler mükemmel çalışıyor.",
@@ -191,8 +127,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Period": "Dönem",
     "Plan recurring habits": "Tekrarlayan alışkanlıklar planla",
     "Prime · Lifetime": "Prime · Ömür boyu",
-    "Quit a bad habit, like smoking, drinking, or eating junk food":
-        "Sigara, alkol veya abur cubur gibi kötü bir alışkanlığı bırak",
+    "Quit a bad habit, like smoking, drinking, or eating junk food": "Sigara, alkol veya abur cubur gibi kötü bir alışkanlığı bırak",
     "Quit habit": "Bırakılacak alışkanlık",
     "Quit": "Bırak",
     "Reminders for your habits": "Alışkanlıkların için hatırlatıcılar",
@@ -223,8 +158,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Start your journey": "Yolculuğuna başla",
     "Statistics": "İstatistikler",
     "Stay strong today! You can do it 💪": "Bugün güçlü kal! Başarabilirsin 💪",
-    "Streaks count perfect days — all habits done":
-        "Seriler mükemmel günleri sayar — tüm alışkanlıklar tamam",
+    "Streaks count perfect days — all habits done": "Seriler mükemmel günleri sayar — tüm alışkanlıklar tamam",
     "Strength": "Güç",
     "Strong": "Güçlü",
     "Successful": "Başarılı",
@@ -232,8 +166,7 @@ const Map<String, Map<String, String>> kStrings = {
     "System": "Sistem",
     "TODAY": "BUGÜN",
     "Tap a day to change it": "Değiştirmek için bir güne dokun",
-    "Tap the + button to create your first habit.":
-        "İlk alışkanlığını oluşturmak için + düğmesine dokun.",
+    "Tap the + button to create your first habit.": "İlk alışkanlığını oluşturmak için + düğmesine dokun.",
     "Tap to go to today": "Bugüne gitmek için dokun",
     "Task": "Görev",
     "Tertip is ready! 🔥": "Tertip hazır! 🔥",
@@ -248,8 +181,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Track": "Takip",
     "Type": "Tür",
     "Unfinished habits": "Bitmemiş alışkanlıklar",
-    "Unlimited color themes for your habits":
-        "Alışkanlıkların için sınırsız renk teması",
+    "Unlimited color themes for your habits": "Alışkanlıkların için sınırsız renk teması",
     "Unlock your full potential": "Tüm potansiyelini aç",
     "Unlocked": "Açık",
     "Unskip day": "Atlamayı geri al",
@@ -274,17 +206,12 @@ const Map<String, Map<String, String>> kStrings = {
     "times": "kez",
     "{n} days": "{n} gün",
     "{n} times per week": "Haftada {n} kez",
-    "We are what we repeatedly do. Excellence, then, is not an act, but a habit.":
-        "Biz, tekrar tekrar yaptığımız şeyleriz. Mükemmellik bir eylem değil, bir alışkanlıktır.",
-    "Small daily improvements are the key to staggering long-term results.":
-        "Küçük günlük gelişmeler, uzun vadede muhteşem sonuçların anahtarıdır.",
-    "Motivation gets you going, but discipline keeps you growing.":
-        "Motivasyon seni başlatır, disiplin büyümeye devam ettirir.",
-    "Success is the sum of small efforts, repeated day in and day out.":
-        "Başarı, her gün tekrarlanan küçük çabaların toplamıdır.",
+    "We are what we repeatedly do. Excellence, then, is not an act, but a habit.": "Biz, tekrar tekrar yaptığımız şeyleriz. Mükemmellik bir eylem değil, bir alışkanlıktır.",
+    "Small daily improvements are the key to staggering long-term results.": "Küçük günlük gelişmeler, uzun vadede muhteşem sonuçların anahtarıdır.",
+    "Motivation gets you going, but discipline keeps you growing.": "Motivasyon seni başlatır, disiplin büyümeye devam ettirir.",
+    "Success is the sum of small efforts, repeated day in and day out.": "Başarı, her gün tekrarlanan küçük çabaların toplamıdır.",
     "Don't break the chain.": "Zinciri kırma.",
-    "The secret of your future is hidden in your daily routine.":
-        "Geleceğinin sırrı günlük rutininde gizlidir.",
+    "The secret of your future is hidden in your daily routine.": "Geleceğinin sırrı günlük rutininde gizlidir.",
     "Reading book": "Kitap okuma",
     "Drink water": "Su iç",
     "glasses": "bardak",
@@ -315,8 +242,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Royal": "Asil mor",
     "Accent": "Vurgu rengi",
     "Live background": "Canlı arka plan",
-    "Softly glowing, animated accent light":
-        "Yumuşak parlayan, hareketli vurgu ışığı",
+    "Softly glowing, animated accent light": "Yumuşak parlayan, hareketli vurgu ışığı",
     "Customize": "Özelleştir",
     "Style": "Stil",
     "Colors": "Renkler",
@@ -333,14 +259,22 @@ const Map<String, Map<String, String>> kStrings = {
     "Lively": "Hareketli",
     "Fast": "Hızlı",
     "Glow on completion": "Tamamlayınca parla",
-    "The background flares in the habit's color":
-        "Arka plan alışkanlığın renginde parlar",
+    "The background flares in the habit's color": "Arka plan alışkanlığın renginde parlar",
     "Try the flare": "Parlamayı dene",
     "Reset": "Sıfırla",
+    "To do": "Yapılacak",
+    "Done": "Tamamlandı",
+    "{n} habits planned": "{n} alışkanlık planlandı",
+    "Get ready for this day": "Bu güne hazırlan",
+    "Every habit done for today!": "Bugünkü tüm alışkanlıklar tamam!",
+    "Let's start the day": "Haydi güne başlayalım",
+    "Keep going, you're on track": "Devam et, doğru yoldasın",
+    "Good morning": "Günaydın",
+    "Good afternoon": "İyi günler",
+    "Good evening": "İyi akşamlar",
     "New habit slot unlocked! 🔓": "Yeni alışkanlık yuvası açıldı! 🔓",
     "All {n} slots are in use": "{n} yuvanın hepsi dolu",
-    "Complete all your habits 7 days in a row to unlock a new slot.":
-        "Yeni bir yuva açmak için tüm alışkanlıklarını 7 gün üst üste tamamla.",
+    "Complete all your habits 7 days in a row to unlock a new slot.": "Yeni bir yuva açmak için tüm alışkanlıklarını 7 gün üst üste tamamla.",
     "Got it": "Anladım",
     "Slots: {a}/{b}": "Yuvalar: {a}/{b}",
     "{n} habits left today": "Bugün {n} alışkanlık kaldı",
@@ -355,8 +289,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Save backup to… (Google Drive)": "Yedeği kaydet… (Google Drive)",
     "Backup saved": "Yedek kaydedildi",
     "Restore from file": "Dosyadan geri yükle",
-    "Current data will be replaced with the selected backup.":
-        "Mevcut veriler seçilen yedekle değiştirilecek.",
+    "Current data will be replaced with the selected backup.": "Mevcut veriler seçilen yedekle değiştirilecek.",
     "Accent color": "Vurgu rengi",
     "Orange": "Turuncu",
     "Coral": "Mercan",
@@ -371,37 +304,28 @@ const Map<String, Map<String, String>> kStrings = {
     "Gold": "Altın",
     "Sand": "Kum",
     "Custom": "Özel",
-    "Buttons, highlights, charts, the widget and the live background follow this color.":
-        "Butonlar, vurgular, grafikler, widget ve canlı arka plan bu rengi kullanır.",
+    "Buttons, highlights, charts, the widget and the live background follow this color.": "Butonlar, vurgular, grafikler, widget ve canlı arka plan bu rengi kullanır.",
   },
   'tk': {
-    "It's time for your habit. Keep the streak alive! 🔥":
-        "Endäp wagty geldi. Yzygiderliligi dowam etdir! 🔥",
+    "It's time for your habit. Keep the streak alive! 🔥": "Endäp wagty geldi. Yzygiderliligi dowam etdir! 🔥",
     "Let's go!": "Başladyk!",
-    "Skipped days don't break your streak":
-        "Geçirilen günler yzygiderliligi bozmaýar",
-    "You can't complete future days yet":
-        "Geljek günleri entek tamamlap bolmaýar",
+    "Skipped days don't break your streak": "Geçirilen günler yzygiderliligi bozmaýar",
+    "You can't complete future days yet": "Geljek günleri entek tamamlap bolmaýar",
     "1 year": "1 ýyl",
     "Active": "Işjeň",
     "Activity per weekday": "Hepdäniň günleri boýunça işjeňlik",
     "Add custom reminder": "Ýatlatma goş",
     "Advanced notifications": "Giňişleýin bildirişler",
     "All Time": "Ähli wagt",
-    "All data is stored on this device":
-        "Ähli maglumatlar şu enjamda saklanýar",
+    "All data is stored on this device": "Ähli maglumatlar şu enjamda saklanýar",
     "All features active": "Ähli mümkinçilikler işjeň",
-    "All habits and history will be deleted. This cannot be undone.":
-        "Ähli endäpler we taryh öçüriler. Muny yzyna gaýtaryp bolmaýar.",
-    "All history of this habit will be removed forever.":
-        "Bu endäbiň ähli taryhy hemişelik öçüriler.",
+    "All habits and history will be deleted. This cannot be undone.": "Ähli endäpler we taryh öçüriler. Muny yzyna gaýtaryp bolmaýar.",
+    "All history of this habit will be removed forever.": "Bu endäbiň ähli taryhy hemişelik öçüriler.",
     "All time": "Ähli wagt",
-    "Allow notifications in system settings":
-        "Ulgam sazlamalarynda bildirişlere rugsat beriň",
+    "Allow notifications in system settings": "Ulgam sazlamalarynda bildirişlere rugsat beriň",
     "Amount": "Mukdar",
     "And much more!": "We has köp zatlar!",
-    "Any days, a number of times per week":
-        "Islendik günler, hepdede belli gezek",
+    "Any days, a number of times per week": "Islendik günler, hepdede belli gezek",
     "App Version": "Programmanyň wersiýasy",
     "Appearance": "Daş görnüşi",
     "Archive": "Arhiwle",
@@ -411,8 +335,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Backup restored": "Ätiýaçlyk nusga dikeldildi",
     "Best Streak": "Iň gowy yzygiderlilik",
     "Best: {n} days": "Iň gowusy: {n} gün",
-    "Build a good habit, like flossing, reading, or exercising":
-        "Kitap okamak, sport ýaly gowy endäp döret",
+    "Build a good habit, like flossing, reading, or exercising": "Kitap okamak, sport ýaly gowy endäp döret",
     "Build discipline, one day at a time": "Tertibi gün-günden gur",
     "Build": "Döret",
     "CANCEL": "ÝATYR",
@@ -424,11 +347,9 @@ const Map<String, Map<String, String>> kStrings = {
     "Completion rate": "Ýerine ýetiriş derejesi",
     "Completion trend (30 days)": "Ýerine ýetiriş tendensiýasy (30 gün)",
     "Completions": "Ýerine ýetirilenler",
-    "Copy a backup to the clipboard first":
-        "Ilki ätiýaçlyk nusgany buferä göçür",
+    "Copy a backup to the clipboard first": "Ilki ätiýaçlyk nusgany buferä göçür",
     "Current Streak": "Häzirki yzygiderlilik",
-    "Current data will be replaced with the backup from the clipboard.":
-        "Häzirki maglumatlar buferdäki nusga bilen çalşylar.",
+    "Current data will be replaced with the backup from the clipboard.": "Häzirki maglumatlar buferdäki nusga bilen çalşylar.",
     "Custom color": "Öz reňkiň",
     "Dark": "Garaňky",
     "Data backup & restore": "Maglumatlary ätiýaçlamak we dikeltmek",
@@ -441,8 +362,7 @@ const Map<String, Map<String, String>> kStrings = {
     "End at": "Gutarýan senesi",
     "Enter emoji": "Emoji giriz",
     "Every few days": "Birnäçe günden bir",
-    "Every premium feature is unlocked. Enjoy!":
-        "Ähli premium mümkinçilikler açyk. Lezzet al!",
+    "Every premium feature is unlocked. Enjoy!": "Ähli premium mümkinçilikler açyk. Lezzet al!",
     "Every week": "Her hepde",
     "Every {n} days": "Her {n} günden bir",
     "Every {n} weeks": "Her {n} hepdeden bir",
@@ -468,8 +388,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Last 7 days": "Soňky 7 gün",
     "Lifetime": "Ömürlik",
     "Light": "Ýagty",
-    "Long-press your home screen → Widgets → Tertip":
-        "Baş ekrana uzak bas → Widjetler → Tertip",
+    "Long-press your home screen → Widgets → Tertip": "Baş ekrana uzak bas → Widjetler → Tertip",
     "Made with love": "Söýgi bilen döredildi",
     "Medium": "Orta",
     "Missed": "Sypdyryldy",
@@ -480,8 +399,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Name": "Ady",
     "Never": "Hiç haçan",
     "No archived habits": "Arhiwlenen endäp ýok",
-    "No habits are scheduled for this day.":
-        "Bu gün üçin meýilleşdirilen endäp ýok.",
+    "No habits are scheduled for this day.": "Bu gün üçin meýilleşdirilen endäp ýok.",
     "No habits for today": "Şu gün endäp ýok",
     "Not completed": "Tamamlanmady",
     "Notifications are working perfectly.": "Bildirişler ajaýyp işleýär.",
@@ -492,8 +410,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Period": "Döwür",
     "Plan recurring habits": "Gaýtalanýan endäpleri meýilleşdir",
     "Prime · Lifetime": "Prime · Ömürlik",
-    "Quit a bad habit, like smoking, drinking, or eating junk food":
-        "Çilim, içgi ýa-da zyýanly iýmit ýaly erbet endäpden dyn",
+    "Quit a bad habit, like smoking, drinking, or eating junk food": "Çilim, içgi ýa-da zyýanly iýmit ýaly erbet endäpden dyn",
     "Quit habit": "Taşlanjak endäp",
     "Quit": "Taşla",
     "Reminders for your habits": "Endäpleriň üçin ýatlatmalar",
@@ -524,8 +441,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Start your journey": "Ýoluňa başla",
     "Statistics": "Statistika",
     "Stay strong today! You can do it 💪": "Şu gün berk bol! Sen başararsyň 💪",
-    "Streaks count perfect days — all habits done":
-        "Yzygiderlilik ajaýyp günleri sanaýar — ähli endäpler ýerine ýetirilen",
+    "Streaks count perfect days — all habits done": "Yzygiderlilik ajaýyp günleri sanaýar — ähli endäpler ýerine ýetirilen",
     "Strength": "Güýç",
     "Strong": "Güýçli",
     "Successful": "Üstünlikli",
@@ -533,8 +449,7 @@ const Map<String, Map<String, String>> kStrings = {
     "System": "Ulgam",
     "TODAY": "ŞU GÜN",
     "Tap a day to change it": "Üýtgetmek üçin güne bas",
-    "Tap the + button to create your first habit.":
-        "Ilkinji endäbiňi döretmek üçin + düwmä bas.",
+    "Tap the + button to create your first habit.": "Ilkinji endäbiňi döretmek üçin + düwmä bas.",
     "Tap to go to today": "Şu güne geçmek üçin bas",
     "Task": "Ýumuş",
     "Tertip is ready! 🔥": "Tertip taýýar! 🔥",
@@ -549,8 +464,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Track": "Yzarlaýyş",
     "Type": "Görnüşi",
     "Unfinished habits": "Tamamlanmadyk endäpler",
-    "Unlimited color themes for your habits":
-        "Endäpleriň üçin çäksiz reňk temalary",
+    "Unlimited color themes for your habits": "Endäpleriň üçin çäksiz reňk temalary",
     "Unlock your full potential": "Ähli mümkinçiligiňi aç",
     "Unlocked": "Açyk",
     "Unskip day": "Geçirmegi ýatyr",
@@ -575,17 +489,12 @@ const Map<String, Map<String, String>> kStrings = {
     "times": "gezek",
     "{n} days": "{n} gün",
     "{n} times per week": "Hepdede {n} gezek",
-    "We are what we repeatedly do. Excellence, then, is not an act, but a habit.":
-        "Biz yzygiderli edýän işlerimiz. Kämillik hereket däl-de, endäpdir.",
-    "Small daily improvements are the key to staggering long-term results.":
-        "Kiçi gündelik ösüşler uzak möhletli ajaýyp netijeleriň açarydyr.",
-    "Motivation gets you going, but discipline keeps you growing.":
-        "Höwes seni başladýar, tertip bolsa ösdürýär.",
-    "Success is the sum of small efforts, repeated day in and day out.":
-        "Üstünlik her gün gaýtalanýan kiçi tagallalaryň jemidir.",
+    "We are what we repeatedly do. Excellence, then, is not an act, but a habit.": "Biz yzygiderli edýän işlerimiz. Kämillik hereket däl-de, endäpdir.",
+    "Small daily improvements are the key to staggering long-term results.": "Kiçi gündelik ösüşler uzak möhletli ajaýyp netijeleriň açarydyr.",
+    "Motivation gets you going, but discipline keeps you growing.": "Höwes seni başladýar, tertip bolsa ösdürýär.",
+    "Success is the sum of small efforts, repeated day in and day out.": "Üstünlik her gün gaýtalanýan kiçi tagallalaryň jemidir.",
     "Don't break the chain.": "Zynjyry bozma.",
-    "The secret of your future is hidden in your daily routine.":
-        "Geljegiňiň syry gündelik durmuşyňda gizlenendir.",
+    "The secret of your future is hidden in your daily routine.": "Geljegiňiň syry gündelik durmuşyňda gizlenendir.",
     "Reading book": "Kitap okamak",
     "Drink water": "Suw iç",
     "glasses": "käse",
@@ -616,8 +525,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Royal": "Patyşa melewşesi",
     "Accent": "Esasy reňk",
     "Live background": "Janly fon",
-    "Softly glowing, animated accent light":
-        "Ýumşak ýalpyldaýan, hereketli reňkli yşyk",
+    "Softly glowing, animated accent light": "Ýumşak ýalpyldaýan, hereketli reňkli yşyk",
     "Customize": "Sazla",
     "Style": "Stil",
     "Colors": "Reňkler",
@@ -634,19 +542,26 @@ const Map<String, Map<String, String>> kStrings = {
     "Lively": "Janly",
     "Fast": "Çalt",
     "Glow on completion": "Tamamlananda ýalpyldat",
-    "The background flares in the habit's color":
-        "Fon endäbiň reňkinde ýalpyldaýar",
+    "The background flares in the habit's color": "Fon endäbiň reňkinde ýalpyldaýar",
     "Try the flare": "Ýalpyldyny synap gör",
     "Reset": "Başdan",
+    "To do": "Etmeli",
+    "Done": "Taýýar",
+    "{n} habits planned": "{n} endäp meýilleşdirildi",
+    "Get ready for this day": "Bu güne taýýarlan",
+    "Every habit done for today!": "Şu günki ähli endäpler ýerine ýetirildi!",
+    "Let's start the day": "Güne başlalyň",
+    "Keep going, you're on track": "Dowam et, dogry ýoldasyň",
+    "Good morning": "Ertiriň haýyrly bolsun",
+    "Good afternoon": "Günüň haýyrly bolsun",
+    "Good evening": "Agşamyň haýyrly bolsun",
     "New habit slot unlocked! 🔓": "Täze endäp ýeri açyldy! 🔓",
     "All {n} slots are in use": "{n} ýeriň hemmesi doly",
-    "Complete all your habits 7 days in a row to unlock a new slot.":
-        "Täze ýer açmak üçin ähli endäpleriňi 7 gün yzygiderli ýerine ýetir.",
+    "Complete all your habits 7 days in a row to unlock a new slot.": "Täze ýer açmak üçin ähli endäpleriňi 7 gün yzygiderli ýerine ýetir.",
     "Got it": "Düşündim",
     "Slots: {a}/{b}": "Ýerler: {a}/{b}",
     "{n} habits left today": "Şu gün {n} endäp galdy",
-    "Your {n}-day streak is at risk! 🔥":
-        "{n} günlük yzygiderliligiň howp astynda! 🔥",
+    "Your {n}-day streak is at risk! 🔥": "{n} günlük yzygiderliligiň howp astynda! 🔥",
     "Finish them before the day ends 💪": "Gün gutarmanka tamamla 💪",
     "Smart reminders": "Akylly ýatlatmalar",
     "Summary time": "Jemleme wagty",
@@ -657,8 +572,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Save backup to… (Google Drive)": "Ätiýaçlygy sakla… (Google Drive)",
     "Backup saved": "Ätiýaçlyk saklandy",
     "Restore from file": "Faýldan dikelt",
-    "Current data will be replaced with the selected backup.":
-        "Häzirki maglumatlar saýlanan ätiýaçlyk bilen çalşylar.",
+    "Current data will be replaced with the selected backup.": "Häzirki maglumatlar saýlanan ätiýaçlyk bilen çalşylar.",
     "Accent color": "Esasy reňk",
     "Orange": "Mämişi",
     "Coral": "Merjen",
@@ -673,15 +587,12 @@ const Map<String, Map<String, String>> kStrings = {
     "Gold": "Altyn",
     "Sand": "Çäge",
     "Custom": "Öz reňkiň",
-    "Buttons, highlights, charts, the widget and the live background follow this color.":
-        "Düwmeler, bellikler, grafikler, widjet we janly fon şu reňki ulanýar.",
+    "Buttons, highlights, charts, the widget and the live background follow this color.": "Düwmeler, bellikler, grafikler, widjet we janly fon şu reňki ulanýar.",
   },
   'ru': {
-    "It's time for your habit. Keep the streak alive! 🔥":
-        "Пора выполнить привычку. Не прерывай серию! 🔥",
+    "It's time for your habit. Keep the streak alive! 🔥": "Пора выполнить привычку. Не прерывай серию! 🔥",
     "Let's go!": "Вперёд!",
-    "Skipped days don't break your streak":
-        "Пропущенные дни не прерывают серию",
+    "Skipped days don't break your streak": "Пропущенные дни не прерывают серию",
     "You can't complete future days yet": "Будущие дни пока нельзя отметить",
     "1 year": "1 год",
     "Active": "Активно",
@@ -689,16 +600,12 @@ const Map<String, Map<String, String>> kStrings = {
     "Add custom reminder": "Добавить напоминание",
     "Advanced notifications": "Расширенные уведомления",
     "All Time": "За всё время",
-    "All data is stored on this device":
-        "Все данные хранятся на этом устройстве",
+    "All data is stored on this device": "Все данные хранятся на этом устройстве",
     "All features active": "Все функции активны",
-    "All habits and history will be deleted. This cannot be undone.":
-        "Все привычки и история будут удалены. Это действие нельзя отменить.",
-    "All history of this habit will be removed forever.":
-        "Вся история этой привычки будет удалена навсегда.",
+    "All habits and history will be deleted. This cannot be undone.": "Все привычки и история будут удалены. Это действие нельзя отменить.",
+    "All history of this habit will be removed forever.": "Вся история этой привычки будет удалена навсегда.",
     "All time": "За всё время",
-    "Allow notifications in system settings":
-        "Разрешите уведомления в настройках системы",
+    "Allow notifications in system settings": "Разрешите уведомления в настройках системы",
     "Amount": "Количество",
     "And much more!": "И многое другое!",
     "Any days, a number of times per week": "Любые дни, несколько раз в неделю",
@@ -711,8 +618,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Backup restored": "Резервная копия восстановлена",
     "Best Streak": "Лучшая серия",
     "Best: {n} days": "Лучшая: {n} дн.",
-    "Build a good habit, like flossing, reading, or exercising":
-        "Полезная привычка: чтение, спорт, зубная нить",
+    "Build a good habit, like flossing, reading, or exercising": "Полезная привычка: чтение, спорт, зубная нить",
     "Build discipline, one day at a time": "Дисциплина — день за днём",
     "Build": "Развить",
     "CANCEL": "ОТМЕНА",
@@ -724,11 +630,9 @@ const Map<String, Map<String, String>> kStrings = {
     "Completion rate": "Процент выполнения",
     "Completion trend (30 days)": "Динамика выполнения (30 дней)",
     "Completions": "Выполнения",
-    "Copy a backup to the clipboard first":
-        "Сначала скопируйте резервную копию в буфер обмена",
+    "Copy a backup to the clipboard first": "Сначала скопируйте резервную копию в буфер обмена",
     "Current Streak": "Текущая серия",
-    "Current data will be replaced with the backup from the clipboard.":
-        "Текущие данные будут заменены резервной копией из буфера обмена.",
+    "Current data will be replaced with the backup from the clipboard.": "Текущие данные будут заменены резервной копией из буфера обмена.",
     "Custom color": "Свой цвет",
     "Dark": "Тёмная",
     "Data backup & restore": "Резервное копирование и восстановление",
@@ -741,8 +645,7 @@ const Map<String, Map<String, String>> kStrings = {
     "End at": "Окончание",
     "Enter emoji": "Введите эмодзи",
     "Every few days": "Раз в несколько дней",
-    "Every premium feature is unlocked. Enjoy!":
-        "Все премиум-функции открыты. Наслаждайтесь!",
+    "Every premium feature is unlocked. Enjoy!": "Все премиум-функции открыты. Наслаждайтесь!",
     "Every week": "Каждую неделю",
     "Every {n} days": "Каждые {n} дн.",
     "Every {n} weeks": "Каждые {n} нед.",
@@ -768,8 +671,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Last 7 days": "Последние 7 дней",
     "Lifetime": "Навсегда",
     "Light": "Светлая",
-    "Long-press your home screen → Widgets → Tertip":
-        "Удерживайте главный экран → Виджеты → Tertip",
+    "Long-press your home screen → Widgets → Tertip": "Удерживайте главный экран → Виджеты → Tertip",
     "Made with love": "Сделано с любовью",
     "Medium": "Средняя",
     "Missed": "Пропущено",
@@ -780,8 +682,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Name": "Название",
     "Never": "Никогда",
     "No archived habits": "Архив пуст",
-    "No habits are scheduled for this day.":
-        "На этот день привычек не запланировано.",
+    "No habits are scheduled for this day.": "На этот день привычек не запланировано.",
     "No habits for today": "На сегодня привычек нет",
     "Not completed": "Не выполнено",
     "Notifications are working perfectly.": "Уведомления работают отлично.",
@@ -792,8 +693,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Period": "Период",
     "Plan recurring habits": "Планирование повторяющихся привычек",
     "Prime · Lifetime": "Prime · Навсегда",
-    "Quit a bad habit, like smoking, drinking, or eating junk food":
-        "Избавьтесь от вредной привычки: курение, алкоголь, фастфуд",
+    "Quit a bad habit, like smoking, drinking, or eating junk food": "Избавьтесь от вредной привычки: курение, алкоголь, фастфуд",
     "Quit habit": "Отказ от привычки",
     "Quit": "Бросить",
     "Reminders for your habits": "Напоминания о ваших привычках",
@@ -823,10 +723,8 @@ const Map<String, Map<String, String>> kStrings = {
     "Start at": "Начало",
     "Start your journey": "Начните свой путь",
     "Statistics": "Статистика",
-    "Stay strong today! You can do it 💪":
-        "Держись сегодня! У тебя получится 💪",
-    "Streaks count perfect days — all habits done":
-        "Серии считают идеальные дни — когда выполнены все привычки",
+    "Stay strong today! You can do it 💪": "Держись сегодня! У тебя получится 💪",
+    "Streaks count perfect days — all habits done": "Серии считают идеальные дни — когда выполнены все привычки",
     "Strength": "Сила",
     "Strong": "Сильная",
     "Successful": "Успешно",
@@ -834,8 +732,7 @@ const Map<String, Map<String, String>> kStrings = {
     "System": "Системный",
     "TODAY": "СЕГОДНЯ",
     "Tap a day to change it": "Нажмите на день, чтобы изменить его",
-    "Tap the + button to create your first habit.":
-        "Нажмите +, чтобы создать первую привычку.",
+    "Tap the + button to create your first habit.": "Нажмите +, чтобы создать первую привычку.",
     "Tap to go to today": "Нажмите, чтобы вернуться к сегодня",
     "Task": "Задача",
     "Tertip is ready! 🔥": "Tertip готов! 🔥",
@@ -850,8 +747,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Track": "Отслеживание",
     "Type": "Тип",
     "Unfinished habits": "Невыполненные привычки",
-    "Unlimited color themes for your habits":
-        "Неограниченные цвета для привычек",
+    "Unlimited color themes for your habits": "Неограниченные цвета для привычек",
     "Unlock your full potential": "Раскройте свой потенциал",
     "Unlocked": "Открыто",
     "Unskip day": "Отменить пропуск",
@@ -876,17 +772,12 @@ const Map<String, Map<String, String>> kStrings = {
     "times": "раз",
     "{n} days": "{n} дн.",
     "{n} times per week": "{n} раз в неделю",
-    "We are what we repeatedly do. Excellence, then, is not an act, but a habit.":
-        "Мы — то, что мы делаем постоянно. Совершенство — не поступок, а привычка.",
-    "Small daily improvements are the key to staggering long-term results.":
-        "Маленькие ежедневные улучшения — ключ к большим результатам.",
-    "Motivation gets you going, but discipline keeps you growing.":
-        "Мотивация помогает начать, а дисциплина — расти.",
-    "Success is the sum of small efforts, repeated day in and day out.":
-        "Успех — это сумма маленьких усилий, повторяемых изо дня в день.",
+    "We are what we repeatedly do. Excellence, then, is not an act, but a habit.": "Мы — то, что мы делаем постоянно. Совершенство — не поступок, а привычка.",
+    "Small daily improvements are the key to staggering long-term results.": "Маленькие ежедневные улучшения — ключ к большим результатам.",
+    "Motivation gets you going, but discipline keeps you growing.": "Мотивация помогает начать, а дисциплина — расти.",
+    "Success is the sum of small efforts, repeated day in and day out.": "Успех — это сумма маленьких усилий, повторяемых изо дня в день.",
     "Don't break the chain.": "Не разрывай цепочку.",
-    "The secret of your future is hidden in your daily routine.":
-        "Секрет твоего будущего скрыт в ежедневной рутине.",
+    "The secret of your future is hidden in your daily routine.": "Секрет твоего будущего скрыт в ежедневной рутине.",
     "Reading book": "Чтение книги",
     "Drink water": "Пить воду",
     "glasses": "стаканов",
@@ -917,8 +808,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Royal": "Королевский",
     "Accent": "Акцент",
     "Live background": "Живой фон",
-    "Softly glowing, animated accent light":
-        "Мягкое анимированное свечение акцентного цвета",
+    "Softly glowing, animated accent light": "Мягкое анимированное свечение акцентного цвета",
     "Customize": "Настроить",
     "Style": "Стиль",
     "Colors": "Цвета",
@@ -935,19 +825,26 @@ const Map<String, Map<String, String>> kStrings = {
     "Lively": "Живо",
     "Fast": "Быстро",
     "Glow on completion": "Вспышка при выполнении",
-    "The background flares in the habit's color":
-        "Фон вспыхивает цветом привычки",
+    "The background flares in the habit's color": "Фон вспыхивает цветом привычки",
     "Try the flare": "Попробовать вспышку",
     "Reset": "Сбросить",
+    "To do": "Нужно сделать",
+    "Done": "Готово",
+    "{n} habits planned": "Запланировано привычек: {n}",
+    "Get ready for this day": "Подготовьтесь к этому дню",
+    "Every habit done for today!": "Все привычки на сегодня выполнены!",
+    "Let's start the day": "Начнём день",
+    "Keep going, you're on track": "Продолжайте, вы на верном пути",
+    "Good morning": "Доброе утро",
+    "Good afternoon": "Добрый день",
+    "Good evening": "Добрый вечер",
     "New habit slot unlocked! 🔓": "Открыт новый слот для привычки! 🔓",
     "All {n} slots are in use": "Все {n} слота заняты",
-    "Complete all your habits 7 days in a row to unlock a new slot.":
-        "Выполняйте все привычки 7 дней подряд, чтобы открыть новый слот.",
+    "Complete all your habits 7 days in a row to unlock a new slot.": "Выполняйте все привычки 7 дней подряд, чтобы открыть новый слот.",
     "Got it": "Понятно",
     "Slots: {a}/{b}": "Слоты: {a}/{b}",
     "{n} habits left today": "Осталось привычек на сегодня: {n}",
-    "Your {n}-day streak is at risk! 🔥":
-        "Ваша серия в {n} дн. под угрозой! 🔥",
+    "Your {n}-day streak is at risk! 🔥": "Ваша серия в {n} дн. под угрозой! 🔥",
     "Finish them before the day ends 💪": "Успейте до конца дня 💪",
     "Smart reminders": "Умные напоминания",
     "Summary time": "Время сводки",
@@ -958,8 +855,7 @@ const Map<String, Map<String, String>> kStrings = {
     "Save backup to… (Google Drive)": "Сохранить копию в… (Google Drive)",
     "Backup saved": "Копия сохранена",
     "Restore from file": "Восстановить из файла",
-    "Current data will be replaced with the selected backup.":
-        "Текущие данные будут заменены выбранной копией.",
+    "Current data will be replaced with the selected backup.": "Текущие данные будут заменены выбранной копией.",
     "Accent color": "Акцентный цвет",
     "Orange": "Оранжевый",
     "Coral": "Коралловый",
@@ -974,7 +870,6 @@ const Map<String, Map<String, String>> kStrings = {
     "Gold": "Золотой",
     "Sand": "Песочный",
     "Custom": "Свой",
-    "Buttons, highlights, charts, the widget and the live background follow this color.":
-        "Кнопки, выделения, графики, виджет и живой фон будут в этом цвете.",
+    "Buttons, highlights, charts, the widget and the live background follow this color.": "Кнопки, выделения, графики, виджет и живой фон будут в этом цвете.",
   },
 };

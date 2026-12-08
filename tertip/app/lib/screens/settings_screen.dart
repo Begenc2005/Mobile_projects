@@ -27,8 +27,7 @@ class SettingsScreen extends StatelessWidget {
           child: Container(
             margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(
-                color: p.card, borderRadius: BorderRadius.circular(22)),
+            decoration: p.glass(radius: 22),
             child: Column(children: children),
           ),
         );
@@ -392,7 +391,7 @@ class SettingsScreen extends StatelessWidget {
                     _Row(
                       icon: Icons.code_rounded,
                       label: tr('App Version'),
-                      value: 'v1.4.0',
+                      value: 'v1.5.0',
                     ),
                     _Row(
                       icon: Icons.favorite_rounded,
@@ -522,6 +521,20 @@ class _Profile extends StatelessWidget {
   }
 }
 
+Color _tileColor(IconData i) {
+  const palette = [
+    Color(0xFF3E91FF),
+    Color(0xFFB45CFF),
+    Color(0xFF1FCFA0),
+    Color(0xFFFF5C8A),
+    Color(0xFFFFB020),
+    Color(0xFF1EC8E8),
+    Color(0xFF7C6CFF),
+    Color(0xFF34C759),
+  ];
+  return palette[i.codePoint % palette.length];
+}
+
 class _Row extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -544,12 +557,19 @@ class _Row extends StatelessWidget {
       scale: 0.98,
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
-            Icon(icon,
-                color: color ?? p.text.withValues(alpha: 0.75), size: 26),
-            const SizedBox(width: 18),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: (color ?? _tileColor(icon)).withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, color: color ?? _tileColor(icon), size: 20),
+            ),
+            const SizedBox(width: 14),
             Expanded(
               child: Text(label,
                   style: TextStyle(

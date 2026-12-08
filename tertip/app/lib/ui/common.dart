@@ -355,6 +355,7 @@ class TileButton extends StatelessWidget {
         duration: Duration(milliseconds: 300),
         height: height,
         decoration: BoxDecoration(
+          border: color == null ? Border.all(color: p.stroke) : null,
           color: color ?? p.card,
           borderRadius: BorderRadius.circular(18),
         ),

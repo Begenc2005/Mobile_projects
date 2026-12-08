@@ -41,7 +41,7 @@ class HabitAvatar extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(size * 0.32),
         gradient: RadialGradient(
           center: const Alignment(-0.4, -0.5),
           radius: 1.1,
@@ -273,8 +273,9 @@ class HabitCard extends StatelessWidget {
     }
     if (skipped) overlay = Icons.fast_forward_rounded;
 
+    final showBar = !habit.isQuit && habit.effTrack != TrackType.task;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
       child: Bouncy(
         scale: 0.97,
         haptic: false,
@@ -283,122 +284,116 @@ class HabitCard extends StatelessWidget {
         onLongPress: () => showHabitMenu(context, habit, date),
         child: AnimatedOpacity(
           duration: const Duration(milliseconds: 400),
-          opacity: dim ? 0.62 : 1,
-          child: Container(
-            height: 112,
-            decoration: BoxDecoration(
-              color: dim ? p.card : p.tint(c, 0.2),
-              borderRadius: BorderRadius.circular(56),
-              boxShadow: running
-                  ? [
-                      BoxShadow(
-                          color: c.withValues(alpha: 0.35), blurRadius: 26)
-                    ]
-                  : null,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
+          opacity: dim ? 0.7 : 1,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 400),
+            padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+            decoration: p
+                .glass(radius: 26, tint: dim ? null : c, tintAlpha: 0.10)
+                .copyWith(
+                  border: Border.all(
+                      color: running ? c.withValues(alpha: 0.7) : p.stroke,
+                      width: running ? 1.6 : 1),
+                  boxShadow: running
+                      ? [
+                          BoxShadow(
+                              color: c.withValues(alpha: 0.3), blurRadius: 22)
+                        ]
+                      : null,
+                ),
+            child: Row(
               children: [
-                // animated progress fill
-                Positioned.fill(
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(end: progress),
-                    duration: const Duration(milliseconds: 700),
-                    curve: Curves.easeOutCubic,
-                    builder: (_, v, __) => FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: v,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(colors: [
-                            c.withValues(alpha: dim ? 0.06 : 0.10),
-                            c.withValues(alpha: dim ? 0.10 : 0.22),
-                          ]),
+                Hero(
+                  tag: 'avatar_${habit.id}',
+                  child: HabitAvatar(habit: habit, size: 58, overlay: overlay),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        habit.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: p.text,
+                          fontSize: 17,
+                          height: 1.2,
+                          letterSpacing: -0.2,
+                          fontWeight: FontWeight.w700,
+                          decoration: done && !habit.isQuit
+                              ? TextDecoration.lineThrough
+                              : null,
+                          decorationColor: p.muted,
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 22, 12),
-                  child: Row(
-                    children: [
-                      Hero(
-                        tag: 'avatar_${habit.id}',
-                        child: HabitAvatar(
-                            habit: habit, size: 86, overlay: overlay),
-                      ),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              habit.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: p.text,
-                                fontSize: 20,
-                                height: 1.15,
-                                fontWeight: FontWeight.w700,
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 250),
+                              child: Text(
+                                subtitle(s),
+                                key: ValueKey(running ? 'run' : subtitle(s)),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: failedQuit ? c : p.muted,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w500,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ],
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 3),
-                            Row(
+                          ),
+                          if (streak > 1 && !habit.isQuit) ...[
+                            const SizedBox(width: 8),
+                            _StreakChip(streak: streak, color: c),
+                          ],
+                        ],
+                      ),
+                      if (showBar) ...[
+                        const SizedBox(height: 7),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: SizedBox(
+                            height: 5,
+                            child: Stack(
                               children: [
-                                Flexible(
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 250),
-                                    transitionBuilder: (w, a) => FadeTransition(
-                                      opacity: a,
-                                      child: SlideTransition(
-                                        position: Tween(
-                                                begin: const Offset(0, 0.4),
-                                                end: Offset.zero)
-                                            .animate(a),
-                                        child: w,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      subtitle(s),
-                                      key: ValueKey(
-                                          running ? 'run' : subtitle(s)),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: failedQuit ||
-                                                (done &&
-                                                    habit.effTrack ==
-                                                        TrackType.task)
-                                            ? c
-                                            : p.muted,
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w500,
-                                        fontFeatures: const [
-                                          FontFeature.tabularFigures()
-                                        ],
+                                Container(color: c.withValues(alpha: 0.16)),
+                                TweenAnimationBuilder<double>(
+                                  tween: Tween(end: progress),
+                                  duration: const Duration(milliseconds: 700),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (_, v, __) => FractionallySizedBox(
+                                    widthFactor: v,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(colors: [
+                                          shade(c, -0.05),
+                                          shade(c, 0.1)
+                                        ]),
                                       ),
                                     ),
                                   ),
                                 ),
-                                if (streak > 1 && !habit.isQuit) ...[
-                                  const SizedBox(width: 8),
-                                  _StreakChip(streak: streak, color: c),
-                                ],
                               ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      DefaultTextStyle.merge(
-                        style: TextStyle(color: c),
-                        child: HabitActionButton(habit: habit, date: date),
-                      ),
+                      ],
                     ],
                   ),
+                ),
+                const SizedBox(width: 10),
+                DefaultTextStyle.merge(
+                  style: TextStyle(color: c),
+                  child: HabitActionButton(habit: habit, date: date, size: 46),
                 ),
               ],
             ),

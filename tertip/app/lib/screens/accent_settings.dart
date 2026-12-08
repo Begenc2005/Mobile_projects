@@ -59,10 +59,7 @@ class _AccentSheet extends StatelessWidget {
             AnimatedContainer(
               duration: const Duration(milliseconds: 400),
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: p.card,
-                borderRadius: BorderRadius.circular(24),
-              ),
+              decoration: p.glass(radius: 24),
               child: Row(
                 children: [
                   AnimatedContainer(
