@@ -18,6 +18,13 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tertip/icon").setMethodCallHandler { call, result ->
+            if (call.method == "setIcon") {
+                result.success(setIcon(call.argument<String>("name") ?: "orange"))
+            } else {
+                result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tertip/backup").setMethodCallHandler { call, result ->
             when (call.method) {
                 "saveDownloads" -> result.success(
@@ -124,6 +131,29 @@ class MainActivity : FlutterActivity() {
             ids.drop(14).forEach { contentResolver.delete(ContentUris.withAppendedId(coll, it), null, null) }
         } catch (_: Exception) {
         }
+    }
+
+    /** Enables the launcher alias with the requested colour, disables the rest. */
+    private fun setIcon(name: String): Boolean = try {
+        val names = listOf("orange", "coral", "pink", "purple", "indigo", "blue", "cyan", "mint", "green", "lime", "gold", "sand")
+        val target = if (names.contains(name)) name else "orange"
+        val pm = packageManager
+        val on = android.content.ComponentName(this, "$packageName.Icon_$target")
+        if (pm.getComponentEnabledSetting(on) != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+            pm.setComponentEnabledSetting(on, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+            for (n in names) {
+                if (n == target) continue
+                pm.setComponentEnabledSetting(
+                    android.content.ComponentName(this, "$packageName.Icon_$n"),
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP,
+                )
+            }
+        }
+        true
+    } catch (e: Exception) {
+        android.util.Log.e("TertipIcon", "setIcon failed", e)
+        false
     }
 
     companion object {

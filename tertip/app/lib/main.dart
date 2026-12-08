@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'core/l10n.dart';
 import 'core/store.dart';
 import 'screens/home_screen.dart';
+import 'services/app_icon.dart';
 import 'services/backup_service.dart';
 import 'services/home_widget_service.dart';
 import 'services/notifications.dart';
@@ -35,6 +36,7 @@ Future<void> main() async {
   unawaited(Notifier.init().then((_) async {
     Notifier.rescheduleAll(store);
     Future.delayed(const Duration(seconds: 4), () => Backup.autoDaily(store));
+    Future.delayed(const Duration(seconds: 2), () => AppIcon.sync(store));
     WidgetService.update(store);
     if (store.settings.notifications) {
       await Future.delayed(const Duration(seconds: 2));

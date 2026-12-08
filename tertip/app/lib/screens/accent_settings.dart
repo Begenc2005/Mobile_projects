@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/l10n.dart';
 import '../core/store.dart';
+import '../services/app_icon.dart';
 import '../ui/common.dart';
 import '../ui/pickers.dart';
 import '../ui/theme.dart';
@@ -39,6 +40,7 @@ class _AccentSheet extends StatelessWidget {
     void pick(int c) {
       Hx.select();
       s.updateSettings((x) => x.accent = c);
+      AppIcon.sync(s);
     }
 
     return SafeArea(
@@ -155,6 +157,45 @@ class _AccentSheet extends StatelessWidget {
                     Icon(Icons.check_circle_rounded,
                         color: Color(cur), size: 20),
                   ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+              decoration: p.glass(radius: 18),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      gradient: LinearGradient(
+                          colors: [kAccentLight, kAccentDeep],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight),
+                    ),
+                    child: const Icon(Icons.local_fire_department_rounded,
+                        color: Colors.white, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(tr('App icon follows this color'),
+                        style: TextStyle(
+                            color: p.text,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                  Switch(
+                    value: s.settings.iconMatchesAccent,
+                    activeThumbColor: kOnAccent,
+                    activeTrackColor: kAccent,
+                    onChanged: (v) {
+                      s.updateSettings((x) => x.iconMatchesAccent = v);
+                      AppIcon.sync(s);
+                    },
+                  ),
                 ],
               ),
             ),

@@ -198,6 +198,9 @@ class Settings {
   /// App accent colour (ARGB).
   int accent;
 
+  /// Launcher icon follows the accent colour.
+  bool iconMatchesAccent;
+
   // Live glowing background
   bool glow;
   String glowStyle; // aurora, orbs, pulse
@@ -218,6 +221,7 @@ class Settings {
     this.uiScale = 0.88,
     this.widgetSeq = 0,
     this.accent = 0xFFFF8652,
+    this.iconMatchesAccent = true,
     this.habitSlots = 3,
     this.slotSince = '',
     this.smartReminders = true,
@@ -245,6 +249,7 @@ class Settings {
         'uiScale': uiScale,
         'widgetSeq': widgetSeq,
         'accent': accent,
+        'iconMatchesAccent': iconMatchesAccent,
         'habitSlots': habitSlots,
         'slotSince': slotSince,
         'smartReminders': smartReminders,
@@ -272,6 +277,7 @@ class Settings {
         uiScale: ((j['uiScale'] ?? 0.88) as num).toDouble(),
         widgetSeq: ((j['widgetSeq'] ?? 0) as num).toInt(),
         accent: ((j['accent'] ?? 0xFFFF8652) as num).toInt(),
+        iconMatchesAccent: (j['iconMatchesAccent'] ?? true) as bool,
         habitSlots: ((j['habitSlots'] ?? 3) as num).toInt(),
         slotSince: (j['slotSince'] ?? '') as String,
         smartReminders: (j['smartReminders'] ?? true) as bool,
