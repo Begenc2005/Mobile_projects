@@ -339,9 +339,8 @@ const Map<String, Map<String, String>> kStrings = {
     "Reset": "Sıfırla",
     "New habit slot unlocked! 🔓": "Yeni alışkanlık yuvası açıldı! 🔓",
     "All {n} slots are in use": "{n} yuvanın hepsi dolu",
-    "Reach 85% completion over 7 days to unlock a new slot.":
-        "Yeni bir yuva açmak için 7 gün boyunca %85 tamamlama oranına ulaş.",
-    "Day {a} of {b}": "{b} günün {a}. günü",
+    "Complete all your habits 7 days in a row to unlock a new slot.":
+        "Yeni bir yuva açmak için tüm alışkanlıklarını 7 gün üst üste tamamla.",
     "Got it": "Anladım",
     "Slots: {a}/{b}": "Yuvalar: {a}/{b}",
     "{n} habits left today": "Bugün {n} alışkanlık kaldı",
@@ -641,9 +640,8 @@ const Map<String, Map<String, String>> kStrings = {
     "Reset": "Başdan",
     "New habit slot unlocked! 🔓": "Täze endäp ýeri açyldy! 🔓",
     "All {n} slots are in use": "{n} ýeriň hemmesi doly",
-    "Reach 85% completion over 7 days to unlock a new slot.":
-        "Täze ýer açmak üçin 7 günüň dowamynda 85% ýerine ýetiriş derejesine ýet.",
-    "Day {a} of {b}": "{b} günüň {a}-nji güni",
+    "Complete all your habits 7 days in a row to unlock a new slot.":
+        "Täze ýer açmak üçin ähli endäpleriňi 7 gün yzygiderli ýerine ýetir.",
     "Got it": "Düşündim",
     "Slots: {a}/{b}": "Ýerler: {a}/{b}",
     "{n} habits left today": "Şu gün {n} endäp galdy",
@@ -943,9 +941,8 @@ const Map<String, Map<String, String>> kStrings = {
     "Reset": "Сбросить",
     "New habit slot unlocked! 🔓": "Открыт новый слот для привычки! 🔓",
     "All {n} slots are in use": "Все {n} слота заняты",
-    "Reach 85% completion over 7 days to unlock a new slot.":
-        "Наберите 85% выполнения за 7 дней, чтобы открыть новый слот.",
-    "Day {a} of {b}": "День {a} из {b}",
+    "Complete all your habits 7 days in a row to unlock a new slot.":
+        "Выполняйте все привычки 7 дней подряд, чтобы открыть новый слот.",
     "Got it": "Понятно",
     "Slots: {a}/{b}": "Слоты: {a}/{b}",
     "{n} habits left today": "Осталось привычек на сегодня: {n}",

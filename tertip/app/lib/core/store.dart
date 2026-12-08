@@ -405,36 +405,24 @@ class AppStore extends ChangeNotifier {
 
   bool get canAddHabit => active.length < settings.habitSlots;
 
-  static const slotRate = 0.85;
-
-  /// (days counted towards the next slot (max 7), completion rate in them).
-  /// Window: the last 7 days, never before the last unlock or first habit.
-  (int, double) slotStatus() {
-    final today = D.today();
-    var start = D.add(today, -(slotDays - 1));
-    final first = firstDay;
-    if (start.isBefore(first)) start = first;
+  /// Perfect days in a row (since the last unlock) counting towards a slot.
+  int slotProgress() {
     final since = D.parseKey(settings.slotSince);
-    if (since != null && !start.isAfter(since)) start = D.add(since, 1);
-    if (start.isAfter(today)) return (0, 0);
-    var ok = 0, all = 0;
-    for (final h in active) {
-      final from = start.isBefore(h.start) ? D.only(h.start) : start;
-      final (a, b) = tally(h, from, today);
-      ok += a;
-      all += a + b;
+    var d = D.today();
+    if (!isPerfectDay(d)) d = D.add(d, -1);
+    var n = 0;
+    while (n < slotDays) {
+      if (since != null && !d.isAfter(since)) break;
+      if (dayRatio(d) == null || !isPerfectDay(d)) break;
+      n++;
+      d = D.add(d, -1);
     }
-    final days = (D.between(start, today) + 1).clamp(0, slotDays);
-    return (days, all == 0 ? 0.0 : ok / all);
+    return n;
   }
 
-  int slotProgress() => slotStatus().$1;
-
-  /// Unlocks a new habit slot after 7 days with at least 85% completion.
+  /// Unlocks a new habit slot after [slotDays] perfect days in a row.
   void checkSlotUnlock() {
-    if (active.isEmpty) return;
-    final (days, rate) = slotStatus();
-    if (days < slotDays || rate < slotRate) return;
+    if (active.isEmpty || slotProgress() < slotDays) return;
     settings.habitSlots++;
     settings.slotSince = D.key(D.today());
     _changed();
