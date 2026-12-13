@@ -7,9 +7,17 @@ import 'package:sensors_plus/sensors_plus.dart';
 
 import 'theme.dart';
 
-/// A balloon that fills with accent-coloured water according to [value].
-/// The surface waves continuously, sloshes when the value changes and – when
-/// [tilt] is on – stays level while the phone is tilted.
+/// A glass sphere filled with accent-coloured water.
+///
+/// The water is simulated:
+/// * the surface is a 1D height field driven by the wave equation (ripples,
+///   reflections at the walls, damping, volume conservation),
+/// * the surface orientation follows the *effective* gravity measured by the
+///   accelerometer (gravity minus the phone's own acceleration) through an
+///   under-damped pendulum, so tilting, shaking or jerking the phone makes the
+///   water lag, overshoot and slosh like in a real glass,
+/// * angular acceleration of the surface and changes of the fill level feed
+///   energy into the waves.
 class WaterBalloon extends StatefulWidget {
   final double value; // 0..1
   final double size;
@@ -29,21 +37,25 @@ class WaterBalloon extends StatefulWidget {
 
 class _WaterBalloonState extends State<WaterBalloon>
     with SingleTickerProviderStateMixin {
+  static const n = 48; // surface columns
+  final _h = List<double>.filled(n, 0); // surface displacement (radius units)
+  final _v = List<double>.filled(n, 0); // vertical velocity
+  final _rnd = Random();
+
   late final Ticker _ticker;
   final _frame = ValueNotifier<int>(0);
   StreamSubscription<AccelerometerEvent>? _acc;
-  double _t = 0;
   Duration _last = Duration.zero;
-  double _level = 0; // animated fill
-  double _levelVel = 0;
-  double _slosh = 0; // extra wave amplitude
-  double _angle = 0, _angleVel = 0, _targetAngle = 0;
+  double t = 0;
+
+  double level = 0, _levelVel = 0; // fill fraction (animated)
+  double angle = 0, _angVel = 0; // surface angle (rad, screen space)
+  double _target = 0; // angle of effective gravity
+  double _gx = 0, _gy = 9.8; // filtered effective gravity (screen axes)
 
   @override
   void initState() {
     super.initState();
-    _level = 0;
-    _slosh = 1;
     _ticker = createTicker(_tick)..start();
     _listen();
   }
@@ -51,40 +63,127 @@ class _WaterBalloonState extends State<WaterBalloon>
   void _listen() {
     _acc?.cancel();
     _acc = null;
-    _targetAngle = 0;
+    _target = 0;
     if (!widget.tilt) return;
     try {
-      _acc = accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval)
-          .listen((e) {
-        // roll: positive when the right edge goes down
-        _targetAngle = atan2(e.x, sqrt(e.y * e.y + e.z * e.z)).clamp(-0.9, 0.9);
+      _acc =
+          accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval)
+              .listen((e) {
+        // reading = -(effective gravity) in device axes; device y points up,
+        // screen y points down.
+        const k = 0.35;
+        _gx += (-e.x - _gx) * k;
+        _gy += (e.y - _gy) * k;
+        final planar = sqrt(_gx * _gx + _gy * _gy);
+        if (planar > 1.2) {
+          // canvas.rotate(a) maps +y to (-sin a, cos a) = gravity direction
+          _target = atan2(-_gx, _gy);
+        }
+        // Sudden jerks (shaking) add turbulence.
+        final jerk = (sqrt(e.x * e.x + e.y * e.y + e.z * e.z) - 9.81).abs();
+        if (jerk > 3.5) _kick(min(1.0, (jerk - 3.5) / 12));
       }, onError: (_) {});
     } catch (_) {}
+  }
+
+  void _kick(double s) {
+    for (var i = 0; i < n; i++) {
+      _v[i] += (_rnd.nextDouble() - 0.5) * 0.9 * s;
+    }
   }
 
   @override
   void didUpdateWidget(covariant WaterBalloon old) {
     super.didUpdateWidget(old);
     if (old.tilt != widget.tilt) _listen();
-    if ((old.value - widget.value).abs() > 0.001) _slosh = 1;
+    final d = widget.value - old.value;
+    if (d.abs() > 0.001) {
+      // poured in (or drained): a splash in the middle
+      for (var i = 0; i < n; i++) {
+        final x = (i / (n - 1)) * 2 - 1;
+        _v[i] +=
+            -exp(-x * x * 14) * 1.6 * d.sign * min(1.0, d.abs() * 4 + 0.35);
+      }
+    }
+  }
+
+  static double _wrap(double a) {
+    while (a > pi) {
+      a -= 2 * pi;
+    }
+    while (a < -pi) {
+      a += 2 * pi;
+    }
+    return a;
   }
 
   void _tick(Duration now) {
-    final dt = _last == Duration.zero
+    final frameDt = _last == Duration.zero
         ? 1 / 60
         : ((now - _last).inMicroseconds / 1e6).clamp(0.0, 0.05);
     _last = now;
-    _t += dt;
-    // spring towards target level
+    t += frameDt;
+    const steps = 4;
+    final dt = frameDt / steps;
     final target = widget.value.clamp(0.0, 1.0);
-    _levelVel += ((target - _level) * 28 - _levelVel * 9) * dt;
-    _level += _levelVel * dt;
-    // spring towards the tilt angle (water keeps level => counter-rotate)
-    _angleVel += ((_targetAngle - _angle) * 40 - _angleVel * 7) * dt;
-    _angle += _angleVel * dt;
-    _slosh = max(0.0, _slosh - dt * 0.55) + (_angleVel.abs() * dt * 0.6);
-    _slosh = _slosh.clamp(0.0, 1.2);
+    for (var s = 0; s < steps; s++) {
+      // fill level: critically-damped spring
+      _levelVel += ((target - level) * 30 - _levelVel * 11) * dt;
+      level += _levelVel * dt;
+
+      // surface orientation: under-damped pendulum towards gravity
+      const w = 2 * pi * 1.25, zeta = 2.4;
+      final acc = -w * w * _wrap(angle - _target) - zeta * _angVel;
+      _angVel += acc * dt;
+      angle = _wrap(angle + _angVel * dt);
+
+      // wave equation on the surface
+      const c2 = 1.5; // wave speed^2 (radius units / s)
+      const dx = 2 / (n - 1);
+      const k = c2 / (dx * dx);
+      const damp = 1.15;
+      var mean = 0.0;
+      for (var i = 0; i < n; i++) {
+        final l = _h[i == 0 ? 1 : i - 1];
+        final r = _h[i == n - 1 ? n - 2 : i + 1];
+        final x = (i / (n - 1)) * 2 - 1;
+        // tilting acceleration pushes water towards one wall
+        final force = -acc * x * 0.018;
+        _v[i] += (k * (l + r - 2 * _h[i]) + force - damp * _v[i]) * dt;
+      }
+      for (var i = 0; i < n; i++) {
+        _h[i] = (_h[i] + _v[i] * dt).clamp(-0.45, 0.45);
+        mean += _h[i];
+      }
+      mean /= n;
+      for (var i = 0; i < n; i++) {
+        _h[i] -= mean; // conserve volume
+      }
+    }
+    // tiny ambient ripples so the water never looks frozen
+    if (_rnd.nextDouble() < 0.08) {
+      final i = _rnd.nextInt(n);
+      _v[i] += (_rnd.nextDouble() - 0.5) * 0.12;
+    }
     _frame.value++;
+  }
+
+  /// Distance of the flat surface from the centre (in radius units, along
+  /// gravity) so that the water occupies [f] of the circle's area.
+  static double chordFor(double f) {
+    if (f <= 0) return 1;
+    if (f >= 1) return -1;
+    var lo = -1.0, hi = 1.0;
+    for (var i = 0; i < 30; i++) {
+      final m = (lo + hi) / 2;
+      final area = (acos(m) - m * sqrt(1 - m * m)) / pi;
+      if (area > f) {
+        lo = m;
+      } else {
+        hi = m;
+      }
+    }
+    return (lo + hi) / 2;
   }
 
   @override
@@ -101,23 +200,22 @@ class _WaterBalloonState extends State<WaterBalloon>
     final s = widget.size;
     return SizedBox(
       width: s,
-      height: s * 1.22,
+      height: s,
       child: CustomPaint(
-        painter: _BalloonPainter(this, kAccent, p.dark, _frame),
-        child: Align(
-          alignment: const Alignment(0, -0.18),
+        painter: _SpherePainter(this, kAccent, p.dark, _frame),
+        child: Center(
           child: ValueListenableBuilder<int>(
             valueListenable: _frame,
             builder: (_, __, ___) {
-              final over = _level > 0.5;
+              final under = chordFor(level) + _h[n ~/ 2] < 0.05;
               return Text(
                 widget.label,
                 style: TextStyle(
-                  color: over ? Colors.white : p.text,
-                  fontSize: s * 0.22,
+                  color: under ? Colors.white : p.text,
+                  fontSize: s * 0.24,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
-                  shadows: over
+                  shadows: under
                       ? [
                           Shadow(
                               color: Colors.black.withValues(alpha: 0.35),
@@ -134,126 +232,169 @@ class _WaterBalloonState extends State<WaterBalloon>
   }
 }
 
-class _BalloonPainter extends CustomPainter {
+class _SpherePainter extends CustomPainter {
   final _WaterBalloonState st;
   final Color color;
   final bool dark;
-  _BalloonPainter(this.st, this.color, this.dark, Listenable repaint)
+  _SpherePainter(this.st, this.color, this.dark, Listenable repaint)
       : super(repaint: repaint);
-
-  Path _balloon(Size size) {
-    final w = size.width;
-    final h = size.width * 1.08; // body height
-    final cx = w / 2;
-    final path = Path()
-      ..moveTo(cx, h)
-      ..cubicTo(cx - w * 0.18, h * 0.97, 0, h * 0.72, 0, h * 0.45)
-      ..cubicTo(0, h * 0.16, w * 0.22, 0, cx, 0)
-      ..cubicTo(w * 0.78, 0, w, h * 0.16, w, h * 0.45)
-      ..cubicTo(w, h * 0.72, cx + w * 0.18, h * 0.97, cx, h)
-      ..close();
-    return path;
-  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final bodyH = w * 1.08;
-    final body = _balloon(size);
-    final level = st._level.clamp(0.0, 1.0);
+    final r = size.width / 2;
+    final c = Offset(r, r);
+    final circle = Rect.fromCircle(center: c, radius: r);
+    final clip = Path()..addOval(circle.deflate(1));
 
-    // string + knot
-    final knot = Path()
-      ..moveTo(w / 2 - w * 0.06, bodyH + w * 0.05)
-      ..lineTo(w / 2 + w * 0.06, bodyH + w * 0.05)
-      ..lineTo(w / 2, bodyH - 1)
-      ..close();
-    final rimColor = dark
-        ? Colors.white.withValues(alpha: 0.28)
-        : color.withValues(alpha: 0.35);
-    canvas.drawPath(knot, Paint()..color = Color.lerp(rimColor, color, level)!);
-    final str = Path()..moveTo(w / 2, bodyH + w * 0.05);
-    final t = st._t;
-    for (var i = 1; i <= 8; i++) {
-      final y = bodyH + w * 0.05 + i * (size.height - bodyH - w * 0.06) / 8;
-      str.lineTo(w / 2 + sin(i * 0.9 + t * 2) * w * 0.025, y);
-    }
-    canvas.drawPath(
-        str,
-        Paint()
-          ..color = rimColor
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4);
-
-    // empty balloon (glass)
-    canvas.drawPath(
-        body,
-        Paint()
-          ..color = dark
-              ? Colors.white.withValues(alpha: 0.07)
-              : color.withValues(alpha: 0.07));
-
-    // water
-    canvas.save();
-    canvas.clipPath(body);
-    final surfaceY = bodyH * (1 - level);
-    canvas.translate(w / 2, surfaceY);
-    canvas.rotate(-st._angle);
-    final amp =
-        (2.2 + st._slosh * 5) * (level > 0.02 && level < 0.98 ? 1 : 0.3);
-    final span = w * 1.6;
-    Path wave(double phase, double a, double k) {
-      final p = Path()..moveTo(-span, bodyH * 2);
-      for (double x = -span; x <= span; x += 3) {
-        p.lineTo(x, sin(x / w * pi * k + phase) * a);
-      }
-      p
-        ..lineTo(span, bodyH * 2)
-        ..close();
-      return p;
-    }
-
-    final back = wave(t * 2.4 + 1.3, amp * 0.8, 2.2);
-    final front = wave(t * 3.1, amp, 1.8);
-    canvas.drawPath(
-        back, Paint()..color = shade(color, 0.12).withValues(alpha: 0.55));
-    canvas.drawPath(
-      front,
+    // glass body
+    canvas.drawCircle(
+      c,
+      r,
       Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [shade(color, 0.06), shade(color, -0.12)],
-        ).createShader(Rect.fromLTWH(-span, -amp, span * 2, bodyH * 1.2)),
+        ..shader = RadialGradient(
+          center: const Alignment(-0.3, -0.35),
+          radius: 1.0,
+          colors: dark
+              ? [
+                  Colors.white.withValues(alpha: 0.10),
+                  Colors.white.withValues(alpha: 0.03)
+                ]
+              : [color.withValues(alpha: 0.05), color.withValues(alpha: 0.12)],
+        ).createShader(circle),
     );
-    // bubbles
-    final bub = Paint()..color = Colors.white.withValues(alpha: 0.35);
-    for (var i = 0; i < 5; i++) {
-      final cycle = (t * (0.18 + i * 0.05) + i * 0.37) % 1.0;
-      final by = bodyH * level * (1 - cycle) + 4;
-      if (by < 4) continue;
-      canvas.drawCircle(Offset((i - 2) * w * 0.13 + sin(t * 2 + i) * 3, by),
-          1.2 + (i % 3) * 0.8, bub);
-    }
-    canvas.restore();
 
-    // rim + highlight
-    canvas.drawPath(
-        body,
+    final level = st.level.clamp(0.0, 1.0);
+    if (level > 0.002) {
+      final d = _WaterBalloonState.chordFor(level);
+      const n = _WaterBalloonState.n;
+      canvas.save();
+      canvas.clipPath(clip);
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(st.angle);
+      canvas.scale(r, r);
+
+      // surface curve in the rotated frame (x across, y along gravity)
+      final span = 1.45; // wider than the sphere so corners are covered
+      Offset pt(int i, double extra) {
+        final x = (i / (n - 1)) * 2 - 1;
+        return Offset(x * span, d + st._h[i] + extra);
+      }
+
+      final water = Path()..moveTo(-span, 2);
+      for (var i = 0; i < n; i++) {
+        final q = pt(i, 0);
+        water.lineTo(q.dx, q.dy);
+      }
+      water
+        ..lineTo(span, 2)
+        ..close();
+
+      // back surface (seen through the glass) – slightly higher, lighter
+      final back = Path()..moveTo(-span, 2);
+      for (var i = 0; i < n; i++) {
+        final q = pt(n - 1 - i, -0.06 - st._h[n - 1 - i] * 0.5);
+        back.lineTo(-q.dx, q.dy);
+      }
+      back
+        ..lineTo(span, 2)
+        ..close();
+      canvas.drawPath(
+          back, Paint()..color = shade(color, 0.16).withValues(alpha: 0.55));
+
+      final bodyRect = Rect.fromLTRB(-1.2, d - 0.1, 1.2, 1.2);
+      canvas.drawPath(
+        water,
         Paint()
-          ..color = rimColor
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [shade(color, 0.07), color, shade(color, -0.16)],
+            stops: const [0, 0.35, 1],
+          ).createShader(bodyRect),
+      );
+
+      // light band just below the surface (refraction/caustic feel)
+      final band = Path();
+      for (var i = 0; i < n; i++) {
+        final q = pt(i, 0.035);
+        i == 0 ? band.moveTo(q.dx, q.dy) : band.lineTo(q.dx, q.dy);
+      }
+      canvas.drawPath(
+        band,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.18)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4);
-    final hl = Path()
-      ..addOval(Rect.fromLTWH(w * 0.2, bodyH * 0.12, w * 0.16, bodyH * 0.26));
-    canvas.drawPath(
-        hl,
+          ..strokeWidth = 0.07
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.03),
+      );
+      // meniscus line
+      final line = Path();
+      for (var i = 0; i < n; i++) {
+        final q = pt(i, 0);
+        i == 0 ? line.moveTo(q.dx, q.dy) : line.lineTo(q.dx, q.dy);
+      }
+      canvas.drawPath(
+        line,
         Paint()
-          ..color = Colors.white.withValues(alpha: dark ? 0.22 : 0.5)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2));
+          ..color = Colors.white.withValues(alpha: 0.55)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.025,
+      );
+
+      // bubbles rising against gravity
+      final bub = Paint()..color = Colors.white.withValues(alpha: 0.32);
+      final t = st.t;
+      for (var i = 0; i < 7; i++) {
+        final cyc = (t * (0.12 + i * 0.035) + i * 0.29) % 1.0;
+        final y = 1.0 - cyc * (1.0 - d);
+        final x = ((i * 0.37) % 1) * 1.4 - 0.7 + sin(t * 1.8 + i) * 0.04;
+        if (y < d + 0.04 || x * x + y * y > 0.9) continue;
+        canvas.drawCircle(Offset(x, y), 0.018 + (i % 3) * 0.012, bub);
+      }
+      canvas.restore();
+    }
+
+    // inner shadow + rim
+    canvas.drawCircle(
+      c,
+      r - 1,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.transparent,
+            Colors.black.withValues(alpha: dark ? 0.28 : 0.12)
+          ],
+          stops: const [0.78, 1],
+        ).createShader(circle),
+    );
+    canvas.drawCircle(
+      c,
+      r - 0.8,
+      Paint()
+        ..color = dark
+            ? Colors.white.withValues(alpha: 0.22)
+            : color.withValues(alpha: 0.3)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+    // specular highlights (fixed to the glass, not the water)
+    final hl = Path()
+      ..addArc(
+          Rect.fromCircle(center: c, radius: r * 0.8), pi * 1.08, pi * 0.42);
+    canvas.drawPath(
+      hl,
+      Paint()
+        ..color = Colors.white.withValues(alpha: dark ? 0.35 : 0.7)
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = r * 0.09
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.03),
+    );
+    canvas.drawCircle(c + Offset(-r * 0.42, -r * 0.5), r * 0.06,
+        Paint()..color = Colors.white.withValues(alpha: dark ? 0.5 : 0.85));
   }
 
   @override
-  bool shouldRepaint(covariant _BalloonPainter old) =>
+  bool shouldRepaint(covariant _SpherePainter old) =>
       old.color != color || old.dark != dark;
 }
