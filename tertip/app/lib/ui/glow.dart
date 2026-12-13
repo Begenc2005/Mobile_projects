@@ -74,9 +74,12 @@ class GlowBackground extends StatelessWidget {
     final s = StoreScope.of(context);
     final p = Pal.of(context);
     final st = s.settings;
-    if (!st.glow) return ColoredBox(color: p.bg, child: child);
-    return ColoredBox(
-      color: p.bg,
+    if (!st.glow) {
+      return DecoratedBox(
+          decoration: BoxDecoration(gradient: p.bgGradient), child: child);
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(gradient: p.bgGradient),
       child: Stack(
         fit: StackFit.expand,
         children: [

@@ -60,12 +60,8 @@ class AppStore extends ChangeNotifier {
       final raw = prefs.getString(_storageKey);
       if (raw != null && raw.isNotEmpty) {
         _applyJson(jsonDecode(raw) as Map<String, dynamic>);
-      } else {
-        _seed();
       }
-    } catch (_) {
-      _seed();
-    }
+    } catch (_) {}
     D.mondayFirst = settings.mondayFirst;
     // Never lock habits a user already has.
     if (active.length > settings.habitSlots) {
@@ -76,7 +72,8 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _seed() {
+  /// Sample habits (used for screenshots/tests only).
+  void seedDemo() {
     final t = D.today();
     habits.addAll([
       Habit(
@@ -279,7 +276,12 @@ class AppStore extends ChangeNotifier {
     return (v / h.effTarget).clamp(0.0, 1.0);
   }
 
-  void setValue(Habit h, DateTime d, int v, {bool celebrate = true}) {
+  /// Only today can be changed – history is read-only.
+  bool canEdit(DateTime d) => D.isToday(d);
+
+  void setValue(Habit h, DateTime d, int v,
+      {bool celebrate = true, bool force = false}) {
+    if (!force && !canEdit(d)) return;
     final wasDone = isDone(h, d);
     final wasPerfect = isPerfectDay(d);
     final m = records.putIfAbsent(h.id, () => {});
@@ -304,6 +306,7 @@ class AppStore extends ChangeNotifier {
 
   /// Main action for a card's button.
   void primaryAction(Habit h, DateTime d) {
+    if (!canEdit(d)) return;
     if (h.isQuit) {
       setValue(h, d, stored(h, d) > 0 ? 0 : 1);
       return;
@@ -383,6 +386,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void toggleSkip(Habit h, DateTime d) {
+    if (!canEdit(d)) return;
     final s = skips.putIfAbsent(h.id, () => {});
     final k = D.key(d);
     if (!s.remove(k)) {
@@ -393,6 +397,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void resetDay(Habit h, DateTime d) {
+    if (!canEdit(d)) return;
     records[h.id]?.remove(D.key(d));
     skips[h.id]?.remove(D.key(d));
     if (_runs[h.id]?.date == D.key(d)) _runs.remove(h.id);

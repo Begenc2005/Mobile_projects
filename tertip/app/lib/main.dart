@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'core/l10n.dart';
 import 'core/store.dart';
 import 'screens/home_screen.dart';
+import 'screens/intro_screen.dart';
 import 'services/app_icon.dart';
 import 'services/backup_service.dart';
 import 'services/home_widget_service.dart';
@@ -178,7 +179,7 @@ class _TertipAppState extends State<TertipApp> with WidgetsBindingObserver {
             ),
           );
         },
-        home: const GlowBackground(child: HomeScreen()),
+        home: const GlowBackground(child: _Root()),
       ),
     );
   }
@@ -353,6 +354,33 @@ class ScaledApp extends StatelessWidget {
           child: MediaQuery(data: data, child: child),
         ),
       ),
+    );
+  }
+}
+
+/// Shows the introduction once, then the home screen.
+class _Root extends StatefulWidget {
+  const _Root();
+  @override
+  State<_Root> createState() => _RootState();
+}
+
+class _RootState extends State<_Root> {
+  @override
+  Widget build(BuildContext context) {
+    final done = StoreScope.of(context).settings.onboarded;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 700),
+      switchInCurve: Curves.easeOutCubic,
+      transitionBuilder: (c, a) => FadeTransition(
+        opacity: a,
+        child: ScaleTransition(
+            scale: Tween(begin: 0.94, end: 1.0).animate(a), child: c),
+      ),
+      child: done
+          ? const HomeScreen(key: ValueKey('home'))
+          : IntroScreen(
+              key: const ValueKey('intro'), onDone: () => setState(() {})),
     );
   }
 }

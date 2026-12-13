@@ -44,6 +44,18 @@ class MainActivity : FlutterActivity() {
                         result.success(false)
                     }
                 }
+                "pickImage" -> {
+                    pending = result
+                    val i = Intent(Intent.ACTION_GET_CONTENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("image/*")
+                    try {
+                        startActivityForResult(i, REQ_IMAGE)
+                    } catch (e: Exception) {
+                        pending = null
+                        result.success(null)
+                    }
+                }
                 "openDocument" -> {
                     pending = result
                     val i = Intent(Intent.ACTION_OPEN_DOCUMENT)
@@ -64,12 +76,16 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQ_CREATE && requestCode != REQ_OPEN) return
+        if (requestCode != REQ_CREATE && requestCode != REQ_OPEN && requestCode != REQ_IMAGE) return
         val r = pending ?: return
         pending = null
         val uri = data?.data
         if (resultCode != RESULT_OK || uri == null) {
             r.success(if (requestCode == REQ_CREATE) false else null)
+            return
+        }
+        if (requestCode == REQ_IMAGE) {
+            r.success(if (resultCode == RESULT_OK && uri != null) avatarBase64(uri) else null)
             return
         }
         try {
@@ -156,7 +172,43 @@ class MainActivity : FlutterActivity() {
         false
     }
 
+    /** Square-cropped, EXIF-rotated 384px JPEG as base64. */
+    private fun avatarBase64(uri: Uri): String? = try {
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= 512 && bounds.outHeight / (sample * 2) >= 512) sample *= 2
+        val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+        var bmp = contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }!!
+        val rot = try {
+            contentResolver.openInputStream(uri)?.use {
+                when (android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) {
+                    android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+            } ?: 0f
+        } catch (_: Exception) {
+            0f
+        }
+        if (rot != 0f) {
+            val m = android.graphics.Matrix().apply { postRotate(rot) }
+            bmp = android.graphics.Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+        }
+        val side = minOf(bmp.width, bmp.height)
+        val sq = android.graphics.Bitmap.createBitmap(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side)
+        val out = android.graphics.Bitmap.createScaledBitmap(sq, 384, 384, true)
+        val bos = java.io.ByteArrayOutputStream()
+        out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 86, bos)
+        android.util.Base64.encodeToString(bos.toByteArray(), android.util.Base64.NO_WRAP)
+    } catch (e: Exception) {
+        android.util.Log.e("TertipAvatar", "pick failed", e)
+        null
+    }
+
     companion object {
+        const val REQ_IMAGE = 703
         const val REQ_CREATE = 701
         const val REQ_OPEN = 702
     }

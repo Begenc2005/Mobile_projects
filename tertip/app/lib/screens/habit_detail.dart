@@ -8,7 +8,6 @@ import '../core/models.dart';
 import '../core/store.dart';
 import '../ui/charts.dart';
 import '../ui/common.dart';
-import '../ui/pickers.dart';
 import '../ui/theme.dart';
 import 'habit_card.dart';
 import 'habit_editor.dart';
@@ -306,7 +305,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(tr('Tap a day to change it'),
+                    Text(tr('History is read-only'),
                         style: TextStyle(color: p.muted, fontSize: 12)),
                   ],
                 ),
@@ -471,18 +470,6 @@ class _HistoryCell extends StatelessWidget {
         : 0.0;
     return Center(
       child: Bouncy(
-        onTap: isFuture || !s.isActive(habit, date)
-            ? null
-            : () async {
-                if (habit.isQuit || habit.effTrack == TrackType.task) {
-                  s.primaryAction(habit, date);
-                } else {
-                  final v = await showValueDialog(
-                      context, habit, s.stored(habit, date));
-                  if (v != null) s.setValue(habit, date, v);
-                }
-              },
-        onLongPress: isFuture ? null : () => s.toggleSkip(habit, date),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 350),
           curve: Curves.easeOutBack,

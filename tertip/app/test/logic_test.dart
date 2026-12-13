@@ -10,11 +10,11 @@ void main() {
     final h = Habit(id: 'a', name: 'A', start: D.add(today, -10));
     s.habits.add(h);
     for (var i = 1; i <= 4; i++) {
-      s.setValue(h, D.add(today, -i), 1, celebrate: false);
+      s.setValue(h, D.add(today, -i), 1, celebrate: false, force: true);
     }
     expect(s.status(h, today), DayStatus.pending);
     expect(s.currentStreak(h), 4);
-    s.setValue(h, today, 1, celebrate: false);
+    s.setValue(h, today, 1, celebrate: false, force: true);
     expect(s.currentStreak(h), 5);
     expect(s.bestStreak(h), 5);
     expect(s.status(h, D.add(today, -6)), DayStatus.fail);
@@ -44,8 +44,8 @@ void main() {
         repeat: RepeatType.weekly,
         timesPerWeek: 2);
     s.habits.add(h);
-    s.setValue(h, ws, 1, celebrate: false);
-    s.setValue(h, D.add(ws, 2), 1, celebrate: false);
+    s.setValue(h, ws, 1, celebrate: false, force: true);
+    s.setValue(h, D.add(ws, 2), 1, celebrate: false, force: true);
     // other days of a satisfied week are neutral
     expect(s.status(h, D.add(ws, 1)), DayStatus.none);
     expect(s.status(h, D.add(ws, 2)), DayStatus.success);
@@ -75,7 +75,7 @@ void main() {
     final h =
         Habit(id: 'f', name: 'F', start: t, reminders: [const Reminder(8, 15)]);
     s.habits.add(h);
-    s.setValue(h, t, 1, celebrate: false);
+    s.setValue(h, t, 1, celebrate: false, force: true);
     final s2 = AppStore();
     expect(s2.importJson(s.exportJson()), true);
     expect(s2.habits.single.reminders.single.label, '08:15');

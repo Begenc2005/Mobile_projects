@@ -176,6 +176,15 @@ class Settings {
   String profileName;
   String profileEmoji;
 
+  /// Profile photo (base64 JPEG, empty = use emoji).
+  String profilePhoto;
+
+  /// First-run introduction finished.
+  bool onboarded;
+
+  /// Water in the progress balloon reacts to phone tilt.
+  bool waterTilt;
+
   /// Global UI scale (1.0 = original size).
   double uiScale;
 
@@ -218,6 +227,9 @@ class Settings {
     this.mondayFirst = true,
     this.profileName = '',
     this.profileEmoji = '🦁',
+    this.profilePhoto = '',
+    this.onboarded = false,
+    this.waterTilt = false,
     this.uiScale = 0.88,
     this.widgetSeq = 0,
     this.accent = 0xFFFF8652,
@@ -229,7 +241,7 @@ class Settings {
     this.smartMinute = 0,
     this.autoBackup = true,
     this.lastBackup = '',
-    this.glow = true,
+    this.glow = false,
     this.glowStyle = 'aurora',
     this.glowPalette = 'accent',
     this.glowIntensity = 0.55,
@@ -246,6 +258,9 @@ class Settings {
         'mondayFirst': mondayFirst,
         'profileName': profileName,
         'profileEmoji': profileEmoji,
+        'profilePhoto': profilePhoto,
+        'onboarded': onboarded,
+        'waterTilt': waterTilt,
         'uiScale': uiScale,
         'widgetSeq': widgetSeq,
         'accent': accent,
@@ -258,6 +273,7 @@ class Settings {
         'autoBackup': autoBackup,
         'lastBackup': lastBackup,
         'glow': glow,
+        'bgV': 2,
         'glowStyle': glowStyle,
         'glowPalette': glowPalette,
         'glowIntensity': glowIntensity,
@@ -274,6 +290,10 @@ class Settings {
         mondayFirst: (j['mondayFirst'] ?? true) as bool,
         profileName: (j['profileName'] ?? '') as String,
         profileEmoji: (j['profileEmoji'] ?? '🦁') as String,
+        profilePhoto: (j['profilePhoto'] ?? '') as String,
+        // existing users (no key yet) have already used the app
+        onboarded: (j['onboarded'] ?? true) as bool,
+        waterTilt: (j['waterTilt'] ?? false) as bool,
         uiScale: ((j['uiScale'] ?? 0.88) as num).toDouble(),
         widgetSeq: ((j['widgetSeq'] ?? 0) as num).toInt(),
         accent: ((j['accent'] ?? 0xFFFF8652) as num).toInt(),
@@ -285,7 +305,8 @@ class Settings {
         smartMinute: ((j['smartMinute'] ?? 0) as num).toInt(),
         autoBackup: (j['autoBackup'] ?? true) as bool,
         lastBackup: (j['lastBackup'] ?? '') as String,
-        glow: (j['glow'] ?? true) as bool,
+        // v1.6: calm gradient background by default (glow optional)
+        glow: j['bgV'] == 2 ? (j['glow'] ?? false) as bool : false,
         glowStyle: (j['glowStyle'] ?? 'aurora') as String,
         glowPalette: (j['glowPalette'] ?? 'accent') as String,
         glowIntensity: ((j['glowIntensity'] ?? 0.55) as num).toDouble(),

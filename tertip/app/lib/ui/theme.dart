@@ -64,12 +64,34 @@ class Pal {
   /// transparent scaffold so the glow painted behind them shows through.
   static bool glow = false;
 
-  Color get scaffold => glow ? Colors.transparent : bg;
+  /// Pages paint the gradient background behind a transparent scaffold.
+  Color get scaffold => Colors.transparent;
 
   static Pal of(BuildContext context) =>
       Pal(Theme.of(context).brightness == Brightness.dark);
 
-  Color get bg => dark ? const Color(0xFF05080C) : const Color(0xFFF3F5F9);
+  Color get bg => dark ? const Color(0xFF000000) : const Color(0xFFF6F7FB);
+
+  /// Bottom colour of the background gradient (accent-tinted, Gemini style).
+  Color get bgGlow {
+    final h = HSLColor.fromColor(kAccent);
+    return dark
+        ? h
+            .withSaturation((h.saturation * 0.75).clamp(0.0, 0.7))
+            .withLightness(0.17)
+            .toColor()
+        : h
+            .withSaturation((h.saturation * 0.8).clamp(0.0, 0.8))
+            .withLightness(0.9)
+            .toColor();
+  }
+
+  Gradient get bgGradient => LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [bg, bg, Color.lerp(bg, bgGlow, 0.55)!, bgGlow],
+        stops: const [0, 0.48, 0.78, 1],
+      );
   Color get sheet => dark ? const Color(0xFF080C11) : const Color(0xFFFFFFFF);
 
   /// Translucent "glass" surfaces – they let the live background through.

@@ -132,11 +132,18 @@ class WidgetService {
     }
   }
 
-  static Future<bool> requestPin() async {
+  static const providers = {
+    'list': _qualified,
+    'ring': 'tm.tertip.tertip.ProgressWidgetProvider',
+    'single': 'tm.tertip.tertip.SingleHabitWidgetProvider',
+  };
+
+  static Future<bool> requestPin([String kind = 'list']) async {
     try {
       final ok = await HomeWidget.isRequestPinWidgetSupported() ?? false;
       if (!ok) return false;
-      await HomeWidget.requestPinWidget(qualifiedAndroidName: _qualified);
+      await HomeWidget.requestPinWidget(
+          qualifiedAndroidName: providers[kind] ?? _qualified);
       return true;
     } catch (_) {
       return false;

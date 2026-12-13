@@ -41,6 +41,14 @@ class Backup {
     }
   }
 
+  static Future<String?> pickImageBase64() async {
+    try {
+      return await _ch.invokeMethod<String>('pickImage');
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<String?> pickFile() async {
     try {
       return await _ch.invokeMethod<String>('openDocument');

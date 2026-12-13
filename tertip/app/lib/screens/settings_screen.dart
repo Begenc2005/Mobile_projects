@@ -9,6 +9,7 @@ import '../services/home_widget_service.dart';
 import '../ui/common.dart';
 import '../ui/pickers.dart';
 import '../ui/theme.dart';
+import '../ui/avatar.dart';
 import 'accent_settings.dart';
 import 'glow_settings.dart';
 import 'habit_card.dart';
@@ -139,6 +140,15 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
                     _Row(
+                      icon: Icons.water_drop_rounded,
+                      label: tr('Water reacts to tilt'),
+                      trailing: _Switch(
+                        value: st.waterTilt,
+                        onChanged: (v) =>
+                            s.updateSettings((x) => x.waterTilt = v),
+                      ),
+                    ),
+                    _Row(
                       icon: Icons.palette_rounded,
                       label: tr('Appearance'),
                       value: themeLabel(st.themeMode),
@@ -251,14 +261,7 @@ class SettingsScreen extends StatelessWidget {
                     _Row(
                       icon: Icons.widgets_rounded,
                       label: tr('Home screen widget'),
-                      onTap: () async {
-                        final ok = await WidgetService.requestPin();
-                        if (!ok && context.mounted) {
-                          toast(context,
-                              tr('Long-press your home screen → Widgets → Tertip'),
-                              icon: Icons.widgets_rounded);
-                        }
-                      },
+                      onTap: () => showWidgetPicker(context),
                     ),
                     _Row(
                       icon: Icons.notifications_active_rounded,
@@ -271,37 +274,8 @@ class SettingsScreen extends StatelessWidget {
                   ], delay: 120),
                   group([
                     _Row(
-                      icon: Icons.backup_rounded,
-                      label: tr('Automatic daily backup'),
-                      trailing: _Switch(
-                        value: st.autoBackup,
-                        onChanged: (v) {
-                          s.updateSettings((x) => x.autoBackup = v);
-                          if (v) Backup.autoDaily(s);
-                        },
-                      ),
-                    ),
-                    _Row(
-                      icon: Icons.save_alt_rounded,
-                      label: tr('Back up now'),
-                      value: st.lastBackup.isEmpty ? null : st.lastBackup,
-                      onTap: () async {
-                        final ok = await Backup.saveToDownloads(s);
-                        if (context.mounted) {
-                          toast(
-                              context,
-                              ok
-                                  ? tr('Saved to Downloads/Tertip')
-                                  : tr('Backup failed'),
-                              icon: ok
-                                  ? Icons.check_circle_rounded
-                                  : Icons.error_rounded);
-                        }
-                      },
-                    ),
-                    _Row(
-                      icon: Icons.add_to_drive_rounded,
-                      label: tr('Save backup to… (Google Drive)'),
+                      icon: Icons.upload_file_rounded,
+                      label: tr('Export backup'),
                       onTap: () async {
                         final ok = await Backup.saveAs(s);
                         if (ok && context.mounted) {
@@ -311,54 +285,13 @@ class SettingsScreen extends StatelessWidget {
                       },
                     ),
                     _Row(
-                      icon: Icons.restore_page_rounded,
-                      label: tr('Restore from file'),
+                      icon: Icons.file_open_rounded,
+                      label: tr('Import backup'),
                       onTap: () async {
                         final text = await Backup.pickFile();
                         if (text == null || !context.mounted) return;
                         final ok = await confirm(context, tr('Import backup?'),
                             tr('Current data will be replaced with the selected backup.'),
-                            yes: tr('Import'), no: tr('Cancel'));
-                        if (!ok || !context.mounted) return;
-                        final r = s.importJson(text);
-                        L.resolve(s.settings.lang);
-                        toast(
-                            context,
-                            r
-                                ? tr('Backup restored')
-                                : tr('Invalid backup data'),
-                            icon: r
-                                ? Icons.check_circle_rounded
-                                : Icons.error_rounded);
-                      },
-                    ),
-                    _Row(
-                      icon: Icons.cloud_upload_rounded,
-                      label: tr('Export backup'),
-                      onTap: () async {
-                        await Clipboard.setData(
-                            ClipboardData(text: s.exportJson()));
-                        if (context.mounted) {
-                          toast(context, tr('Backup copied to clipboard'),
-                              icon: Icons.check_circle_rounded);
-                        }
-                      },
-                    ),
-                    _Row(
-                      icon: Icons.cloud_download_rounded,
-                      label: tr('Import backup'),
-                      onTap: () async {
-                        final data = await Clipboard.getData('text/plain');
-                        final text = data?.text ?? '';
-                        if (!context.mounted) return;
-                        if (text.trim().isEmpty) {
-                          toast(context,
-                              tr('Copy a backup to the clipboard first'),
-                              icon: Icons.info_rounded);
-                          return;
-                        }
-                        final ok = await confirm(context, tr('Import backup?'),
-                            tr('Current data will be replaced with the backup from the clipboard.'),
                             yes: tr('Import'), no: tr('Cancel'));
                         if (!ok || !context.mounted) return;
                         final r = s.importJson(text);
@@ -387,19 +320,6 @@ class SettingsScreen extends StatelessWidget {
                       },
                     ),
                   ], delay: 160),
-                  group([
-                    _Row(
-                      icon: Icons.code_rounded,
-                      label: tr('App Version'),
-                      value: 'v1.5.1',
-                    ),
-                    _Row(
-                      icon: Icons.favorite_rounded,
-                      label: tr('Made with love'),
-                      value: 'Tertip',
-                      color: const Color(0xFFFF6FAE),
-                    ),
-                  ], delay: 200),
                 ],
               ),
             ),
@@ -430,24 +350,8 @@ class _Profile extends StatelessWidget {
       child: Row(
         children: [
           Bouncy(
-            onTap: () async {
-              final e = await showEmojiDialog(context, s.settings.profileEmoji);
-              if (e != null && e.isNotEmpty) {
-                s.updateSettings((x) => x.profileEmoji = e);
-              }
-            },
-            child: Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                    colors: [Color(0xFFFFC34D), Color(0xFFF5A623)]),
-              ),
-              alignment: Alignment.center,
-              child: Text(s.settings.profileEmoji,
-                  style: const TextStyle(fontSize: 30)),
-            ),
+            onTap: () => showAvatarSheet(context),
+            child: const ProfileAvatar(size: 64),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -731,4 +635,133 @@ class ArchivedScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> showAvatarSheet(BuildContext context) async {
+  final s = StoreScope.read(context);
+  final r = await showOptionsSheet<String>(context,
+      title: tr('Profile picture'),
+      options: [
+        SheetOption('photo', tr('Choose a photo'),
+            icon: Icons.photo_library_rounded),
+        SheetOption('emoji', tr('Choose an emoji'),
+            icon: Icons.emoji_emotions_rounded),
+        if (s.settings.profilePhoto.isNotEmpty)
+          SheetOption('remove', tr('Remove photo'),
+              icon: Icons.delete_rounded, color: const Color(0xFFFF5A5A)),
+      ]);
+  if (r == null || !context.mounted) return;
+  if (r == 'photo') {
+    final b = await Backup.pickImageBase64();
+    if (b != null && b.isNotEmpty) s.updateSettings((x) => x.profilePhoto = b);
+  } else if (r == 'emoji') {
+    final e = await showEmojiDialog(context, s.settings.profileEmoji);
+    if (e != null && e.isNotEmpty) {
+      s.updateSettings((x) {
+        x.profileEmoji = e;
+        x.profilePhoto = '';
+      });
+    }
+  } else {
+    s.updateSettings((x) => x.profilePhoto = '');
+  }
+}
+
+Future<void> showWidgetPicker(BuildContext context) {
+  return showAppSheet<void>(context, (ctx) {
+    final p = Pal.of(ctx);
+    Widget item(int i, String kind, IconData icon, String title, String sub,
+        String size) {
+      return Entrance(
+        delayMs: 70 * i,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Bouncy(
+            scale: 0.97,
+            onTap: () async {
+              final ok = await WidgetService.requestPin(kind);
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (!ok && context.mounted) {
+                toast(context,
+                    tr('Long-press your home screen → Widgets → Tertip'),
+                    icon: Icons.widgets_rounded);
+              }
+            },
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: p.glass(radius: 22),
+              child: Row(
+                children: [
+                  Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      gradient: LinearGradient(
+                          colors: [kAccentLight, kAccentDeep],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight),
+                    ),
+                    child: Icon(icon, color: kOnAccent, size: 28),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title,
+                            style: TextStyle(
+                                color: p.text,
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 2),
+                        Text(sub,
+                            style: TextStyle(color: p.muted, fontSize: 12.5)),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                        color: p.card2, borderRadius: BorderRadius.circular(8)),
+                    child: Text(size,
+                        style: TextStyle(
+                            color: p.muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SheetHandle(),
+            Text(tr('Add a widget'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: p.text, fontSize: 24, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 16),
+            item(0, 'list', Icons.view_agenda_rounded, tr('Today list'),
+                tr('Tick habits right from the home screen'), '4×3'),
+            item(1, 'ring', Icons.donut_large_rounded, tr('Daily progress'),
+                tr("Ring with today's completion"), '2×2'),
+            item(2, 'single', Icons.touch_app_rounded, tr('Single habit'),
+                tr('One big button for one habit'), '2×2'),
+          ],
+        ),
+      ),
+    );
+  });
 }

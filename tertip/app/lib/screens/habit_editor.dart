@@ -198,10 +198,13 @@ class _HabitEditorState extends State<HabitEditor>
                         _reminders(p),
                         SectionLabel(tr('Start at')),
                         TileButton(
-                          onTap: () async {
-                            final d = await pickDate(context, h.start);
-                            if (d != null) setState(() => h.start = d);
-                          },
+                          onTap: isNew
+                              ? () async {
+                                  final d = await pickDate(context, h.start,
+                                      first: D.today());
+                                  if (d != null) setState(() => h.start = d);
+                                }
+                              : null,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [

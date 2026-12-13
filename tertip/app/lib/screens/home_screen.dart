@@ -12,7 +12,9 @@ import '../ui/charts.dart';
 import '../ui/common.dart';
 import '../ui/confetti.dart';
 import '../ui/glow.dart';
+import '../ui/avatar.dart';
 import '../ui/theme.dart';
+import '../ui/water_balloon.dart';
 import 'habit_card.dart';
 import 'habit_editor.dart';
 import 'settings_screen.dart';
@@ -268,29 +270,11 @@ class _SummaryCard extends StatelessWidget {
                   ),
           child: Row(
             children: [
-              SizedBox(
-                width: 76,
-                height: 76,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(end: future ? 0 : ratio),
-                  duration: const Duration(milliseconds: 900),
-                  curve: Curves.easeOutCubic,
-                  builder: (_, v, __) => CustomPaint(
-                    painter: RingPainter(
-                        v, kAccent, kAccent.withValues(alpha: 0.16),
-                        width: 8),
-                    child: Center(
-                      child: Text(
-                        future ? '—' : '${(v * 100).round()}%',
-                        style: TextStyle(
-                            color: p.text,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5),
-                      ),
-                    ),
-                  ),
-                ),
+              WaterBalloon(
+                value: future ? 0 : ratio,
+                size: 72,
+                tilt: s.settings.waterTilt,
+                label: future ? '—' : '${(ratio * 100).round()}%',
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -388,6 +372,12 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 12, 16, 4),
       child: Row(
         children: [
+          Bouncy(
+            onTap: () => Navigator.of(context)
+                .push(slideUpRoute(const SettingsScreen())),
+            child: const ProfileAvatar(size: 46),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: GestureDetector(
               onTap: onToday,

@@ -83,6 +83,7 @@ class HabitActionButton extends StatelessWidget {
     final done = store.isDone(habit, date);
     final running = store.isRunning(habit, date);
     final future = date.isAfter(D.today());
+    final locked = !D.isToday(date);
     IconData icon;
     bool filled;
     if (habit.isQuit) {
@@ -107,12 +108,16 @@ class HabitActionButton extends StatelessWidget {
       }
     }
     return Opacity(
-      opacity: future ? 0.4 : 1,
+      opacity: locked ? 0.4 : 1,
       child: Bouncy(
         scale: 0.8,
-        onTap: future
-            ? () => toast(context, tr("You can't complete future days yet"),
-                icon: Icons.schedule_rounded)
+        onTap: locked
+            ? () => toast(
+                context,
+                future
+                    ? tr("You can't complete future days yet")
+                    : tr('Past days are locked'),
+                icon: future ? Icons.schedule_rounded : Icons.lock_rounded)
             : () {
                 final wasDone = store.isDone(habit, date);
                 store.primaryAction(habit, date);
@@ -139,7 +144,7 @@ class HabitActionButton extends StatelessWidget {
                   }
                 }
               },
-        onLongPress: future || habit.effTrack == TrackType.task
+        onLongPress: locked || habit.effTrack == TrackType.task
             ? null
             : () async {
                 final v = await showValueDialog(
@@ -432,14 +437,17 @@ class _StreakChip extends StatelessWidget {
 /// Long-press menu for a habit on a given day.
 Future<void> showHabitMenu(BuildContext context, Habit h, DateTime d) async {
   final s = StoreScope.read(context);
+  final today = D.isToday(d);
   final opts = <SheetOption<String>>[
     SheetOption('edit', tr('Edit habit'), icon: Icons.edit_rounded),
-    if (!h.isQuit && h.effTrack != TrackType.task)
+    if (today && !h.isQuit && h.effTrack != TrackType.task)
       SheetOption('value', tr('Set value'), icon: Icons.tune_rounded),
-    SheetOption('skip', s.isSkipped(h, d) ? tr('Unskip day') : tr('Skip day'),
-        icon: Icons.fast_forward_rounded,
-        subtitle: tr("Skipped days don't break your streak")),
-    SheetOption('reset', tr('Reset day'), icon: Icons.restart_alt_rounded),
+    if (today)
+      SheetOption('skip', s.isSkipped(h, d) ? tr('Unskip day') : tr('Skip day'),
+          icon: Icons.fast_forward_rounded,
+          subtitle: tr("Skipped days don't break your streak")),
+    if (today)
+      SheetOption('reset', tr('Reset day'), icon: Icons.restart_alt_rounded),
     SheetOption('reorder', tr('Reorder habits'), icon: Icons.swap_vert_rounded),
     SheetOption('archive', tr('Archive'), icon: Icons.archive_rounded),
     SheetOption('delete', tr('Delete'),
