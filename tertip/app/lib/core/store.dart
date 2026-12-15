@@ -703,8 +703,11 @@ class AppStore extends ChangeNotifier {
   bool isPerfectDay(DateTime d) {
     var any = false;
     for (final h in active) {
-      if (h.isQuit) continue;
       final s = status(h, d);
+      if (h.isQuit) {
+        if (s == DayStatus.fail) return false;
+        continue;
+      }
       if (s == DayStatus.pending || s == DayStatus.fail) return false;
       if (s == DayStatus.success) any = true;
     }

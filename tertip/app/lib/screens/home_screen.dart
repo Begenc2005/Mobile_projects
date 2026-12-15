@@ -229,9 +229,10 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = StoreScope.of(context);
     final p = Pal.of(context);
-    final build = list.where((h) => !h.isQuit).toList();
-    final total = build.length;
-    final done = build.where((h) => s.isDone(h, date)).length;
+    // Quit habits count as done until they are marked as failed.
+    final counted = list.where((h) => !s.isSkipped(h, date)).toList();
+    final total = counted.length;
+    final done = counted.where((h) => s.isDone(h, date)).length;
     final ratio = total == 0 ? 1.0 : done / total;
     final future = date.isAfter(D.today());
     final streak = s.perfectStreak();

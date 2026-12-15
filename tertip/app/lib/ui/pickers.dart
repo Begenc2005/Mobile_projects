@@ -66,36 +66,51 @@ class _WheelState extends State<Wheel> {
       );
     }
 
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Container(
-          height: widget.itemExtent * 0.98,
-          decoration: BoxDecoration(
-            color: p.card2,
-            borderRadius: BorderRadius.circular(16),
+    return ShaderMask(
+      shaderCallback: (r) => const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.transparent,
+          Colors.white,
+          Colors.white,
+          Colors.transparent
+        ],
+        stops: [0, 0.28, 0.72, 1],
+      ).createShader(r),
+      blendMode: BlendMode.dstIn,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            height: widget.itemExtent * 0.98,
+            decoration: BoxDecoration(
+              color: p.card2,
+              borderRadius: BorderRadius.circular(16),
+            ),
           ),
-        ),
-        ListWheelScrollView.useDelegate(
-          controller: _c,
-          itemExtent: widget.itemExtent,
-          diameterRatio: 1.25,
-          perspective: 0.004,
-          physics: const FixedExtentScrollPhysics(),
-          overAndUnderCenterOpacity: 0.55,
-          onSelectedItemChanged: (i) {
-            final v = i % widget.count;
-            setState(() => _sel = v);
-            HapticFeedback.selectionClick();
-            widget.onChanged(v);
-          },
-          childDelegate: widget.loop
-              ? ListWheelChildLoopingListDelegate(
-                  children: List.generate(widget.count, item))
-              : ListWheelChildBuilderDelegate(
-                  childCount: widget.count, builder: (_, i) => item(i)),
-        ),
-      ],
+          ListWheelScrollView.useDelegate(
+            controller: _c,
+            itemExtent: widget.itemExtent,
+            diameterRatio: 2.4,
+            perspective: 0.002,
+            squeeze: 1.0,
+            physics: const FixedExtentScrollPhysics(),
+            overAndUnderCenterOpacity: 0.55,
+            onSelectedItemChanged: (i) {
+              final v = i % widget.count;
+              setState(() => _sel = v);
+              HapticFeedback.selectionClick();
+              widget.onChanged(v);
+            },
+            childDelegate: widget.loop
+                ? ListWheelChildLoopingListDelegate(
+                    children: List.generate(widget.count, item))
+                : ListWheelChildBuilderDelegate(
+                    childCount: widget.count, builder: (_, i) => item(i)),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -178,14 +193,63 @@ class _AmountSheetState extends State<_AmountSheet> {
                     )
                   : Wheel(
                       key: const ValueKey('w'),
-                      count: 1000,
-                      initial: min(v, 999),
-                      label: (i) => '$i',
-                      onChanged: (i) => v = max(1, i),
+                      count: 999,
+                      initial: min(v, 999) - 1,
+                      label: (i) => '${i + 1}',
+                      onChanged: (i) => v = i + 1,
                     ),
             ),
           ),
           const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(tr('Unit'),
+                style: TextStyle(
+                    color: p.muted, fontSize: 14, fontWeight: FontWeight.w600)),
+          ),
+          SizedBox(
+            height: 36,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final u in [
+                  tr('times'),
+                  tr('glasses'),
+                  tr('pages'),
+                  tr('steps'),
+                  'km',
+                  'ml',
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Bouncy(
+                      onTap: () => setState(() {
+                        unitCtl.text = u == tr('times') ? '' : u;
+                      }),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: (unitCtl.text.trim() == u ||
+                                  (u == tr('times') &&
+                                      unitCtl.text.trim().isEmpty))
+                              ? kAccent.withValues(alpha: 0.25)
+                              : p.card,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Text(u,
+                            style: TextStyle(
+                                color: p.text,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
           Row(
             children: [
               Bouncy(
@@ -217,6 +281,11 @@ class _AmountSheetState extends State<_AmountSheet> {
                   alignment: Alignment.center,
                   child: TextField(
                     controller: unitCtl,
+                    onChanged: (_) => setState(() {}),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.deny(RegExp(r'^[0-9]')),
+                      LengthLimitingTextInputFormatter(16),
+                    ],
                     textAlign: TextAlign.center,
                     style: TextStyle(
                         color: p.text,
@@ -235,7 +304,17 @@ class _AmountSheetState extends State<_AmountSheet> {
           const SizedBox(height: 18),
           PrimaryButton(
             label: tr('Select'),
-            onTap: () => Navigator.pop(context, (v, unitCtl.text.trim())),
+            onTap: () {
+              var unit = unitCtl.text.trim();
+              final n = int.tryParse(unit);
+              var value = v;
+              if (n != null) {
+                value = n.clamp(1, 999999);
+                unit = '';
+              }
+              if (unit == tr('times') || unit == tr('time')) unit = '';
+              Navigator.pop(context, (value, unit));
+            },
           ),
         ],
       ),

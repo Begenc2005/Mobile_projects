@@ -180,7 +180,10 @@ Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder,
       curve: Curves.easeOutCubic,
     ),
     builder: (ctx) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+      padding: EdgeInsets.only(
+          bottom: MediaQuery.of(ctx).viewInsets.bottom > 0
+              ? MediaQuery.of(ctx).viewInsets.bottom
+              : MediaQuery.of(ctx).viewPadding.bottom),
       child: builder(ctx),
     ),
   );
