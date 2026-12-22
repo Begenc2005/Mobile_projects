@@ -41,7 +41,8 @@ fun Stage(
 ) {
     val colors = LocalPerdeColors.current
     val density = LocalDensity.current.density
-    val rich = remember(colors) { Scene.create(colors, density) }
+    val trusted = rememberRich(colors.id.name)
+    val rich = remember(colors, trusted) { Scene.create(colors, density, trusted) }
     // Takes over on a phone that cannot keep up with the shader.
     val light = remember(colors) { lazy(LazyThreadSafetyMode.NONE) { Scene.create(colors, density, rich = false) } }
     val input = remember { SceneInput() }
@@ -109,13 +110,17 @@ fun StageLoop(state: StageState, loudness: () -> Float, onFrame: (nanos: Long) -
         val watchdog = FrameWatchdog(state)
         while (true) {
             var last = withFrameNanos { it }
+            var lastClock = System.nanoTime()
             var alive = true
             while (alive) {
                 if (state.idle) withFrameNanos { } // half the frames for a scene nobody is playing in
                 val now = withFrameNanos { it }
+                val clock = System.nanoTime()
                 val busy = frame(now)
                 alive = state.step((now - last) / 1e9f, level()) || busy
-                watchdog.frame(now - last, state.idle)
+                // By the wall clock: that is what the player sees, whatever the frame clock says.
+                watchdog.frame(clock - lastClock, state.idle)
+                lastClock = clock
                 last = now
             }
             wakeUps.receive()

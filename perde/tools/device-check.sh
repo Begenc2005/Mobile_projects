@@ -17,7 +17,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed || true
 
 run_tests() { # apk, instrumentation target, name
   adb install -r -t "$1" >/dev/null || return 1
-  adb shell am instrument -w "$2/androidx.test.runner.AndroidJUnitRunner" | tee "$out/$3.txt"
+  timeout 900 adb shell am instrument -w "$2/androidx.test.runner.AndroidJUnitRunner" | tee "$out/$3.txt"
   # "am instrument" exits with 0 even when tests fail, so read its summary instead.
   grep -q '^OK (' "$out/$3.txt"
 }
@@ -28,6 +28,11 @@ run_tests core-audio/build/outputs/apk/androidTest/debug/core-audio-debug-androi
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk >/dev/null || status=1
 run_tests app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk tm.perde.test app || status=1
 adb pull /sdcard/Android/data/tm.perde/files/screenshots "$out/" || true
+
+if ! adb get-state >/dev/null 2>&1; then
+  echo "the device is gone"
+  exit 1
+fi
 
 echo "== release build"
 adb uninstall tm.perde >/dev/null || true

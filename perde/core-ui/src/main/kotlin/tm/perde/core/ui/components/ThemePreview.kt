@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import tm.perde.core.ui.stage.Scene
 import tm.perde.core.ui.stage.SceneInput
+import tm.perde.core.ui.stage.rememberRich
 import tm.perde.core.ui.theme.LocalPerdeColors
 import tm.perde.core.ui.theme.ThemeId
 import tm.perde.core.ui.theme.colorsOf
@@ -46,7 +47,8 @@ fun ThemePreview(
     val here = LocalPerdeColors.current
     val colors = remember(id) { colorsOf(id) }
     val density = LocalDensity.current.density
-    val scene = remember(id) { Scene.create(colors, density * 0.55f) }
+    val trusted = rememberRich("previews")
+    val scene = remember(id, trusted) { Scene.create(colors, density * 0.55f, trusted) }
     val input = remember { SceneInput() }
     val clock = sceneClock(moving)
     val shape = RoundedCornerShape(14.dp)

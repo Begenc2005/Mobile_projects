@@ -26,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import tm.perde.core.audio.AudioReport
 import tm.perde.core.audio.AudioState
+import tm.perde.core.ui.theme.ThemeId
 
 /** The whole path on a device: finger, canvas, JNI, queue, engine, audio stream. */
 @RunWith(AndroidJUnit4::class)
@@ -34,6 +35,7 @@ class PlayingTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val audio get() = compose.activity.audio
+    private val preferences get() = compose.activity.preferences
 
     private fun report(): AudioReport = runBlocking { audio.report() }
 
@@ -175,6 +177,25 @@ class PlayingTest {
         Log.i("PerdeTest", "song: $most voices at once, loudness $loudest")
         assertTrue("$most voices", most >= 3)
         assertTrue("loudness $loudest", loudest > 0.003f)
+    }
+
+    /** A graphics driver that chokes on one of the scenes would take the whole process with it. */
+    @Test
+    fun everyThemeDrawsOnThisDevice() {
+        waitFor("sound") { audio.state.value == AudioState.Running }
+        val keyboard = compose.onNodeWithContentDescription("Piano keyboard", substring = true)
+        for (theme in ThemeId.entries) {
+            runBlocking { preferences.update { it.copy(theme = theme) } }
+            run(700)
+            keyboard.performTouchInput {
+                for (finger in 0 until 3) down(finger, Offset(width * (finger * 2 + 1) / 6.4f, height * 0.85f))
+            }
+            run(500)
+            screenshot("theme-$theme")
+            keyboard.performTouchInput { for (finger in 0 until 3) up(finger) }
+            Log.i("PerdeTest", "$theme drawn")
+        }
+        runBlocking { preferences.update { it.copy(theme = ThemeId.ConcertHall) } }
     }
 
     @Test
