@@ -77,6 +77,13 @@ class SettingsScreenTest {
 
     @Test
     @Config(qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    fun doesNotClaimTheOutputIsClosedBeforeTheFirstReading() {
+        show(SettingsUiState(report = null))
+        compose.onNodeWithText("The sound output is closed right now.").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
     fun choicesAreReported() {
         show(SettingsUiState(PlayerPreferences(NoteNaming.Letters, 442), report))
         compose.onNodeWithText("Do Re Mi").performClick()

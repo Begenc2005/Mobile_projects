@@ -237,7 +237,8 @@ private fun Tuning(a4Hz: Int, onA4: (Int) -> Unit, onReferenceTone: () -> Unit) 
 @Composable
 private fun Measurements(report: AudioReport?, onReset: () -> Unit) {
     Section(stringResource(R.string.latency), stringResource(R.string.latency_hint)) {
-        if (report == null || !report.running) {
+        if (report == null) return@Section // the first reading arrives within a frame or two
+        if (!report.running) {
             Text(
                 stringResource(R.string.audio_not_running),
                 style = MaterialTheme.typography.bodyLarge,
