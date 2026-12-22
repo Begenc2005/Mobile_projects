@@ -45,8 +45,8 @@ class PreferencesRepositoryTest {
         val repository = repository()
         val wanted = PlayerPreferences(
             NoteNaming.Off, 442, TouchCurve.Firm, ThemeId.Cosmic, InstrumentId.Strings,
-            SoundSettings(ReverbSpace.Room, 0.5f, 0.1f, 0.2f, 0.4f, 1f, -2f, 3f),
-            KeyboardLayout.Duet, -5, true, 120, 3,
+            SoundSettings(ReverbSpace.Room, 0.5f, 0.1f, 0.2f, 0.4f, 0.35f, 0.9f, 1f, -2f, 3f),
+            KeyboardLayout.Duet, -5, sustainOn = false, reduceMotion = true, bpm = 120, beatsPerBar = 3,
         )
         repository.update { wanted }
         assertEquals(wanted, repository.preferences.first())

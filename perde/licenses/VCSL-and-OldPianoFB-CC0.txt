@@ -1,0 +1,8 @@
+Golden Grand (Steinway B), Velvet Grand (Kawai), Upright and Felt Piano (Knight upright, sampled by Simon Dalzell):
+Versilian Community Sample Library, Versilian Studios and Ivy Audio, https://github.com/sgossner/VCSL
+
+Saloon Piano (Francis Bacon player piano):
+Old Piano FB, Piotr Barcz and FreePats, https://github.com/freepats/old-piano-FB
+
+Both are released under CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+Shortened, balanced and converted for Perde by tools/soundfonts/pianos.py.

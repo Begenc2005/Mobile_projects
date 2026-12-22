@@ -51,10 +51,12 @@ import tm.perde.core.ui.components.PanelSection
 import tm.perde.core.ui.components.Pill
 import tm.perde.core.ui.components.RailIcon
 import tm.perde.core.ui.components.SwitchRow
+import tm.perde.core.ui.components.ThemePreview
 import tm.perde.core.ui.preferences.PlayerPreferences
 import tm.perde.core.ui.preferences.TouchCurve
 import tm.perde.core.ui.theme.LocalPerdeColors
 import tm.perde.core.ui.theme.ThemeId
+import tm.perde.core.ui.theme.label
 import tm.perde.core.ui.theme.colorsOf
 
 @Serializable
@@ -106,7 +108,15 @@ internal fun SettingsContent(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     for (id in ThemeId.entries) {
-                        ThemeSwatch(id, id == preferences.theme) { onChange { it.copy(theme = id) } }
+                        ThemePreview(
+                            id,
+                            stringResource(id.label),
+                            selected = id == preferences.theme,
+                            onSelect = { onChange { it.copy(theme = id) } },
+                            modifier = Modifier.width(188.dp),
+                            height = 104.dp,
+                            moving = !preferences.reduceMotion,
+                        )
                     }
                 }
                 SwitchRow(
@@ -161,64 +171,6 @@ private val TouchCurve.label: Int
         TouchCurve.Balanced -> R.string.touch_balanced
         TouchCurve.Firm -> R.string.touch_firm
     }
-
-private val ThemeId.label: Int
-    get() = when (this) {
-        ThemeId.ConcertHall -> R.string.theme_concert_hall
-        ThemeId.NeonNight -> R.string.theme_neon_night
-        ThemeId.MinimalWhite -> R.string.theme_minimal_white
-        ThemeId.ClassicWood -> R.string.theme_classic_wood
-        ThemeId.Cosmic -> R.string.theme_cosmic
-    }
-
-/** A tiny stage: the curtain, three lit notes and the keys in the colors of the theme. */
-@Composable
-private fun ThemeSwatch(id: ThemeId, selected: Boolean, onSelect: () -> Unit) {
-    val current = LocalPerdeColors.current
-    val c = colorsOf(id)
-    val shape = RoundedCornerShape(12.dp)
-    Column(
-        Modifier.width(112.dp).selectable(selected, role = Role.RadioButton, onClick = onSelect),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Spacer(
-            Modifier
-                .fillMaxWidth()
-                .height(68.dp)
-                .clip(shape)
-                .drawBehind {
-                    drawRect(Brush.horizontalGradient(listOf(c.curtainShadow, c.curtain, c.curtainShadow)))
-                    val keysTop = size.height * 0.66f
-                    val key = size.width / 7
-                    for ((i, glow) in listOf(1 to c.glowLow, 3 to c.glowMid, 5 to c.glowHigh)) {
-                        drawRoundRect(
-                            glow,
-                            Offset((i + 0.22f) * key, keysTop * (0.55f - 0.09f * i)),
-                            Size(key * 0.56f, keysTop * 0.42f),
-                            CornerRadius(3.dp.toPx()),
-                        )
-                    }
-                    drawRect(c.keyBed, Offset(0f, keysTop), Size(size.width, size.height - keysTop))
-                    for (i in 0 until 7) {
-                        drawRect(
-                            c.ivory,
-                            Offset(i * key + 0.5.dp.toPx(), keysTop + 2.dp.toPx()),
-                            Size(key - 1.dp.toPx(), size.height),
-                        )
-                    }
-                    drawRect(c.felt, Offset(0f, keysTop), Size(size.width, 2.dp.toPx()))
-                }
-                .border(if (selected) 2.5.dp else 1.dp, if (selected) current.accent else current.panelLine, shape),
-        )
-        Text(
-            stringResource(id.label),
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) current.accent else current.text,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(vertical = 6.dp),
-        )
-    }
-}
 
 @Composable
 private fun Measurements(report: AudioReport?, onReset: () -> Unit) {

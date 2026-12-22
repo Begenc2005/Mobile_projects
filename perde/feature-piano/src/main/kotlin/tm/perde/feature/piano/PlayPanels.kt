@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,14 +30,21 @@ import tm.perde.core.ui.components.Pill
 import tm.perde.core.ui.components.SidePanel
 import tm.perde.core.ui.components.Stepper
 import tm.perde.core.ui.components.SwitchRow
+import tm.perde.core.ui.components.ThemePreview
 import tm.perde.core.ui.preferences.KeyboardLayout
+import tm.perde.core.ui.preferences.PlayerPreferences
 import tm.perde.core.ui.theme.LocalPerdeColors
+import tm.perde.core.ui.theme.ThemeId
+import tm.perde.core.ui.theme.label
 
 internal val InstrumentId.label: Int
     get() = when (this) {
         InstrumentId.ConcertGrand -> R.string.concert_grand
-        InstrumentId.BrightGrand -> R.string.bright_grand
-        InstrumentId.HonkyTonk -> R.string.honky_tonk
+        InstrumentId.GoldenGrand -> R.string.golden_grand
+        InstrumentId.VelvetGrand -> R.string.velvet_grand
+        InstrumentId.Upright -> R.string.upright
+        InstrumentId.Felt -> R.string.felt
+        InstrumentId.Saloon -> R.string.saloon
         InstrumentId.ElectricPiano -> R.string.electric_piano
         InstrumentId.Harpsichord -> R.string.harpsichord
         InstrumentId.JazzOrgan -> R.string.jazz_organ
@@ -46,6 +54,18 @@ internal val InstrumentId.label: Int
         InstrumentId.WarmPad -> R.string.warm_pad
         InstrumentId.MusicBox -> R.string.music_box
         InstrumentId.Vibraphone -> R.string.vibraphone
+    }
+
+/** One line about each acoustic piano; the other instruments speak for themselves. */
+internal val InstrumentId.character: Int?
+    get() = when (this) {
+        InstrumentId.ConcertGrand -> R.string.concert_grand_hint
+        InstrumentId.GoldenGrand -> R.string.golden_grand_hint
+        InstrumentId.VelvetGrand -> R.string.velvet_grand_hint
+        InstrumentId.Upright -> R.string.upright_hint
+        InstrumentId.Felt -> R.string.felt_hint
+        InstrumentId.Saloon -> R.string.saloon_hint
+        else -> null
     }
 
 internal val Pedal.label: Int
@@ -65,6 +85,7 @@ internal fun PlayPanel(
 ) {
     val title = when (shown) {
         Panel.Instruments -> R.string.instruments
+        Panel.Themes -> R.string.themes
         Panel.Sound -> R.string.sound
         Panel.Keyboard -> R.string.keyboard
         Panel.Metronome -> R.string.metronome
@@ -72,6 +93,7 @@ internal fun PlayPanel(
     SidePanel(panel != null, stringResource(title), stringResource(R.string.close), onClose) {
         when (shown) {
             Panel.Instruments -> InstrumentPanel(state, actions)
+            Panel.Themes -> ThemesPanel(state.preferences, actions)
             Panel.Sound -> SoundPanel(state.preferences.sound, actions)
             Panel.Keyboard -> KeyboardPanel(state, actions)
             Panel.Metronome -> MetronomePanel(state, actions)
@@ -81,15 +103,35 @@ internal fun PlayPanel(
 
 @Composable
 private fun InstrumentPanel(state: PlayUiState, actions: PlayActions) {
-    for (id in InstrumentId.entries) {
-        OptionRow(
-            title = stringResource(id.label),
-            selected = id == state.preferences.instrument,
-            onSelect = { actions.change { it.copy(instrument = id) } },
-        )
+    @Composable
+    fun options(ids: List<InstrumentId>) {
+        for (id in ids) {
+            OptionRow(
+                title = stringResource(id.label),
+                hint = id.character?.let { stringResource(it) },
+                selected = id == state.preferences.instrument,
+                onSelect = { actions.change { it.copy(instrument = id) } },
+            )
+        }
     }
+    PanelSection(stringResource(R.string.pianos)) { options(InstrumentId.entries.filter { it.character != null }) }
+    PanelSection(stringResource(R.string.other_sounds)) { options(InstrumentId.entries.filter { it.character == null }) }
     PanelSection(stringResource(R.string.own_sound), stringResource(R.string.own_sound_hint)) {
         Pill(stringResource(R.string.open_soundfont), actions.pickSoundFont, icon = CoreR.drawable.ic_import)
+    }
+}
+
+@Composable
+private fun ThemesPanel(preferences: PlayerPreferences, actions: PlayActions) {
+    for (id in ThemeId.entries) {
+        ThemePreview(
+            id,
+            stringResource(id.label),
+            selected = id == preferences.theme,
+            onSelect = { actions.change { it.copy(theme = id) } },
+            modifier = Modifier.padding(top = 10.dp),
+            moving = !preferences.reduceMotion,
+        )
     }
 }
 
@@ -117,6 +159,10 @@ private fun SoundPanel(sound: SoundSettings, actions: PlayActions) {
         onDone = { save(with(it)) },
     )
 
+    PanelSection(stringResource(R.string.sustain), stringResource(R.string.sustain_level_hint)) {
+        amount(R.string.sustain_level, sound.sustain) { sound.copy(sustain = it) }
+        amount(R.string.resonance, sound.resonance) { sound.copy(resonance = it) }
+    }
     PanelSection(stringResource(R.string.room)) {
         Choice(
             ReverbSpace.entries,

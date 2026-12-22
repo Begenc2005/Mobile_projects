@@ -79,6 +79,7 @@ private:
         int note{0}, channel{0};
         uint32_t serial{0};
         float level{0.0f}, fade{1.0f}, fadeStep{0.0f}, gain{1.0f};
+        float ring{1.0f};  // what a half-pressed pedal has left of the note
         float lastLeft{0.0f}, lastRight{0.0f};
     };
     struct Pedals {
@@ -89,6 +90,7 @@ private:
     void handle(const EngineEvent& event, int64_t nowNanos) noexcept;
     void noteOn(int note, float velocity, int channel) noexcept;
     void noteOff(int note, int channel) noexcept;
+    bool heldByPedal(const Voice& voice) const noexcept;
     void dampIfFree(Voice& voice) noexcept;
     void damp(Voice& voice) noexcept;
     void fadeOut(Voice& voice, float seconds) noexcept;
@@ -111,16 +113,22 @@ private:
     int mScheduledCount{0};
     double mBlockNanos{0.0};  // smoothed start time of the current callback
 
+    /** Per-frame gain of notes that only the sustain pedal keeps alive. */
+    float ringCoef() const noexcept;
+    void updateResonance() noexcept;
+
+    StringResonance mStrings;
     Reverb mReverb;
     Chorus mChorus;
     Echo mEcho;
     Equalizer mEqualizer;
     Metronome mMetronome;
     Limiter mLimiter;
-    Smoothed mGain{1.0f, 1.0f}, mWet{0.22f, 0.22f}, mResonance, mChorusDepth, mEchoWet;
+    Smoothed mGain{1.0f, 1.0f}, mWet{0.22f, 0.22f}, mChorusDepth, mEchoWet;
 
     float mSampleRate{48000.0f};
     float mA4{440.0f};
+    float mSustainLevel{1.0f}, mRingCoef{1.0f}, mResonanceAmount{0.6f};
     uint32_t mSerial{0};
     // Residue of a voice that had to be cut mid-fade, bled off smoothly instead of clicking.
     float mResidueL{0.0f}, mResidueR{0.0f};

@@ -20,9 +20,11 @@ namespace {
 
 std::string gDirectory;
 constexpr float kRate = 48000.0f;
-const char* kAll[] = {"concert_grand", "bright_grand", "honky_tonk", "electric_piano",
+const char* kAll[] = {"concert_grand", "golden_grand", "velvet_grand", "upright", "felt", "saloon", "electric_piano",
                       "harpsichord",   "jazz_organ",   "church_organ", "strings",
                       "choir",         "warm_pad",     "music_box",  "vibraphone"};
+const char* kPianos[] = {"concert_grand", "golden_grand", "velvet_grand", "upright", "felt",
+                         "saloon"};
 
 std::vector<uint8_t> file(const std::string& name) {
     std::ifstream in(gDirectory + "/" + name + ".sf3", std::ios::binary);
@@ -99,7 +101,7 @@ TEST(everyInstrumentLoadsAndSoundsOnEveryKey) {
         CHECK(instrument->readySamples() == instrument->sampleCount());
         size_t bytes = 0;
         for (int i = 0; i < instrument->sampleCount(); ++i) {
-            bytes += instrument->sample(i).pcm.size() * 2;
+            bytes += (instrument->sample(i).pcm.size() + instrument->sample(i).tail.size()) * 2;
         }
         double level = 0.0;
         float peak = 0.0f;
@@ -134,9 +136,11 @@ TEST(everyInstrumentIsInTune) {
             rig.run(0.15f);
             const double cents = centsOff(rig.run(0.5f), 440.0 * std::exp2((key - 69) / 12.0));
             line += " " + std::to_string(static_cast<int>(cents));
-            // Ensembles are many slightly detuned players; single instruments must be exact.
+            // Ensembles are many slightly detuned players; single instruments must be exact,
+            // except the saloon piano, whose worn tuning is the point of it.
             const std::string n = name;
-            const double limit = n == "strings" || n == "choir" || n == "warm_pad" ? 25.0 : 15.0;
+            const double limit = n == "strings" || n == "choir" || n == "warm_pad" ||
+                                         n == "saloon" ? 25.0 : 15.0;
             CHECK_MSG(std::fabs(cents) <= limit, "%s key %d is %.0f cents off", name, key, cents);
         }
         std::printf("    %-15s cents:%s\n", name, line.c_str());
@@ -176,7 +180,7 @@ TEST(releaseAndPedalWorkOnRecordings) {
     const float held = rms(rig.run(0.2f));
     rig.off(60);
     rig.run(0.5f);
-    CHECK(rms(rig.run(0.2f)) < 0.01f * held);
+    CHECK(rms(rig.run(0.2f)) < 0.03f * held);
     rig.run(1.0f);
     CHECK(rig.engine->activeVoices() == 0 && grand->users.load() == 0);
 
@@ -185,6 +189,95 @@ TEST(releaseAndPedalWorkOnRecordings) {
     rig.run(0.1f);
     rig.off(60);
     CHECK(rms(rig.run(0.6f)) > 0.3f * held);
+}
+
+TEST(everyPianoGrowsEvenlyWithTheTouch) {
+    // Where one recording takes over from the next, neither loudness nor colour may jump.
+    for (const char* name : kPianos) {
+        const auto piano = load(name);
+        float worst = 0.0f;
+        float worstColour = 0.0f;
+        for (int key : {36, 48, 60, 67, 76}) {
+            float lastLevel = 0.0f;
+            float lastColour = 0.0f;
+            for (int velocity = 20; velocity <= 126; velocity += 2) {
+                Rig rig(piano.get());
+                rig.engine->post({EventType::ReverbAmount, 0, 0.0f});
+                rig.on(key, static_cast<float>(velocity) / 127.0f);
+                const auto audio = rig.run(0.4f);
+                float high = 0.0f;
+                float low = 0.0f;
+                double sum = 0.0;
+                for (float x : audio) {
+                    low += (x - low) * 0.21f;
+                    high = x - low;
+                    sum += static_cast<double>(high) * high;
+                }
+                const float level = 20.0f * std::log10(rms(audio));
+                const float colour = 10.0f * static_cast<float>(std::log10(
+                                             sum / static_cast<double>(audio.size()))) - level;
+                if (lastLevel != 0.0f) {
+                    worst = std::max(worst, std::fabs(level - lastLevel));
+                    worstColour = std::max(worstColour, std::fabs(colour - lastColour));
+                }
+                lastLevel = level;
+                lastColour = colour;
+            }
+        }
+        std::printf("    %-15s biggest step: %.1f dB loudness, %.1f dB colour\n", name, worst,
+                    worstColour);
+        CHECK_MSG(worst < 3.0f, "%s jumps by %.1f dB", name, worst);
+        CHECK_MSG(worstColour < 6.0f, "%s changes colour by %.1f dB", name, worstColour);
+    }
+}
+
+TEST(everyPianoIsEvenAcrossTheKeyboard) {
+    for (const char* name : kPianos) {
+        const auto piano = load(name);
+        float worst = 0.0f;
+        float last = 0.0f;
+        for (int key = 30; key <= 90; ++key) {
+            Rig rig(piano.get());
+            rig.on(key, 0.6f);
+            const float level = 20.0f * std::log10(rms(rig.run(0.4f)));
+            if (key > 30) worst = std::max(worst, std::fabs(level - last));
+            last = level;
+        }
+        std::printf("    %-15s neighbours differ by at most %.1f dB\n", name, worst);
+        CHECK_MSG(worst < 4.0f, "%s: neighbours differ by %.1f dB", name, worst);
+    }
+}
+
+TEST(theDamperIsHeardAndFadesWithTheHeldNote) {
+    const auto grand = load("concert_grand");
+    const auto after = [&](float held) {
+        Rig rig(grand.get());
+        rig.engine->post({EventType::ReverbAmount, 0, 0.0f});
+        rig.on(48, 0.8f);
+        rig.run(held);
+        rig.off(48);
+        rig.run(0.35f);  // the string itself is silent by now
+        return rms(rig.run(0.15f));
+    };
+    const float early = after(0.3f);
+    CHECK_MSG(early > 4.0e-5f, "damper level %f", early);
+    CHECK(after(3.0f) < 0.5f * early);
+}
+
+TEST(longNotesCrossIntoTheTailWithoutASeam) {
+    const auto grand = load("concert_grand");
+    Rig rig(grand.get());
+    rig.engine->post({EventType::ReverbAmount, 0, 0.0f});
+    rig.on(45, 0.8f);
+    rig.run(1.6f);
+    float last = rms(rig.run(0.1f));
+    for (int i = 0; i < 20; ++i) {
+        const float now = rms(rig.run(0.1f));
+        CHECK_MSG(std::fabs(20.0f * std::log10(now / last)) < 2.5f, "step %d: %f to %f", i, last, now);
+        last = now;
+    }
+    rig.run(4.0f);
+    CHECK_MSG(rms(rig.run(0.2f)) > 1.0e-3f, "a held bass note must ring for many seconds");
 }
 
 TEST(theQuickestTapIsStillHeard) {

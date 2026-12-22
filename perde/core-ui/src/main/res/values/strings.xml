@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_concert_hall">Concert Hall</string>
+    <string name="theme_aurora">Northern Lights</string>
+    <string name="theme_cosmic">Deep Space</string>
+    <string name="theme_ocean">Under the Sea</string>
+    <string name="theme_sakura">Cherry Blossom</string>
+    <string name="theme_ember">Fireside</string>
+    <string name="theme_neon_night">Night City</string>
+    <string name="theme_classic_wood">Candlelight</string>
+    <string name="theme_minimal_white">Watercolour</string>
+</resources>

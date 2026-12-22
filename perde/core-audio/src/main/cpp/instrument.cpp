@@ -1,6 +1,7 @@
 #include "instrument.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <map>
@@ -13,12 +14,13 @@ namespace perde {
 namespace {
 
 constexpr int kGuardFrames = 4;  // lets the interpolator read past the last frame
+constexpr float kFullRateSeconds = 2.2f;
 
 enum Gen : int {
     kStartOffset = 0, kEndOffset = 1, kLoopStartOffset = 2, kLoopEndOffset = 3,
     kStartCoarse = 4, kModLfoToPitch = 5, kVibLfoToPitch = 6, kModEnvToPitch = 7, kCutoff = 8,
     kResonance = 9, kModLfoToFilter = 10, kModEnvToFilter = 11, kEndCoarse = 12,
-    kModLfoToVolume = 13, kPan = 17, kDelayModLfo = 21, kFreqModLfo = 22, kDelayVibLfo = 23,
+    kModLfoToVolume = 13, kOnRelease = 14, kPan = 17, kDim = 18, kShine = 19, kReleaseDecay = 20, kDelayModLfo = 21, kFreqModLfo = 22, kDelayVibLfo = 23,
     kFreqVibLfo = 24, kDelayModEnv = 25, kAttackModEnv = 26, kHoldModEnv = 27, kDecayModEnv = 28,
     kSustainModEnv = 29, kReleaseModEnv = 30, kDelayVolEnv = 33, kAttackVolEnv = 34,
     kHoldVolEnv = 35, kDecayVolEnv = 36, kSustainVolEnv = 37, kReleaseVolEnv = 38,
@@ -93,6 +95,43 @@ float seconds(int timecents) {
 }
 float decibels(float db) { return std::pow(10.0f, db / 20.0f); }
 
+/**
+ * Moves everything after the first seconds into Sample::tail at half the rate. A symmetric
+ * half-band filter keeps it in phase with the original, so the hand-over cannot be heard.
+ */
+void halveTail(Sample& s) {
+    const auto split = static_cast<uint32_t>(kFullRateSeconds * s.rate);
+    if (s.frames < split + 2 * Sample::kBlend + static_cast<uint32_t>(s.rate)) return;
+    constexpr int kReach = 19;
+    std::array<float, kReach + 1> taps{};
+    float sum = 0.5f;
+    taps[0] = 0.5f;
+    for (int i = 1; i <= kReach; i += 2) {
+        const float x = 3.14159265f * static_cast<float>(i);
+        const float window = 0.5f + 0.5f * std::cos(x / static_cast<float>(kReach + 1));
+        taps[static_cast<size_t>(i)] = std::sin(x * 0.5f) / x * window;
+        sum += 2.0f * taps[static_cast<size_t>(i)];
+    }
+    for (float& t : taps) t /= sum;
+    const auto channels = static_cast<uint32_t>(s.channels);
+    const uint32_t frames = (s.frames - split) / 2;
+    s.tail.assign(static_cast<size_t>((frames + kGuardFrames) * channels), 0);
+    for (uint32_t f = 0; f < frames; ++f) {
+        const uint32_t centre = split + 2 * f;
+        for (uint32_t c = 0; c < channels; ++c) {
+            float y = taps[0] * s.pcm[centre * channels + c];
+            for (uint32_t i = 1; i <= kReach; i += 2) {
+                const float after = centre + i < s.frames ? s.pcm[(centre + i) * channels + c] : 0;
+                y += taps[i] * (s.pcm[(centre - i) * channels + c] + after);
+            }
+            s.tail[f * channels + c] =
+                    static_cast<int16_t>(std::lrint(std::clamp(y, -32768.0f, 32767.0f)));
+        }
+    }
+    s.split = split;
+    s.pcm.resize(static_cast<size_t>((split + Sample::kBlend + kGuardFrames) * channels));
+}
+
 }  // namespace
 
 std::unique_ptr<Instrument> Instrument::parse(const uint8_t* data, size_t size, int presetIndex,
@@ -142,10 +181,13 @@ std::unique_ptr<Instrument> Instrument::parse(const uint8_t* data, size_t size, 
     };
 
     std::map<int, int> sampleIndex;
-    const auto addSample = [&](int id, int key) -> int {
+    const auto addSample = [&](int id, int key, int rank, bool looped) -> int {
         if (id < 0 || static_cast<size_t>(id) + 1 >= shdr.count(46)) return -1;
         const auto known = sampleIndex.find(id);
-        if (known != sampleIndex.end()) return known->second;
+        if (known != sampleIndex.end()) {
+            result->mSources[static_cast<size_t>(known->second)].looped |= looped;
+            return known->second;
+        }
         const size_t h = shdr.at + static_cast<size_t>(id) * 46;
         const size_t start = r.u32(h + 20);
         const size_t end = r.u32(h + 24);
@@ -158,6 +200,8 @@ std::unique_ptr<Instrument> Instrument::parse(const uint8_t* data, size_t size, 
         source.vorbis = vorbis;
         source.headerRate = static_cast<float>(std::clamp<uint32_t>(r.u32(h + 36), 4000, 192000));
         source.key = key;
+        source.rank = rank;
+        source.looped = looped;
         result->mSources.push_back(source);
         result->mSamples.push_back(std::make_unique<Sample>());
         const int index = static_cast<int>(result->mSamples.size()) - 1;
@@ -194,7 +238,12 @@ std::unique_ptr<Instrument> Instrument::parse(const uint8_t* data, size_t size, 
             z.velocityHigh = std::min(pz.velHigh, iz.velHigh);
             if (z.keyLow > z.keyHigh || z.velocityLow > z.velocityHigh) continue;
             const auto sampleId = static_cast<uint16_t>(iz.value[kSampleId]);
-            z.sample = addSample(sampleId, (z.keyLow + z.keyHigh) / 2);
+            const int mode = iz.get(kSampleModes, 0) & 3;
+            z.onRelease = iz.get(kOnRelease, 0) == 1;
+            // The layer of an ordinary touch comes first, so the whole keyboard plays at once.
+            const bool usual = z.velocityLow <= 80 && z.velocityHigh >= 80;
+            z.sample = addSample(sampleId, (z.keyLow + z.keyHigh) / 2,
+                                 z.onRelease ? 2 : usual ? 0 : 1, mode == 1 || mode == 3);
             if (z.sample < 0) continue;
 
             // Preset values are offsets on top of the instrument's.
@@ -217,7 +266,6 @@ std::unique_ptr<Instrument> Instrument::parse(const uint8_t* data, size_t size, 
                     std::max(0, -(iz.get(kEndOffset, 0) + 32768 * iz.get(kEndCoarse, 0))));
             z.loopStart = offset(r.u32(h + 28), kLoopStartOffset, kLoopStartCoarse);
             z.loopEnd = offset(r.u32(h + 32), kLoopEndOffset, kLoopEndCoarse);
-            const int mode = iz.get(kSampleModes, 0) & 3;
             z.loops = (mode == 1 || mode == 3) && z.loopEnd > z.loopStart + 8;
             z.loopsUntilRelease = mode == 3;
 
@@ -260,6 +308,10 @@ std::unique_ptr<Instrument> Instrument::parse(const uint8_t* data, size_t size, 
             z.vibratoToPitch = static_cast<float>(sum(kVibLfoToPitch, 0));
             z.cutoffCents = std::clamp(static_cast<float>(sum(kCutoff, 13500)), 1500.0f, 13500.0f);
             z.resonanceDb = 0.1f * static_cast<float>(std::clamp(sum(kResonance, 0), 0, 960));
+            z.dimDb = 0.1f * static_cast<float>(std::clamp(iz.get(kDim, 0), -240, 240));
+            z.shineDb = 0.1f * static_cast<float>(std::clamp(iz.get(kShine, 0), -240, 240));
+            z.releaseDecay =
+                    0.1f * static_cast<float>(std::clamp(iz.get(kReleaseDecay, 0), 0, 600));
             result->mZones.push_back(z);
         }
     }
@@ -290,23 +342,31 @@ void Instrument::decode(size_t index) {
     }
     sample.frames = static_cast<uint32_t>(sample.pcm.size() / static_cast<size_t>(sample.channels));
     if (sample.frames < 16) return;
-    sample.pcm.resize(sample.pcm.size() + static_cast<size_t>(kGuardFrames * sample.channels), 0);
+    if (!source.looped) halveTail(sample);
+    if (sample.tail.empty()) {
+        sample.pcm.resize(sample.pcm.size() + static_cast<size_t>(kGuardFrames * sample.channels), 0);
+    }
     sample.pcm.shrink_to_fit();
+    mBytes.fetch_add((sample.pcm.size() + sample.tail.size()) * sizeof(int16_t),
+                     std::memory_order_relaxed);
     sample.ready.store(true, std::memory_order_release);
     mReady.fetch_add(1, std::memory_order_relaxed);
 }
 
 void Instrument::decodeAll(int threads, const std::atomic<bool>& cancelled) {
-    std::vector<size_t> order(mSources.size());
-    for (size_t i = 0; i < order.size(); ++i) order[i] = i;
-    std::stable_sort(order.begin(), order.end(), [this](size_t a, size_t b) {
-        return std::abs(mSources[a].key - 62) < std::abs(mSources[b].key - 62);
+    std::vector<size_t> queue(mSources.size());
+    for (size_t i = 0; i < queue.size(); ++i) queue[i] = i;
+    std::stable_sort(queue.begin(), queue.end(), [this](size_t a, size_t b) {
+        const auto order = [this](size_t i) {
+            return mSources[i].rank * 200 + std::abs(mSources[i].key - 62);
+        };
+        return order(a) < order(b);
     });
     std::atomic<size_t> next{0};
     const auto work = [&] {
-        for (size_t i = next.fetch_add(1); i < order.size() && !cancelled.load();
+        for (size_t i = next.fetch_add(1); i < queue.size() && !cancelled.load();
              i = next.fetch_add(1)) {
-            decode(order[i]);
+            decode(queue[i]);
         }
     };
     std::vector<std::thread> pool;
@@ -319,7 +379,7 @@ int Instrument::findZones(int key, int velocity, const Zone** out) const noexcep
     int count = 0;
     int bestDistance = 1000;
     for (const Zone& z : mZones) {
-        if (key < z.keyLow || key > z.keyHigh) continue;
+        if (key < z.keyLow || key > z.keyHigh || z.onRelease) continue;
         if (!sample(z.sample).ready.load(std::memory_order_acquire)) continue;
         const int distance = velocity < z.velocityLow    ? z.velocityLow - velocity
                              : velocity > z.velocityHigh ? velocity - z.velocityHigh
@@ -331,6 +391,16 @@ int Instrument::findZones(int key, int velocity, const Zone** out) const noexcep
         if (distance == bestDistance && count < kMaxZonesPerNote) out[count++] = &z;
     }
     return count;
+}
+
+const Zone* Instrument::findRelease(int key) const noexcept {
+    for (const Zone& z : mZones) {
+        if (z.onRelease && key >= z.keyLow && key <= z.keyHigh &&
+            sample(z.sample).ready.load(std::memory_order_acquire)) {
+            return &z;
+        }
+    }
+    return nullptr;
 }
 
 }  // namespace perde

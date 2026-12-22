@@ -1,14 +1,23 @@
 package tm.perde.feature.learn
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,59 +26,133 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.text.Normalizer
 import javax.inject.Inject
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import tm.perde.core.midi.library.MidiImporter
 import tm.perde.core.midi.library.MusicLibrary
 import tm.perde.core.ui.R as CoreR
+import tm.perde.core.ui.components.CoverArt
+import tm.perde.core.ui.components.Motif
 import tm.perde.core.ui.components.Pill
 import tm.perde.core.ui.components.RailIcon
+import tm.perde.core.ui.components.TogglePill
+import tm.perde.core.ui.components.sceneClock
+import tm.perde.core.ui.components.springy
+import tm.perde.core.ui.preferences.PreferencesRepository
+import tm.perde.core.ui.theme.BodoniModa
 import tm.perde.core.ui.theme.LocalPerdeColors
+import tm.perde.feature.learn.game.GameViewModel
 
 @Serializable
 data object SongsRoute
 
-data class SongRow(val id: String, val title: String, val composer: String, val level: Int, val stars: Int)
+data class SongRow(
+    val id: String,
+    val title: String,
+    val composer: String,
+    val level: Int,
+    val stars: Int,
+    val kind: SongKind = SongKind.Favorites,
+    val seconds: Int = 0,
+    val motif: Motif? = null,
+)
+
+data class ImportState(val busy: Boolean = false, val failed: Boolean = false, val opened: String? = null)
 
 @HiltViewModel
-class SongsViewModel @Inject constructor(catalog: SongCatalog, library: MusicLibrary) : ViewModel() {
+class SongsViewModel @Inject constructor(
+    catalog: SongCatalog,
+    library: MusicLibrary,
+    private val importer: MidiImporter,
+    preferences: PreferencesRepository,
+) : ViewModel() {
     val rows: StateFlow<List<SongRow>> =
         combine(flow { emit(catalog.songs()) }, library.scores) { songs, scores ->
-            songs.map { SongRow(it.id, it.title(), it.composer(), it.level, scores[it.id]?.stars ?: 0) }
+            songs.map {
+                val stars = maxOf(scores[it.id]?.stars ?: 0, scores[it.id + GameViewModel.EASY]?.stars ?: 0)
+                SongRow(it.id, it.title(), it.composer(), it.level, stars, it.kind, it.seconds, it.motif)
+            }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val calm: StateFlow<Boolean> = preferences.preferences.map { it.reduceMotion }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    private val _import = MutableStateFlow(ImportState())
+    val import: StateFlow<ImportState> = _import
+
+    fun open(uri: Uri) {
+        _import.value = ImportState(busy = true)
+        viewModelScope.launch {
+            val item = importer.import(uri)
+            _import.value = ImportState(failed = item == null, opened = item?.let(MusicLibrary::songId))
+        }
+    }
+
+    fun importHandled() = _import.update { ImportState() }
 }
 
 @Composable
@@ -80,111 +163,313 @@ fun SongsScreen(
     viewModel: SongsViewModel = hiltViewModel(),
 ) {
     val rows by viewModel.rows.collectAsStateWithLifecycle()
-    SongsContent(rows, onBack, onOpen, onOpenLibrary)
+    val calm by viewModel.calm.collectAsStateWithLifecycle()
+    val import by viewModel.import.collectAsStateWithLifecycle()
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.open(uri)
+    }
+    LaunchedEffect(import) {
+        import.opened?.let {
+            viewModel.importHandled()
+            onOpen(it)
+        }
+        if (import.failed) {
+            delay(5_000)
+            viewModel.importHandled()
+        }
+    }
+    SongsContent(
+        rows,
+        onBack,
+        onOpen,
+        onOpenLibrary,
+        // Many file managers do not know the MIDI type, so everything is offered.
+        onOpenFile = { pick.launch(arrayOf("audio/midi", "audio/x-midi", "application/octet-stream", "*/*")) },
+        import = import,
+        moving = !calm,
+    )
 }
 
-/** Reads like a concert programme: pieces in order of difficulty, two columns where they fit. */
+private enum class Shelf(val label: Int, val holds: (SongRow) -> Boolean) {
+    All(R.string.shelf_all, { true }),
+    Favorites(R.string.shelf_favorites, { it.kind == SongKind.Favorites }),
+    Classical(R.string.shelf_classical, { it.kind == SongKind.Classical }),
+    Ragtime(R.string.shelf_ragtime, { it.kind == SongKind.Ragtime }),
+    Easy(R.string.shelf_easy, { it.level <= 2 }),
+    Hard(R.string.shelf_hard, { it.level >= 4 }),
+}
+
+/** The posters at the top: what most people hope to find. */
+private val FEATURED = listOf(
+    "clair_de_lune", "ode_to_joy", "katibim", "nocturne_9_2", "bella_ciao", "moonlight_3", "korobeiniki",
+    "fantaisie_impromptu", "maple_leaf_rag", "vivaldi_spring",
+)
+
+private fun String.plain() = Normalizer.normalize(this, Normalizer.Form.NFD)
+    .filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }.lowercase().replace('ı', 'i')
+
 @Composable
 internal fun SongsContent(
     rows: List<SongRow>,
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
     onOpenLibrary: () -> Unit,
+    onOpenFile: () -> Unit = {},
+    import: ImportState = ImportState(),
+    moving: Boolean = false,
 ) {
     val colors = LocalPerdeColors.current
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     val direction = LocalLayoutDirection.current
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(330.dp),
-        modifier = Modifier.fillMaxSize().background(colors.lacquer),
-        contentPadding = PaddingValues(
-            start = insets.calculateStartPadding(direction) + 16.dp,
-            end = insets.calculateEndPadding(direction) + 16.dp,
-            top = insets.calculateTopPadding() + 4.dp,
-            bottom = insets.calculateBottomPadding() + 16.dp,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(28.dp),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RailIcon(CoreR.drawable.ic_back, stringResource(R.string.back), onBack)
-                Text(
-                    stringResource(R.string.songs_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(start = 6.dp).weight(1f).semantics { heading() },
-                )
-                Pill(stringResource(R.string.my_music), onOpenLibrary, icon = CoreR.drawable.ic_library)
+    val start = insets.calculateStartPadding(direction) + 16.dp
+    val end = insets.calculateEndPadding(direction) + 16.dp
+    var shelf by rememberSaveable { mutableStateOf(Shelf.All) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val wanted = query.trim().plain()
+    val found = remember(rows, shelf, wanted) {
+        rows.filter { shelf.holds(it) && (wanted.isEmpty() || wanted in it.title.plain() || wanted in it.composer.plain()) }
+    }
+    val posters = remember(rows, shelf, wanted) {
+        if (shelf != Shelf.All || wanted.isNotEmpty()) emptyList() else FEATURED.mapNotNull { id -> rows.firstOrNull { it.id == id } }
+    }
+    val clock = sceneClock(moving)
+    Box(Modifier.fillMaxSize().background(colors.lacquer)) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(158.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = start, end = end, bottom = insets.calculateBottomPadding() + 20.dp, top = insets.calculateTopPadding() + 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            item(key = "head", span = { GridItemSpan(maxLineSpan) }) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    RailIcon(CoreR.drawable.ic_back, stringResource(R.string.back), onBack)
+                    Text(
+                        stringResource(R.string.songs_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Search(query, { query = it }, Modifier.weight(1f))
+                    Pill(stringResource(R.string.open_midi), onOpenFile, icon = CoreR.drawable.ic_import, strong = true)
+                    RailIcon(CoreR.drawable.ic_library, stringResource(R.string.my_music), onOpenLibrary)
+                }
+            }
+            item(key = "shelves", span = { GridItemSpan(maxLineSpan) }) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(Shelf.entries) { s ->
+                        TogglePill(stringResource(s.label), s == shelf, { shelf = s })
+                    }
+                }
+            }
+            if (posters.isNotEmpty()) {
+                item(key = "posters", span = { GridItemSpan(maxLineSpan) }) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        items(posters, key = { it.id }) { row ->
+                            Entrance(posters.indexOf(row), moving) { Poster(row, clock) { onOpen(row.id) } }
+                        }
+                    }
+                }
+            }
+            val rest = found - posters.toSet()
+            items(rest, key = { it.id }) { row ->
+                Entrance(rest.indexOf(row) % 6, moving, Modifier.animateItem()) { Piece(row) { onOpen(row.id) } }
+            }
+            if (rows.isNotEmpty() && found.isEmpty()) {
+                item(key = "nothing", span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        stringResource(R.string.nothing_found),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.textMuted,
+                        modifier = Modifier.padding(vertical = 32.dp, horizontal = 8.dp),
+                    )
+                }
             }
         }
-        for (level in 1..5) {
-            val pieces = rows.filter { it.level == level }
-            if (pieces.isEmpty()) continue
-            item(key = "level$level", span = { GridItemSpan(maxLineSpan) }) {
+        if (import.busy || import.failed) {
+            Row(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(insets)
+                    .padding(bottom = 14.dp)
+                    .background(colors.panel, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 18.dp, vertical = 12.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (import.busy) CircularProgressIndicator(Modifier.size(20.dp), color = colors.accent, strokeWidth = 2.5.dp)
                 Text(
-                    stringResource(levelName(level)),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.accent,
-                    modifier = Modifier.padding(top = 18.dp, bottom = 2.dp).semantics { heading() },
+                    stringResource(if (import.busy) R.string.opening_file else R.string.not_midi),
+                    style = MaterialTheme.typography.bodyLarge,
                 )
             }
-            items(pieces, key = { it.id }) { Piece(it) { onOpen(it.id) } }
         }
     }
 }
 
-private fun levelName(level: Int) = when (level) {
-    1 -> R.string.level_1
-    2 -> R.string.level_2
-    3 -> R.string.level_3
-    4 -> R.string.level_4
-    else -> R.string.level_5
+/** Cards rise into place one after the other. */
+@Composable
+private fun Entrance(order: Int, moving: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val rise = remember { Animatable(if (moving) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        delay(38L * order.coerceIn(0, 8))
+        rise.animateTo(1f, spring(0.72f, Spring.StiffnessMediumLow))
+    }
+    Box(
+        modifier.graphicsLayer {
+            alpha = rise.value.coerceIn(0f, 1f)
+            translationY = (1f - rise.value) * 46.dp.toPx()
+            val scale = 0.90f + 0.10f * rise.value
+            scaleX = scale
+            scaleY = scale
+        },
+    ) { content() }
 }
+
+@Composable
+private fun Search(query: String, onChange: (String) -> Unit, modifier: Modifier) {
+    val colors = LocalPerdeColors.current
+    val focus = LocalFocusManager.current
+    val label = stringResource(R.string.search)
+    BasicTextField(
+        value = query,
+        onValueChange = onChange,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.text),
+        cursorBrush = SolidColor(colors.accent),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+        modifier = modifier.semantics { contentDescription = label },
+        decorationBox = { field ->
+            Row(
+                Modifier
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .heightIn(min = 40.dp)
+                    .background(colors.panel, RoundedCornerShape(12.dp))
+                    .padding(start = 12.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(CoreR.drawable.ic_search), null, Modifier.size(20.dp), tint = colors.textMuted)
+                Box(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                    if (query.isEmpty()) {
+                        Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    field()
+                }
+                if (query.isNotEmpty()) {
+                    RailIcon(CoreR.drawable.ic_close, stringResource(R.string.clear_search), { onChange("") }, Modifier.size(34.dp))
+                }
+            }
+        },
+    )
+}
+
+/** A big, moving cover with the title on it. */
+@Composable
+private fun Poster(row: SongRow, clock: () -> Float, onOpen: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val shadow = Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 2f), 12f)
+    Box(
+        Modifier
+            .size(width = 214.dp, height = 158.dp)
+            .springy(source)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(source, null, onClickLabel = stringResource(R.string.open_song), onClick = onOpen),
+    ) {
+        CoverArt(row.id, row.motif, Modifier.fillMaxSize(), clock)
+        Spacer(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(0.30f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f)),
+            ),
+        )
+        Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+            Text(
+                row.title,
+                style = TextStyle(fontFamily = BodoniModa, fontSize = 21.sp, lineHeight = 24.sp, color = Color.White, shadow = shadow),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                row.composer,
+                style = MaterialTheme.typography.labelMedium.copy(color = Color.White, shadow = shadow),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (row.stars > 0) Badge(row.stars, Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/** Earned stars, readable on a cover of any color. */
+@Composable
+private fun Badge(stars: Int, modifier: Modifier) = Stars(
+    stars,
+    15,
+    modifier.padding(8.dp).background(Color.Black.copy(alpha = 0.62f), RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 3.dp),
+)
 
 @Composable
 private fun Piece(row: SongRow, onOpen: () -> Unit) {
     val colors = LocalPerdeColors.current
-    Column(Modifier.clickable(onClickLabel = stringResource(R.string.open_song), onClick = onOpen)) {
+    val source = remember { MutableInteractionSource() }
+    Column(
+        Modifier
+            .springy(source)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(source, null, onClickLabel = stringResource(R.string.open_song), onClick = onOpen),
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1.55f).clip(RoundedCornerShape(14.dp))) {
+            CoverArt(row.id, row.motif, Modifier.fillMaxSize())
+            if (row.stars > 0) Badge(row.stars, Modifier.align(Alignment.TopEnd))
+        }
+        Text(
+            row.title,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 2.dp, top = 7.dp),
+        )
+        Text(
+            row.composer,
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 2.dp),
+        )
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(horizontal = 4.dp),
+            Modifier.padding(start = 2.dp, top = 5.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             LevelBars(row.level)
-            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            if (row.seconds > 0) {
                 Text(
-                    row.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    row.composer,
-                    style = MaterialTheme.typography.bodyMedium,
+                    "%d:%02d".format(row.seconds / 60, row.seconds % 60),
+                    style = MaterialTheme.typography.labelMedium,
                     color = colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Stars(row.stars, 18)
         }
-        HorizontalDivider(color = colors.panelLine.copy(alpha = 0.6f))
     }
 }
 
 /** Difficulty as rising piano keys, one to five. */
 @Composable
-private fun LevelBars(level: Int) {
+private fun LevelBars(level: Int, color: Color = LocalPerdeColors.current.accent) {
     val colors = LocalPerdeColors.current
     val description = stringResource(R.string.level_description, level)
     Spacer(
         Modifier
-            .size(width = 26.dp, height = 22.dp)
+            .size(width = 20.dp, height = 13.dp)
             .semantics { contentDescription = description }
             .drawBehind {
                 val step = size.width / 5
                 for (i in 0 until 5) {
                     val h = size.height * (0.36f + 0.16f * i)
                     drawRoundRect(
-                        if (i < level) colors.accent else colors.panelLine,
+                        if (i < level) color else colors.textMuted.copy(alpha = 0.35f),
                         Offset(i * step, size.height - h),
                         Size(step * 0.66f, h),
                         CornerRadius(1.5.dp.toPx()),

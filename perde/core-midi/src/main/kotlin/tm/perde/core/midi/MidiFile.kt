@@ -11,6 +11,7 @@ object MidiFile {
     private const val DEFAULT_TEMPO = 500_000 // microseconds per quarter note
     private const val WRITE_DIVISION = 480
     private const val MAX_NOTES = 200_000
+    private const val LAST_PIANO = 7
 
     private class Reader(val data: ByteArray, var at: Int = 0, val end: Int = data.size) {
         fun u8(): Int {
@@ -56,6 +57,8 @@ object MidiFile {
         val pedals = mutableListOf<Pair<Long, Boolean>>()
         val tempos = sortedMapOf(0L to DEFAULT_TEMPO)
         val signatures = sortedMapOf(0L to (4 to 4))
+        val programs = HashMap<Int, Int>()
+        val names = HashMap<Int, String>()
         var lastTick = 0L
 
         var track = 0
@@ -67,7 +70,7 @@ object MidiFile {
             val available = if (length < 0) file.end - start else minOf(length, file.end - start)
             if (tag == "MTrk") {
                 val reader = Reader(data, start, start + available)
-                val tick = readTrack(reader, track, notes, pedals, tempos, signatures)
+                val tick = readTrack(reader, track, notes, pedals, tempos, signatures, programs, names)
                 lastTick = maxOf(lastTick, tick)
                 track++
             }
@@ -76,8 +79,28 @@ object MidiFile {
 
         val clock = TickClock(division, tempos)
         for (n in notes) if (n.end < 0) n.end = lastTick
-        val playable = notes.filter { it.note in PianoRange.FIRST..PianoRange.LAST }
-        val hands = assignHands(playable)
+        var playable = notes.filter { it.note in PianoRange.FIRST..PianoRange.LAST }
+        val parts = playable.groupBy { it.track }
+        val hands: List<Hand>
+        // Two parts, or only pianos, are left as they are; anything bigger has to fit two hands.
+        if (parts.size > 2 && parts.keys.any { (programs[it] ?: 0) > LAST_PIANO }) {
+            val quarter = if (division and 0x8000 != 0) 1000L else division.toLong()
+            val arranged = BandArranger(quarter).arrange(
+                parts.map { (part, all) ->
+                    BandArranger.Part(
+                        names[part / 16].orEmpty(),
+                        programs[part] ?: 0,
+                        all.map { BandArranger.Note(it.note, it.start, it.end, it.velocity) },
+                    )
+                },
+            )
+            playable = arranged.map { p ->
+                RawNote(0, p.note.note, p.note.start, p.note.velocity).also { it.end = p.note.end }
+            }
+            hands = arranged.map { it.hand }
+        } else {
+            hands = assignHands(playable)
+        }
         val first = playable.minOfOrNull { it.start } ?: 0
         val offset = clock.micros(first)
         return Song(
@@ -106,6 +129,8 @@ object MidiFile {
         pedals: MutableList<Pair<Long, Boolean>>,
         tempos: MutableMap<Long, Int>,
         signatures: MutableMap<Long, Pair<Int, Int>>,
+        programs: MutableMap<Int, Int>,
+        names: MutableMap<Int, String>,
     ): Long {
         var tick = 0L
         var status = 0
@@ -142,7 +167,8 @@ object MidiFile {
                     val value = r.u8()
                     if (controller == 64 && channel != DRUM_CHANNEL) pedals += tick to (value >= 64)
                 }
-                0xC0, 0xD0 -> r.skip(1)
+                0xC0 -> programs.putIfAbsent(track * 16 + channel, r.u8() and 0x7F)
+                0xD0 -> r.skip(1)
                 else -> when (b) {
                     0xFF -> {
                         val type = r.u8()
@@ -155,6 +181,8 @@ object MidiFile {
                             val beats = r.u8()
                             val unit = r.u8()
                             if (beats in 1..32 && unit in 0..5) signatures[tick] = beats to (1 shl unit)
+                        } else if (type == 0x03 && length in 1..80 && next <= r.end) {
+                            names[track] = String(r.data, r.at, length)
                         } else if (type == 0x2F) {
                             return tick
                         }

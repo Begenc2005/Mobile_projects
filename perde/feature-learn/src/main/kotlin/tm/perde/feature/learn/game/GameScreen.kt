@@ -3,11 +3,14 @@ package tm.perde.feature.learn.game
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,16 +46,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -62,13 +71,19 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 import tm.perde.core.midi.NoteSink
 import tm.perde.core.ui.R as CoreR
 import tm.perde.core.ui.components.Choice
+import tm.perde.core.ui.components.CoverArt
 import tm.perde.core.ui.components.LabeledSlider
 import tm.perde.core.ui.components.Pill
 import tm.perde.core.ui.components.RailIcon
+import tm.perde.core.ui.components.SwitchRow
+import tm.perde.core.ui.components.sceneClock
 import tm.perde.core.ui.keyboard.KeyboardViewport
 import tm.perde.core.ui.keyboard.PianoKeyboard
 import tm.perde.core.ui.preferences.PlayerPreferences
@@ -144,7 +159,7 @@ internal fun GameContent(
             LaunchedEffect(player) { range()?.let { viewport.fit(it.first, it.last, atLeast) } }
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    Stage(stage, viewport, Modifier.fillMaxSize(), falling = player)
+                    Stage(stage, viewport, Modifier.fillMaxSize(), falling = player, naming = preferences.naming)
                     TopBar(ui, stage, player, actions)
                     FeedbackText(ui.feedback, Modifier.align(Alignment.Center))
                     if (ui.combo >= 5 && ui.phase == Phase.Running) {
@@ -162,11 +177,12 @@ internal fun GameContent(
                 )
             }
         }
-        Overlay(ui.phase == Phase.Setup || ui.phase == Phase.Missing) {
-            if (ui.phase == Phase.Missing) Missing(actions) else Setup(ui, actions)
+        Overlay(ui.phase == Phase.Setup || ui.phase == Phase.Missing, wide = ui.phase == Phase.Setup) {
+            if (ui.phase == Phase.Missing) Missing(actions) else Setup(ui, actions, moving = !preferences.reduceMotion)
         }
         Overlay(ui.phase == Phase.Paused) { Paused(ui, actions) }
-        Overlay(ui.phase == Phase.Finished) { ui.result?.let { Result(ui, it, actions) } }
+        Overlay(ui.phase == Phase.Finished) { ui.result?.let { Result(ui, it, actions, !preferences.reduceMotion) } }
+        if (ui.phase == Phase.Finished && !preferences.reduceMotion && (ui.result?.stars ?: 0) > 0) Confetti()
     }
 }
 
@@ -176,6 +192,7 @@ private fun TopBar(ui: GameUiState, stage: StageState, player: SongPlayer?, acti
     Row(
         Modifier
             .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(colors.lacquer.copy(alpha = 0.72f), Color.Transparent)))
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             .padding(horizontal = 8.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -281,7 +298,19 @@ private fun FeedbackText(feedback: Feedback?, modifier: Modifier) {
 @Composable
 private fun Combo(ui: GameUiState, modifier: Modifier) {
     val colors = LocalPerdeColors.current
-    Column(modifier, horizontalAlignment = Alignment.End) {
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(ui.combo) {
+        pop.snapTo(if (ui.combo % 10 == 0) 1.45f else 1.12f)
+        pop.animateTo(1f, spring(0.45f, Spring.StiffnessMedium))
+    }
+    Column(
+        modifier.graphicsLayer {
+            scaleX = pop.value
+            scaleY = pop.value
+            transformOrigin = TransformOrigin(1f, 0.5f)
+        },
+        horizontalAlignment = Alignment.End,
+    ) {
         Text(
             stringResource(R.string.combo, ui.combo),
             style = TextStyle(fontFamily = BodoniModa, fontSize = 24.sp, color = colors.text),
@@ -293,9 +322,13 @@ private fun Combo(ui: GameUiState, modifier: Modifier) {
 }
 
 @Composable
-private fun Overlay(visible: Boolean, content: @Composable () -> Unit) {
+private fun Overlay(visible: Boolean, wide: Boolean = false, content: @Composable () -> Unit) {
     val colors = LocalPerdeColors.current
-    AnimatedVisibility(visible, enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(
+        visible,
+        enter = fadeIn(tween(220)) + scaleIn(spring(0.7f, Spring.StiffnessMediumLow), 0.92f),
+        exit = fadeOut(tween(160)) + scaleOut(tween(160), 1.04f),
+    ) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -308,7 +341,7 @@ private fun Overlay(visible: Boolean, content: @Composable () -> Unit) {
         ) {
             Column(
                 Modifier
-                    .widthIn(max = 520.dp)
+                    .widthIn(max = if (wide) 760.dp else 520.dp)
                     .fillMaxWidth()
                     .background(colors.panel, RoundedCornerShape(18.dp))
                     .verticalScroll(rememberScrollState())
@@ -320,13 +353,47 @@ private fun Overlay(visible: Boolean, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Setup(ui: GameUiState, actions: GameActions) {
+private fun Setup(ui: GameUiState, actions: GameActions, moving: Boolean) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val sideBySide = maxWidth > 560.dp
+        Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            if (sideBySide) SetupCover(ui, moving, Modifier.width(218.dp))
+            Column(Modifier.weight(1f)) { SetupControls(ui, actions, showTitle = !sideBySide) }
+        }
+    }
+}
+
+@Composable
+private fun SetupCover(ui: GameUiState, moving: Boolean, modifier: Modifier) {
+    Column(modifier) {
+        CoverArt(
+            ui.songId, ui.motif, Modifier.fillMaxWidth().aspectRatio(1.18f).clip(RoundedCornerShape(16.dp)), sceneClock(moving),
+        )
+        Text(
+            ui.title,
+            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 21.sp, lineHeight = 25.sp),
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 10.dp).semantics { heading() },
+        )
+        Text(
+            ui.composer,
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalPerdeColors.current.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun SetupControls(ui: GameUiState, actions: GameActions, showTitle: Boolean) {
     val colors = LocalPerdeColors.current
     val setup = ui.setup
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         RailIcon(CoreR.drawable.ic_back, stringResource(R.string.back), actions.leave)
         Text(
-            ui.title,
+            if (showTitle) ui.title else "",
             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 25.sp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -359,7 +426,7 @@ private fun Setup(ui: GameUiState, actions: GameActions) {
         ),
         style = MaterialTheme.typography.bodyMedium,
         color = colors.textMuted,
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
     )
     if (ui.twoHands && setup.mode != GameMode.Watch) {
         Choice(
@@ -375,6 +442,14 @@ private fun Setup(ui: GameUiState, actions: GameActions) {
                 )
             },
             onSelect = { actions.change(setup.copy(hands = it)) },
+        )
+    }
+    if (ui.canBeEasier && setup.mode != GameMode.Watch) {
+        SwitchRow(
+            stringResource(R.string.easy_version),
+            setup.easy,
+            { actions.change(setup.copy(easy = it)) },
+            hint = stringResource(R.string.easy_version_hint),
         )
     }
     LabeledSlider(
@@ -418,14 +493,16 @@ private fun Missing(actions: GameActions) {
 }
 
 @Composable
-private fun Result(ui: GameUiState, result: GameResult, actions: GameActions) {
+private fun Result(ui: GameUiState, result: GameResult, actions: GameActions, moving: Boolean) {
     val colors = LocalPerdeColors.current
+    val count = remember { Animatable(if (moving) 0f else 1f) }
+    LaunchedEffect(Unit) { count.animateTo(1f, tween(1_300, easing = FastOutSlowInEasing)) }
     Row(
         Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) { for (i in 0 until 3) BigStar(i, i < result.stars) }
     Text(
-        "%,d".format(result.score),
+        "%,d".format((result.score * count.value).roundToInt()),
         style = TextStyle(fontFamily = BodoniModa, fontSize = 42.sp, color = colors.text),
     )
     Text(
@@ -477,6 +554,46 @@ private fun BigStar(index: Int, earned: Boolean) {
         },
     )
 }
+
+/** Paper in the colors of the theme, thrown from both wings of the stage. */
+@Composable
+private fun Confetti() {
+    val colors = LocalPerdeColors.current
+    val clock = sceneClock(moving = true)
+    val inks = remember(colors) { listOf(colors.accent, colors.rightHand, colors.leftHand, colors.glowMid, colors.glowHigh, colors.felt) }
+    val random = remember { java.util.Random(11).let { r -> FloatArray(PIECES * 5) { r.nextFloat() } } }
+    Spacer(
+        Modifier.fillMaxSize().drawBehind {
+            val t = clock()
+            for (i in 0 until PIECES) {
+                val a = random[i * 5]
+                val b = random[i * 5 + 1]
+                val c = random[i * 5 + 2]
+                val late = t - 0.25f * c - if (i % 3 == 0) 0.7f else 0f
+                if (late < 0f || late > 5f) continue
+                val side = if (i % 2 == 0) 1f else -1f
+                // Air slows the paper down until it only flutters.
+                val glide = 1f - kotlin.math.exp(-1.9f * late)
+                val x = (if (side > 0) -0.02f else 1.02f) * size.width +
+                    side * size.width * (0.16f + 0.58f * a) * glide + sin(late * 3f + b * 6f) * 14.dp.toPx()
+                val y = size.height * (0.92f - (0.62f + 0.55f * b) * glide + 0.17f * late * late * (0.35f + 0.2f * c))
+                if (y > size.height * 1.05f) continue
+                val w = (6f + 6f * random[i * 5 + 3]).dp.toPx()
+                val flip = cos(late * (4f + 5f * c) + a * 6f)
+                rotate(late * 160f * (random[i * 5 + 4] - 0.5f) + 360f * a, Offset(x, y)) {
+                    drawRect(
+                        inks[i % inks.size],
+                        Offset(x - w / 2, y - w * 0.8f * flip / 2),
+                        Size(w, w * 0.8f * flip),
+                        alpha = (5f - late).coerceIn(0f, 1f),
+                    )
+                }
+            }
+        },
+    )
+}
+
+private const val PIECES = 150
 
 @Composable
 private fun Figure(value: String, label: String) {

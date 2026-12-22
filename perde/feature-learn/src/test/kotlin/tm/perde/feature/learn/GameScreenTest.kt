@@ -1,6 +1,7 @@
 package tm.perde.feature.learn
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -8,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -17,6 +20,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import tm.perde.core.midi.NoteNaming
 import tm.perde.core.midi.PianoRange
+import tm.perde.core.ui.components.LocalStillAt
+import tm.perde.core.ui.components.Motif
 import tm.perde.core.ui.preferences.PlayerPreferences
 import tm.perde.core.ui.stage.StageState
 import tm.perde.core.ui.theme.PerdeTheme
@@ -46,6 +51,8 @@ class GameScreenTest {
     private val stage = StageState().apply { ribbonsRise = false }
     private val songs = File("src/main/assets/songs").listFiles()!!.sorted()
         .map { SongCatalog.parse(it.name, it.readText()) }
+    private val folder = File("src/main/assets/classics")
+    private val classics = SongCatalog.parseIndex(File(folder, "index.tsv").readText()) { File(folder, "$it.mid").readBytes() }
 
     private fun screenshot(name: String) {
         compose.waitForIdle()
@@ -57,7 +64,7 @@ class GameScreenTest {
 
     /** Plays a song perfectly up to a point and leaves the screen in the middle of it. */
     private fun midSong(id: String, mode: GameMode, hands: HandChoice, theme: ThemeId, seconds: Double, ui: GameUiState) {
-        val song = songs.first { it.id == id }.song
+        val song = (songs + classics).first { it.id == id }.load()
         val player = SongPlayer(audio, stage, GameSession(song, mode, hands))
         var now = 1_000_000_000_000L
         player.play()
@@ -98,7 +105,7 @@ class GameScreenTest {
         midSong(
             "minuet", GameMode.Play, HandChoice.Both, ThemeId.ConcertHall, 6.3,
             GameUiState(
-                Phase.Running, "Sol Majör Menuet", GameSetup(GameMode.Play, HandChoice.Both),
+                Phase.Running, title = "Sol Majör Menuet", setup = GameSetup(GameMode.Play, HandChoice.Both),
                 score = 12_480, combo = 24, multiplier = 3,
             ),
         )
@@ -110,7 +117,7 @@ class GameScreenTest {
     fun listening() {
         midSong(
             "fur_elise", GameMode.Watch, HandChoice.Both, ThemeId.Cosmic, 9.1,
-            GameUiState(Phase.Running, "Für Elise", GameSetup(GameMode.Watch)),
+            GameUiState(Phase.Running, title = "Für Elise", setup = GameSetup(GameMode.Watch)),
         )
         screenshot("game-watch")
     }
@@ -120,7 +127,7 @@ class GameScreenTest {
     fun learningTheRightHand() {
         midSong(
             "ode_to_joy", GameMode.Learn, HandChoice.Right, ThemeId.NeonNight, 7.4,
-            GameUiState(Phase.Running, "Neşeye Övgü", GameSetup(), score = 1_700, combo = 9),
+            GameUiState(Phase.Running, title = "Neşeye Övgü", setup = GameSetup(), score = 1_700, combo = 9),
         )
         screenshot("game-learn")
     }
@@ -128,7 +135,7 @@ class GameScreenTest {
     private fun show(ui: GameUiState, actions: GameActions = GameActions(), theme: ThemeId = ThemeId.ConcertHall) =
         compose.setContent {
             PerdeTheme(colorsOf(theme)) {
-                GameContent(ui, stage, null, { null }, audio, PlayerPreferences(), actions)
+                CompositionLocalProvider(LocalStillAt provides 1.3f) { GameContent(ui, stage, null, { null }, audio, PlayerPreferences(), actions) }
             }
         }
 
@@ -137,7 +144,7 @@ class GameScreenTest {
     fun setupReportsChoices() {
         val log = mutableListOf<Any>()
         show(
-            GameUiState(Phase.Setup, "Neşeye Övgü"),
+            GameUiState(Phase.Setup, "clair_de_lune", "Ay Işığı (Clair de Lune)", "Claude Debussy", Motif.Moon, canBeEasier = true),
             GameActions(change = { log += it }, start = { log += "start" }),
         )
         screenshot("game-setup")
@@ -155,7 +162,7 @@ class GameScreenTest {
     fun resultShowsStarsAndFigures() {
         show(
             GameUiState(
-                Phase.Finished, "Neşeye Övgü", GameSetup(GameMode.Play),
+                Phase.Finished, title = "Neşeye Övgü", setup = GameSetup(GameMode.Play),
                 result = GameResult(18_640, 96, 3, 58, 55, 5, 1, 1, 2), newBest = true,
             ),
         )
@@ -170,7 +177,7 @@ class GameScreenTest {
     fun pausedOnASmallPhone() {
         var resumed = false
         show(
-            GameUiState(Phase.Paused, "Ay Işığı Sonatı (giriş)", feedback = Feedback(Judgement.Good, 1)),
+            GameUiState(Phase.Paused, title = "Ay Işığı Sonatı (giriş)", feedback = Feedback(Judgement.Good, 1)),
             GameActions(resume = { resumed = true }),
         )
         screenshot("game-paused-small")
@@ -180,21 +187,64 @@ class GameScreenTest {
 
     @Test
     @Config(qualifiers = "tr-rTR-$PHONE")
-    fun songList() {
-        var opened = ""
-        compose.setContent {
-            PerdeTheme {
+    fun aLongRunSetsTheStageOnFire() {
+        stage.heat = 0.9f
+        midSong(
+            "nocturne_9_2", GameMode.Play, HandChoice.Both, ThemeId.Sakura, 12.0,
+            GameUiState(
+                Phase.Running, title = "Noktürn Mi bemol, Op. 9 No. 2", setup = GameSetup(GameMode.Play, HandChoice.Both),
+                score = 41_220, combo = 58, multiplier = 4,
+            ),
+        )
+        screenshot("game-heat")
+    }
+
+    private fun songs(moving: Boolean = false, open: (String) -> Unit = {}) = compose.setContent {
+        PerdeTheme(colorsOf(ThemeId.ConcertHall)) {
+            CompositionLocalProvider(LocalStillAt provides 2f) {
                 SongsContent(
-                    songs.sortedBy { it.level }.mapIndexed { i, s ->
-                        SongRow(s.id, s.title(java.util.Locale.forLanguageTag("tr")), s.composer(), s.level, (7 - i).coerceIn(0, 3))
+                    (songs + classics).sortedBy { it.level }.mapIndexed { i, s ->
+                        SongRow(
+                            s.id, s.title(java.util.Locale.forLanguageTag("tr")), s.composer(), s.level,
+                            (7 - i).coerceIn(0, 3), s.kind, s.seconds, s.motif,
+                        )
                     },
-                    {}, { opened = it }, {},
+                    {}, open, {}, moving = moving,
                 )
             }
         }
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun songList() {
+        var opened = ""
+        songs { opened = it }
         screenshot("songs")
         compose.onNodeWithText("Neşeye Övgü").performClick()
         assertEquals("ode_to_joy", opened)
         compose.onNodeWithContentDescription("Geri").assertExists()
+        compose.onNodeWithText("Klasik").performClick()
+        screenshot("songs-classical")
+        compose.onNodeWithText("MIDI dosyası aç").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun searchForgivesMissingAccents() {
+        songs()
+        compose.onNodeWithContentDescription("Şarkı ara").performTextInput("uskudar")
+        compose.onNodeWithText("Üsküdar'a Gider İken (Kâtibim)").assertExists()
+        compose.onNodeWithContentDescription("Şarkı ara").performTextClearance()
+        compose.onNodeWithContentDescription("Şarkı ara").performTextInput("yok böyle bir şey")
+        compose.onNodeWithText("Bu adla bir şarkı yok", substring = true).assertExists()
+        screenshot("songs-nothing")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w1280dp-h800dp-xhdpi")
+    fun songListOnATablet() {
+        songs()
+        screenshot("songs-tablet")
     }
 }

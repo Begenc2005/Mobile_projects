@@ -91,8 +91,8 @@ fun LibraryScreen(
     val context = LocalContext.current
     val items by viewModel.items.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.import(uri)
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) viewModel.import(uris)
     }
     LaunchedEffect(state.toShare) {
         state.toShare?.let { file ->

@@ -17,8 +17,11 @@
     <string name="soundfont_failed">Bu dosya kullanılamıyor. SF2 biçiminde bir SoundFont seç.</string>
     <string name="instruments">Enstrüman</string>
     <string name="concert_grand">Konser Piyanosu</string>
-    <string name="bright_grand">Parlak Piyano</string>
-    <string name="honky_tonk">Honky-Tonk</string>
+    <string name="golden_grand">Altın Kuyruklu</string>
+    <string name="velvet_grand">Kadife Kuyruklu</string>
+    <string name="upright">Duvar Piyanosu</string>
+    <string name="felt">Keçe Piyano</string>
+    <string name="saloon">Saloon Piyanosu</string>
     <string name="electric_piano">Elektro Piyano</string>
     <string name="harpsichord">Klavsen</string>
     <string name="jazz_organ">Caz Orgu</string>
@@ -81,4 +84,16 @@
     <string name="tempo">Tempo</string>
     <string name="bpm">%1$d bpm</string>
     <string name="beats_per_bar">Ölçüdeki vuruş</string>
+    <string name="themes">Temalar</string>
+    <string name="sustain_level">Uzatma seviyesi</string>
+    <string name="sustain_level_hint">Pedal açıkken notaların ne kadar uzayacağı. %100’de gerçek piyanodaki kadar yavaş söner.</string>
+    <string name="resonance">Tel rezonansı</string>
+    <string name="pianos">Gerçek piyanolar</string>
+    <string name="other_sounds">Diğer çalgılar</string>
+    <string name="concert_grand_hint">Yamaha C5: berrak ve dengeli</string>
+    <string name="golden_grand_hint">Steinway B: zengin ve şarkı söyler gibi</string>
+    <string name="velvet_grand_hint">Kawai: yumuşak ve yuvarlak</string>
+    <string name="upright_hint">Knight duvar piyanosu: ev sıcaklığında</string>
+    <string name="felt_hint">Keçeli teller: sessiz ve yakın</string>
+    <string name="saloon_hint">Antika otomatik piyano, hafif akortsuz</string>
 </resources>

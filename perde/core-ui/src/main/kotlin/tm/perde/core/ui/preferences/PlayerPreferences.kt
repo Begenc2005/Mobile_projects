@@ -20,6 +20,8 @@ data class PlayerPreferences(
     val sound: SoundSettings = SoundSettings(),
     val layout: KeyboardLayout = KeyboardLayout.Single,
     val transpose: Int = 0,
+    /** The sustain pedal of free play, remembered between visits. */
+    val sustainOn: Boolean = true,
     val reduceMotion: Boolean = false,
     val bpm: Int = 90,
     val beatsPerBar: Int = 4,

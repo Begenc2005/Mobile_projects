@@ -1,7 +1,15 @@
 package tm.perde.core.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -32,10 +40,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +59,21 @@ import tm.perde.core.ui.theme.LocalPerdeColors
 
 private val PillShape = RoundedCornerShape(10.dp)
 
+/** Gives under the finger and springs back. */
+@Composable
+fun Modifier.springy(source: InteractionSource): Modifier {
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        if (pressed) 0.90f else 1f,
+        if (pressed) spring(stiffness = Spring.StiffnessHigh) else spring(0.38f, Spring.StiffnessMediumLow),
+        label = "press",
+    )
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
 /** Icon button for the rail over the stage; [active] fills it. */
 @Composable
 fun RailIcon(
@@ -60,9 +85,11 @@ fun RailIcon(
     tint: Color? = null,
 ) {
     val colors = LocalPerdeColors.current
+    val source = remember { MutableInteractionSource() }
     IconButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.springy(source),
+        interactionSource = source,
         colors = IconButtonDefaults.iconButtonColors(
             containerColor = if (active) colors.accent else Color.Transparent,
             contentColor = if (active) colors.onAccent else tint ?: colors.text,
@@ -82,10 +109,12 @@ fun Pill(
 ) {
     val colors = LocalPerdeColors.current
     val content = if (strong) colors.onAccent else colors.text
+    val source = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier,
+        modifier = modifier.springy(source),
+        interactionSource = source,
         shape = PillShape,
         color = if (strong) colors.accent else colors.panel.copy(alpha = 0.86f),
         contentColor = if (enabled) content else content.copy(alpha = 0.45f),
@@ -114,10 +143,14 @@ fun Pill(
 @Composable
 fun TogglePill(text: String, on: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalPerdeColors.current
+    val source = remember { MutableInteractionSource() }
+    val fill by animateColorAsState(if (on) colors.accent else colors.panel.copy(alpha = 0.86f), label = "fill")
     Surface(
-        modifier = modifier.toggleable(on, role = Role.Switch, onValueChange = onToggle),
+        modifier = modifier
+            .springy(source)
+            .toggleable(on, source, LocalIndication.current, role = Role.Switch, onValueChange = onToggle),
         shape = PillShape,
-        color = if (on) colors.accent else colors.panel.copy(alpha = 0.86f),
+        color = fill,
         contentColor = if (on) colors.onAccent else colors.text,
         border = BorderStroke(1.dp, if (on) colors.accent else colors.panelLine),
     ) {
@@ -131,7 +164,7 @@ fun TogglePill(text: String, on: Boolean, onToggle: (Boolean) -> Unit, modifier:
 
 /** One of several full-width options in a panel. */
 @Composable
-fun OptionRow(title: String, selected: Boolean, onSelect: () -> Unit, leading: @Composable () -> Unit = {}) {
+fun OptionRow(title: String, selected: Boolean, onSelect: () -> Unit, hint: String? = null) {
     val colors = LocalPerdeColors.current
     Surface(
         modifier = Modifier
@@ -146,8 +179,16 @@ fun OptionRow(title: String, selected: Boolean, onSelect: () -> Unit, leading: @
             Modifier.defaultMinSize(minHeight = 44.dp).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            leading()
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Column(Modifier.padding(vertical = if (hint == null) 0.dp else 7.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                if (hint != null) {
+                    Text(
+                        hint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (selected) colors.onAccent.copy(alpha = 0.8f) else colors.textMuted,
+                    )
+                }
+            }
         }
     }
 }
@@ -259,6 +300,38 @@ fun SwitchRow(title: String, on: Boolean, onToggle: (Boolean) -> Unit, hint: Str
             ),
         )
     }
+}
+
+/** A slider for a tight row: no title of its own, so it needs a [label] for screen readers. */
+@Composable
+fun CompactSlider(
+    value: Float,
+    label: String,
+    valueText: String,
+    enabled: Boolean,
+    onChange: (Float) -> Unit,
+    onDone: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalPerdeColors.current
+    val slider = remember(value) { SliderState(value = value) }
+    Slider(
+        state = slider,
+        onValueChange = {
+            slider.value = it
+            onChange(it)
+        },
+        onValueChangeFinished = { onDone(slider.value) },
+        colors = SliderDefaults.colors(
+            thumbColor = if (enabled) colors.accent else colors.textMuted,
+            activeTrackColor = if (enabled) colors.accent else colors.textMuted,
+            inactiveTrackColor = colors.panelLine,
+        ),
+        modifier = modifier.semantics {
+            contentDescription = label
+            stateDescription = valueText
+        },
+    )
 }
 
 /** A number with a button on each side. */

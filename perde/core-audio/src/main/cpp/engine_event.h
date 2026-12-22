@@ -22,6 +22,8 @@ enum class EventType : int32_t {
     EchoTime,         // value: seconds
     EqBand,           // note: band 0..2, value: decibels
     Metronome,        // value: beats per minute, 0 = off; note: beats per bar
+    SustainLevel,     // value: 0..1, how long the sustain pedal lets notes ring; 1 = their full life
+    ResonanceAmount,  // value: 0..1, how much the undamped strings answer
 };
 
 struct EngineEvent {

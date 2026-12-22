@@ -12,8 +12,8 @@ android {
     namespace = "tm.perde"
     defaultConfig {
         applicationId = "tm.perde"
-        versionCode = 2
-        versionName = "0.5.0"
+        versionCode = 3
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {

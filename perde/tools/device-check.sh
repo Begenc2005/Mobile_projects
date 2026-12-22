@@ -59,7 +59,12 @@ tap_text() {
   adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
   sleep 2
 }
-sleep 5
+# The living scenes never let the window go idle, which the text finder waits for. With the system's
+# animations off the app keeps still, as it does for everybody who prefers that.
+adb shell settings put global animator_duration_scale 0
+adb shell am force-stop tm.perde
+adb shell am start -W -n tm.perde/.MainActivity >/dev/null
+sleep 6
 tap_text "Songs"
 tap_text "Ode to Joy"
 tap_text "Listen"

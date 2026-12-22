@@ -7,14 +7,38 @@ import androidx.compose.runtime.setValue
 import java.util.Random
 import kotlin.math.exp
 import kotlin.math.min
+import kotlin.math.sin
 import tm.perde.core.midi.PianoRange
 import tm.perde.core.ui.keyboard.KeyMotion
+import tm.perde.core.ui.keyboard.KeyboardGeometry
+import tm.perde.core.ui.theme.SparkStyle
 
 /** Where a sounding note comes from; decides its color. */
 object NoteColor {
     const val PITCH = 0
     const val RIGHT = 1
     const val LEFT = 2
+}
+
+/** How the sparks of a theme fly. Speeds are in stage heights per second. */
+internal enum class SparkMotion(
+    val up: Float,
+    val spread: Float,
+    val gravity: Float,
+    val drag: Float,
+    val sway: Float,
+    val seconds: Float,
+    val amount: Float,
+) {
+    Glitter(0.62f, 2.0f, 0.85f, 0.4f, 0f, 1.15f, 1.1f),
+    Snow(0.26f, 1.3f, 0.02f, 0.8f, 0.5f, 1.9f, 0.9f),
+    Star(0.50f, 1.9f, 0.05f, 1.1f, 0f, 1.4f, 0.9f),
+    Bubble(0.22f, 0.9f, -0.14f, 0.5f, 0.8f, 2.4f, 0.7f),
+    Petal(0.66f, 2.4f, 0.32f, 1.3f, 1.1f, 2.6f, 0.7f),
+    Flame(0.40f, 1.0f, -0.30f, 0.7f, 0.9f, 1.0f, 1.3f),
+    Neon(0.95f, 0.5f, 0.0f, 1.1f, 0f, 0.8f, 1.0f),
+    Dust(0.34f, 1.5f, 0.10f, 0.9f, 0.3f, 1.7f, 0.9f),
+    Ink(0.60f, 1.9f, 1.25f, 0.2f, 0f, 0.95f, 0.7f),
 }
 
 /**
@@ -43,6 +67,12 @@ class StageState {
     /** No drifting particles or ribbons; the keys and a steady glow still show what plays. */
     var calm = false
 
+    /** The shape and flight of the sparks, chosen by the theme. */
+    var spark = SparkStyle.Glitter
+
+    /** How well the player is doing in a song, 0..1: the front of the stage glows with it. */
+    var heat = 0f
+
     /** Ribbons rise from the keys in free play and are off while notes fall in a song. */
     var ribbonsRise = true
     var pedalDown = false
@@ -59,6 +89,17 @@ class StageState {
     /** Keys to play next, as NoteColor.RIGHT or LEFT; 0 for none. Filled by the learning mode. */
     val hint = IntArray(PianoRange.KEY_COUNT)
 
+    // The last strikes, for rings and for the scene behind.
+    val hitKey = IntArray(SceneInput.HITS) { -1 }
+    val hitTime = FloatArray(SceneInput.HITS)
+    val hitStrength = FloatArray(SceneInput.HITS)
+    private var nextHit = 0
+    private var lastTouch = 0f
+
+    /** Nothing is played: only the scene itself is moving, and half the frames will do. */
+    var idle = false
+        private set
+
     // Ribbons: born when a key goes down, released when it comes up.
     val ribbonKey = IntArray(RIBBONS) { -1 }
     val ribbonStart = FloatArray(RIBBONS)
@@ -74,6 +115,8 @@ class StageState {
     val particleY = FloatArray(PARTICLES)
     val particleLife = FloatArray(PARTICLES)
     val particleSize = FloatArray(PARTICLES)
+    /** A random phase, for turning and swaying. */
+    val particleSpin = FloatArray(PARTICLES)
     private val particleVx = FloatArray(PARTICLES)
     private val particleVy = FloatArray(PARTICLES)
     private val particleAge = FloatArray(PARTICLES)
@@ -88,9 +131,14 @@ class StageState {
         strength[key] = velocity
         glow[key] = 1f
         keys.press(note)
+        lastTouch = time
         if (!calm) {
+            hitKey[nextHit] = key
+            hitTime[nextHit] = time
+            hitStrength[nextHit] = 0.35f + 0.65f * velocity
+            nextHit = (nextHit + 1) % SceneInput.HITS
             if (ribbonsRise) openRibbon(key, velocity)
-            burst(key, (4 + 14 * velocity) * quality, velocity)
+            burst(key, (4 + 15 * velocity) * quality, velocity)
         }
         wake()
     }
@@ -141,18 +189,22 @@ class StageState {
     }
 
     private fun burst(key: Int, count: Float, velocity: Float) {
-        repeat(count.toInt()) { spawn(key, velocity) }
+        repeat((count * motion.amount).toInt()) { spawn(key, velocity) }
     }
 
+    private val motion: SparkMotion get() = SparkMotion.entries[spark.ordinal]
+
     private fun spawn(key: Int, velocity: Float) {
+        val motion = motion
         val i = nextParticle
         nextParticle = (nextParticle + 1) % PARTICLES
         particleKey[i] = key
         particleX[i] = (random.nextFloat() - 0.5f) * 0.6f
         particleY[i] = 0f
-        particleVx[i] = (random.nextFloat() - 0.5f) * 1.6f
-        particleVy[i] = 0.12f + random.nextFloat() * (0.18f + 0.5f * velocity)
-        particleAge[i] = 0.55f + random.nextFloat() * 0.9f
+        particleVx[i] = (random.nextFloat() - 0.5f) * 2f * motion.spread
+        particleVy[i] = motion.up * (0.25f + random.nextFloat() * (0.3f + 0.7f * velocity))
+        particleAge[i] = motion.seconds * (0.6f + 0.8f * random.nextFloat())
+        particleSpin[i] = random.nextFloat() * 6.28f
         particleLife[i] = 1f
         particleSize[i] = 0.35f + random.nextFloat() * random.nextFloat() * 1.1f
     }
@@ -161,6 +213,7 @@ class StageState {
     fun step(seconds: Float, loudness: Float): Boolean {
         val dt = min(seconds, 0.05f)
         time += dt
+        val motion = motion
         val target = min(1f, loudness * 5f)
         energy += (target - energy) * min(1f, dt * if (target > energy) 12f else 2.2f)
         var alive = keys.step(dt) || energy > 0.004f
@@ -190,6 +243,9 @@ class StageState {
                 if (ribbonFade[i] <= 0f || gone) ribbonKey[i] = -1
             }
         }
+        if (heat > 0.15f && !calm && random.nextFloat() < dt * 26f * heat * quality) {
+            spawn(random.nextInt(PianoRange.KEY_COUNT), 0.5f * heat)
+        }
         for (i in particleKey.indices) {
             if (particleKey[i] < 0) continue
             alive = true
@@ -198,13 +254,29 @@ class StageState {
                 particleKey[i] = -1
                 continue
             }
-            particleVx[i] *= 1f - 1.4f * dt
-            particleVy[i] *= 1f - 0.9f * dt
-            particleX[i] += particleVx[i] * dt
+            particleVx[i] *= 1f - 1.5f * motion.drag * dt
+            particleVy[i] = particleVy[i] * (1f - motion.drag * dt) - motion.gravity * dt
+            particleX[i] += (particleVx[i] + motion.sway * sin(time * 2.6f + particleSpin[i])) * dt
             particleY[i] += particleVy[i] * dt
         }
         frame++
-        return alive
+        if (alive) lastTouch = time
+        idle = !alive
+        // The scene lives on by itself for a while, then rests until the next touch.
+        return alive || (!calm && time - lastTouch < AMBIENT_SECONDS)
+    }
+
+    /** Tells the scene what it needs to know. */
+    fun describe(input: SceneInput, keys: KeyboardGeometry) {
+        input.time = if (calm) STILL else time + STILL
+        input.energy = energy
+        for (i in hitKey.indices) {
+            val note = hitKey[i] + PianoRange.FIRST
+            val live = hitKey[i] >= 0 && !calm
+            input.hits[i * 3] = if (live) (keys.left(note) + keys.widthOf(note) / 2) / keys.width else 0f
+            input.hits[i * 3 + 1] = if (live) time - hitTime[i] else 60f
+            input.hits[i * 3 + 2] = if (live) hitStrength[i] else 0f
+        }
     }
 
     fun strengthOf(key: Int): Float = strength[key]
@@ -213,6 +285,11 @@ class StageState {
         const val RIBBONS = 160
         const val PARTICLES = 700
         const val OPEN = Float.MAX_VALUE
+
+        private const val AMBIENT_SECONDS = 150f
+
+        /** Where every scene starts: a moment at which all of them look their best. */
+        private const val STILL = 20f
 
         /** Stage heights per second. */
         const val RISE_SPEED = 0.34f

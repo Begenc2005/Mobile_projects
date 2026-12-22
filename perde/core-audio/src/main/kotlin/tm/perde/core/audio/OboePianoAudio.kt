@@ -251,6 +251,8 @@ internal class OboePianoAudio @Inject constructor(
         Triple(NativePiano.EQ_BAND, 0, s.bass),
         Triple(NativePiano.EQ_BAND, 1, s.mid),
         Triple(NativePiano.EQ_BAND, 2, s.treble),
+        Triple(NativePiano.SUSTAIN_LEVEL, 0, s.sustain),
+        Triple(NativePiano.RESONANCE_AMOUNT, 0, s.resonance),
     )
 
     override fun setSound(settings: SoundSettings) {

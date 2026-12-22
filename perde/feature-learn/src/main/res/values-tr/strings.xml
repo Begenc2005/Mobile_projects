@@ -4,11 +4,6 @@
     <string name="back">Geri</string>
     <string name="my_music">Müziklerim</string>
     <string name="open_song">Şarkıyı aç</string>
-    <string name="level_1">İlk ezgiler</string>
-    <string name="level_2">Kolay</string>
-    <string name="level_3">Orta</string>
-    <string name="level_4">İleri</string>
-    <string name="level_5">Virtüöz</string>
     <string name="level_description">Zorluk %1$d / 5</string>
     <string name="stars_description">3 yıldızdan %1$d</string>
     <string name="keyboard">Piyano klavyesi</string>
@@ -47,4 +42,18 @@
     <string name="wrong_keys">Yanlış tuş</string>
     <string name="other_song">Başka şarkı</string>
     <string name="again">Yeniden çal</string>
+    <string name="open_midi">MIDI dosyası aç</string>
+    <string name="search">Şarkı ara</string>
+    <string name="clear_search">Aramayı temizle</string>
+    <string name="nothing_found">Bu adla bir şarkı yok. MIDI dosyası sende varsa aç, burada çal.</string>
+    <string name="opening_file">Dosya açılıyor…</string>
+    <string name="not_midi">Bu dosya, piyano notaları içeren bir MIDI dosyası değil.</string>
+    <string name="shelf_all">Tümü</string>
+    <string name="shelf_favorites">Dünyadan sevilenler</string>
+    <string name="shelf_classical">Klasik</string>
+    <string name="shelf_ragtime">Ragtime ve marşlar</string>
+    <string name="shelf_easy">Yeni başlayanlara</string>
+    <string name="shelf_hard">Zorlular</string>
+    <string name="easy_version">Kolay sürüm</string>
+    <string name="easy_version_hint">Her ele tek nota, hemen çalmak için</string>
 </resources>

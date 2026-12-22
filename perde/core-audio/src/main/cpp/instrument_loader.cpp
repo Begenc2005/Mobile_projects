@@ -24,7 +24,8 @@ std::string InstrumentLoader::loadAsset(AAssetManager* assets, const std::string
         std::lock_guard<std::mutex> lock(mMutex);
         const auto known = mBuiltIn.find(path);
         if (known != mBuiltIn.end()) {
-            activate(known->second.get(), request);
+            known->second.lastUse = request;
+            activate(known->second.instrument.get(), request);
             return "";
         }
     }
@@ -39,12 +40,16 @@ std::string InstrumentLoader::loadAsset(AAssetManager* assets, const std::string
     if (parsed != nullptr) {
         Instrument* instrument = parsed.get();
         instrument->gain = gain;
+        const auto cancelled = std::make_shared<std::atomic<bool>>(false);
         {
             std::lock_guard<std::mutex> lock(mMutex);
-            mBuiltIn[path] = std::move(parsed);
+            instrument->users.fetch_add(1);  // decoding counts as a use
+            mBuiltIn[path] = {std::move(parsed), cancelled, request};
             activate(instrument, request);
         }
-        instrument->decodeAll(threads(), mNever);
+        instrument->decodeAll(threads(), *cancelled);
+        instrument->users.fetch_sub(1);
+        makeRoom();
         error.clear();
     }
     AAsset_close(asset);
@@ -76,6 +81,24 @@ std::string InstrumentLoader::loadFile(const std::string& path, float gain) {
     mImported = std::move(parsed);
     activate(mImported.get(), request);
     return "";
+}
+
+void InstrumentLoader::makeRoom() {
+    std::lock_guard<std::mutex> lock(mMutex);
+    size_t total = 0;
+    for (const auto& [path, entry] : mBuiltIn) total += entry.instrument->bytes();
+    while (total > kBudget) {
+        auto oldest = mBuiltIn.end();
+        for (auto it = mBuiltIn.begin(); it != mBuiltIn.end(); ++it) {
+            if (it->second.instrument.get() == mActive) continue;
+            if (oldest == mBuiltIn.end() || it->second.lastUse < oldest->second.lastUse) oldest = it;
+        }
+        if (oldest == mBuiltIn.end()) break;
+        total -= oldest->second.instrument->bytes();
+        oldest->second.cancelled->store(true);
+        mRetired.push_back({std::move(oldest->second.instrument), mEngine.callbacks()});
+        mBuiltIn.erase(oldest);
+    }
 }
 
 float InstrumentLoader::progress() const {

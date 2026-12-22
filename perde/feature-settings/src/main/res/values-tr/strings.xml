@@ -3,15 +3,10 @@
     <string name="settings_title">Ayarlar</string>
     <string name="back">Geri</string>
     <string name="theme">Tema</string>
-    <string name="theme_concert_hall">Konser Salonu</string>
-    <string name="theme_neon_night">Neon Gece</string>
-    <string name="theme_minimal_white">Minimal Beyaz</string>
-    <string name="theme_classic_wood">Ahşap Klasik</string>
-    <string name="theme_cosmic">Kozmik</string>
     <string name="reduce_motion">Hareketi azalt</string>
     <string name="reduce_motion_hint">Tuşlar yine aydınlanır, ama hiçbir şey uçuşmaz.</string>
     <string name="credits">Katkılar</string>
-    <string name="credits_text">Konser Piyanosu: Alexander Holm, Salamander Grand Piano V3, CC BY 3.0 (creativecommons.org/licenses/by/3.0), kısaltılıp dönüştürüldü. Diğer enstrümanlar: Frank Wen, FluidR3 GM; S. Christian Collins ve diğerleri, MuseScore General; MIT lisansı. Yazı tipleri: Instrument Sans ve Bodoni Moda, SIL Open Font License. Ses çıkışı: Oboe, Apache License 2.0. Vorbis çözücü: Sean Barrett, stb_vorbis, kamu malı. Tüm parçalar kamu malıdır, düzenlemeleri Perde içindir.</string>
+    <string name="credits_text">Konser Piyanosu: Alexander Holm, Salamander Grand Piano V3, CC BY 3.0 (creativecommons.org/licenses/by/3.0), kısaltılıp dönüştürüldü. Altın Kuyruklu, Kadife Kuyruklu, Duvar Piyanosu ve Keçe Piyano: Versilian Studios ve Ivy Audio, Versilian Community Sample Library, CC0. Saloon Piyanosu: Piotr Barcz ve FreePats, Old Piano FB, CC0. Diğer enstrümanlar: Frank Wen, FluidR3 GM; S. Christian Collins ve diğerleri, MuseScore General; MIT lisansı. Piyano markaları yalnızca hangi piyanonun kaydedildiğini belirtir. Notalar: tüm parçalar kamu malıdır; klasik eserlerin tam notalarını Mutopia Project (mutopiaproject.org) gönüllüleri dizdi, bazıları CC BY veya CC BY-SA lisanslıdır ve kaynak kodda licenses/SCORES.md dosyasında listelenir. Yazı tipleri: Instrument Sans ve Bodoni Moda, SIL Open Font License. Ses çıkışı: Oboe, Apache License 2.0. Vorbis çözücü: Sean Barrett, stb_vorbis, kamu malı.</string>
     <string name="pitch_of_a">La perdesi</string>
     <string name="touch_response">Dokunma tepkisi</string>
     <string name="touch_response_hint">Tuşun alt kısmına basınca ses güçlenir. Hafif ayarda daha çabuk, sert ayarda daha geç güçlenir.</string>

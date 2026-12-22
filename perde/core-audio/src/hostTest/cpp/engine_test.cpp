@@ -54,6 +54,9 @@ struct Rig {
     float rate;
 };
 
+float rms(const std::vector<float>& x, size_t from, size_t to);
+float rms(const std::vector<float>& x) { return rms(x, 0, x.size()); }
+
 float rms(const std::vector<float>& x, size_t from, size_t to) {
     double sum = 0.0;
     for (size_t i = from; i < to; ++i) sum += static_cast<double>(x[i]) * x[i];
@@ -196,6 +199,66 @@ TEST(sustainPedalHoldsReleasedNotesUntilItGoesUp) {
     rig.set(EventType::Sustain, 0.0f);
     rig.run(1.5f);
     CHECK(rig.engine->activeVoices() == 0);
+}
+
+TEST(sustainLevelSetsHowLongThePedalHoldsNotes) {
+    // Share of a pedalled note that is left half a second after the finger went up.
+    const auto left = [](float level) {
+        Rig rig;
+        rig.engine->post({EventType::ReverbAmount, 0, 0.0f});
+        rig.engine->post({EventType::ResonanceAmount, 0, 0.0f});
+        rig.set(EventType::SustainLevel, level);
+        rig.set(EventType::Sustain, 1.0f);
+        rig.on(48);
+        rig.run(0.3f);
+        rig.off(48);
+        const float start = rms(rig.run(0.1f));
+        rig.run(0.4f);
+        return rms(rig.run(0.1f)) / start;
+    };
+    float previous = -1.0f;
+    for (float level : {0.0f, 0.25f, 0.5f, 0.75f, 1.0f}) {
+        const float now = left(level);
+        std::printf("    sustain %3.0f%%: %5.1f%% left after 0.5 s\n", level * 100.0f, now * 100.0f);
+        CHECK_MSG(now > previous, "level %.2f is not longer than the one before", level);
+        previous = now;
+    }
+    CHECK(left(0.0f) < 0.005f);
+    CHECK(left(1.0f) > 0.4f);
+}
+
+TEST(sustainLevelActsOnNotesAlreadyRingingButNotOnHeldKeys) {
+    Rig rig;
+    rig.engine->post({EventType::ReverbAmount, 0, 0.0f});
+    rig.set(EventType::Sustain, 1.0f);
+    rig.on(48);
+    rig.on(55);
+    rig.run(0.2f);
+    rig.off(48);
+    rig.run(0.5f);
+    CHECK(rig.engine->activeVoices() == 2);
+    rig.set(EventType::SustainLevel, 0.0f);
+    rig.run(2.0f);
+    CHECK(rig.engine->activeVoices() == 1);  // the key that is still down keeps its note
+}
+
+TEST(openStringsAnswerOnlyWhileThePedalIsDown) {
+    const auto shimmer = [](bool pedal, float amount) {
+        Rig rig;
+        rig.engine->post({EventType::ReverbAmount, 0, 0.0f});
+        rig.engine->post({EventType::ResonanceAmount, 0, amount});
+        rig.set(EventType::Sustain, pedal ? 1.0f : 0.0f);
+        rig.on(60, 1.0f);
+        const float note = rms(rig.run(0.5f));
+        rig.set(EventType::AllNotesOff, 0.0f);  // silences the struck string, not the others
+        rig.run(0.1f);
+        return rms(rig.run(0.2f)) / note;
+    };
+    const float open = shimmer(true, 1.0f);
+    std::printf("    open strings: %.1f dB below the note\n", -20.0f * std::log10(open));
+    CHECK(open > 0.01f && open < 0.25f);
+    CHECK(shimmer(true, 0.0f) < 1.0e-4f);
+    CHECK(shimmer(false, 1.0f) < 1.0e-4f);
 }
 
 TEST(pedalUpKeepsNotesWhoseKeysAreStillDown) {

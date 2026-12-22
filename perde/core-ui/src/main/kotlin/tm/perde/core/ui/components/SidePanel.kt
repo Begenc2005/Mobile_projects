@@ -2,11 +2,12 @@ package tm.perde.core.ui.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -30,10 +31,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -61,7 +62,7 @@ fun SidePanel(
         AnimatedVisibility(
             visible,
             Modifier.align(Alignment.CenterEnd),
-            enter = slideInHorizontally { it },
+            enter = slideInHorizontally(spring(0.82f, Spring.StiffnessMediumLow)) { it },
             exit = slideOutHorizontally { it },
         ) {
             Column(
@@ -72,7 +73,7 @@ fun SidePanel(
                     .shadow(24.dp)
                     .background(colors.panel)
                     // Swallows touches, so that nothing behind the panel reacts.
-                    .clickable(remember { MutableInteractionSource() }, indication = null) { }
+                    .pointerInput(Unit) { detectTapGestures { } }
                     .semantics { paneTitle = title }
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Vertical),

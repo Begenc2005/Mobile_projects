@@ -1,0 +1,25 @@
+title: Scarborough Fair
+titleTr: Scarborough Fair
+composer: Traditional, England
+level: 2
+bpm: 112
+time: 3/4
+pedal: bar
+R: A4/2 A4/4 | E5/4 E5 E5 | B4/4. C5/8 B4/4 | A4/2. |
+R: r/4 E5 G5 | A5/2 G5/4 | E5/4 F#5 D5 | E5/2. |
+R: r/2 A5/4 | A5/2 A5/4 | G5/2 E5/4 | E5/4 D5 C5 |
+R: B4/4 G4/2 | A4/2 E5/4 | D5/2 C5/4 | B4/4 A4 G4 |
+R: A4/2. | ~A4/2. | A4/2 A4/4 | E5/4 E5 E5 |
+R: B4/4. C5/8 B4/4 | A4/2. | r/4 E5 G5 | A5/2 G5/4 |
+R: E5/4 F#5 D5 | E5/2. | r/2 A5/4 | A5/2 A5/4 |
+R: G5/2 E5/4 | E5/4 D5 C5 | B4/4 G4/2 | A4/2 E5/4 |
+R: D5/2 C5/4 | B4/4 A4 G4 | A4/2. | ~A4/2. |
+L: A2/8 E3 A3 C4 A3 E3 | A2/8 E3 A3 C4 A3 E3 | G2/8 D3 G3 D4 G3 D3 | A2/8 E3 A3 C4 A3 E3 |
+L: A2/8 E3 A3 C4 A3 E3 | C3/8 G3 C4 D#4 C4 G3 | D2/8 A2 D3 D4 D3 A2 | E2/8 B2 E3 B3 E3 B2 |
+L: A2/8 E3 A3 C4 A3 E3 | A2/8 E3 A3 C4 A3 E3 | C3/8 G3 C4 D#4 C4 G3 | G2/8 D3 G3 D4 G3 D3 |
+L: G2/8 D3 G3 D4 G3 D3 | A2/8 E3 A3 C4 A3 E3 | G2/8 D3 G3 D4 G3 D3 | G2/8 D3 G3 D4 G3 D3 |
+L: A2/8 E3 A3 C4 A3 E3 | A2/8 E3 A3 C4 A3 E3 | A2/8 E3 A3 C4 A3 E3 | A2/8 E3 A3 C4 A3 E3 |
+L: G2/8 D3 G3 D4 G3 D3 | A2/8 E3 A3 C4 A3 E3 | A2/8 E3 A3 C4 A3 E3 | C3/8 G3 C4 D#4 C4 G3 |
+L: D2/8 A2 D3 D4 D3 A2 | E2/8 B2 E3 B3 E3 B2 | A2/8 E3 A3 C4 A3 E3 | A2/8 E3 A3 C4 A3 E3 |
+L: C3/8 G3 C4 D#4 C4 G3 | G2/8 D3 G3 D4 G3 D3 | G2/8 D3 G3 D4 G3 D3 | A2/8 E3 A3 C4 A3 E3 |
+L: G2/8 D3 G3 D4 G3 D3 | G2/8 D3 G3 D4 G3 D3 | A2/8 E3 A3 C4 A3 E3 | A2/8 E3 A3 C4 A3 E3 |

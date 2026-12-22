@@ -26,6 +26,7 @@ PianoEngine::~PianoEngine() {
 void PianoEngine::prepare(float sampleRate) {
     mSampleRate = sampleRate;
     for (Voice& voice : mVoices) end(voice);
+    mStrings.prepare(sampleRate);
     mReverb.prepare(sampleRate);
     mChorus.prepare(sampleRate);
     mEcho.prepare(sampleRate);
@@ -45,7 +46,9 @@ void PianoEngine::prepare(float sampleRate) {
     }
     while (mMidiQueue.tryPop(event)) {
     }
-    for (Smoothed* s : {&mGain, &mWet, &mResonance, &mChorusDepth, &mEchoWet}) s->now = s->target;
+    for (Smoothed* s : {&mGain, &mWet, &mChorusDepth, &mEchoWet}) s->now = s->target;
+    mRingCoef = ringCoef();
+    updateResonance();
     mActiveVoices.store(0, std::memory_order_relaxed);
 }
 
@@ -113,7 +116,7 @@ void PianoEngine::handle(const EngineEvent& event, int64_t nowNanos) noexcept {
             for (Voice& voice : mVoices) {
                 if (!down && voice.active && voice.channel == channel) dampIfFree(voice);
             }
-            if (channel == kPlayer) mResonance.target = down ? 1.0f : 0.0f;
+            updateResonance();
             break;
         case EventType::Sostenuto:
             // Holds exactly the keys that are down at the moment the pedal is pressed.
@@ -141,6 +144,7 @@ void PianoEngine::handle(const EngineEvent& event, int64_t nowNanos) noexcept {
             }
             mScheduledCount = kept;
             pedals = {};
+            updateResonance();
             for (Voice& voice : mVoices) {
                 if (!voice.active || voice.channel != channel) continue;
                 voice.keyDown = false;
@@ -151,6 +155,7 @@ void PianoEngine::handle(const EngineEvent& event, int64_t nowNanos) noexcept {
         }
         case EventType::Tuning:
             mA4 = std::clamp(event.value, 400.0f, 480.0f);
+            mStrings.tune(mA4);
             break;
         case EventType::MasterGain:
             mGain.target = std::clamp(event.value, 0.0f, 2.0f);
@@ -179,6 +184,18 @@ void PianoEngine::handle(const EngineEvent& event, int64_t nowNanos) noexcept {
         case EventType::Metronome:
             mMetronome.set(event.value, event.note);
             break;
+        case EventType::SustainLevel:
+            mSustainLevel = std::clamp(event.value, 0.0f, 1.0f);
+            mRingCoef = ringCoef();
+            for (Voice& voice : mVoices) {
+                if (voice.active) dampIfFree(voice);  // at zero the pedal holds nothing
+            }
+            updateResonance();
+            break;
+        case EventType::ResonanceAmount:
+            mResonanceAmount = std::clamp(event.value, 0.0f, 1.0f);
+            updateResonance();
+            break;
     }
 }
 
@@ -205,9 +222,26 @@ void PianoEngine::damp(Voice& voice) noexcept {
     }
 }
 
-void PianoEngine::dampIfFree(Voice& voice) noexcept {
+bool PianoEngine::heldByPedal(const Voice& voice) const noexcept {
     const Pedals& pedals = mPedals[static_cast<size_t>(voice.channel)];
-    if (!voice.keyDown && !pedals.sustain && !(pedals.sostenuto && voice.sostenuto)) damp(voice);
+    return (pedals.sustain && mSustainLevel > 0.005f) || (pedals.sostenuto && voice.sostenuto);
+}
+
+void PianoEngine::dampIfFree(Voice& voice) noexcept {
+    if (!voice.keyDown && !heldByPedal(voice)) damp(voice);
+}
+
+float PianoEngine::ringCoef() const noexcept {
+    if (mSustainLevel >= 0.995f) return 1.0f;  // the strings' own decay and nothing else
+    // From a third of a second to a quarter of a minute, evenly spaced to the ear.
+    const float seconds = 0.35f * std::pow(42.0f, mSustainLevel);
+    return std::exp(-6.9077553f / (seconds * mSampleRate));
+}
+
+void PianoEngine::updateResonance() noexcept {
+    const bool open = std::any_of(mPedals.begin(), mPedals.end(),
+                                  [](const Pedals& p) { return p.sustain; });
+    mStrings.set(open && mSustainLevel > 0.005f ? mSustainLevel : 0.0f, mResonanceAmount);
 }
 
 void PianoEngine::stealOne() noexcept {
@@ -269,7 +303,7 @@ void PianoEngine::noteOn(int note, float velocity, int channel) noexcept {
     voice.channel = channel;
     voice.serial = ++mSerial;
     voice.level = v;
-    voice.fade = 1.0f;
+    voice.fade = voice.ring = 1.0f;
     voice.fadeStep = 0.0f;
     voice.gain = mChannelGain[static_cast<size_t>(channel)];
     voice.lastLeft = voice.lastRight = 0.0f;
@@ -290,20 +324,26 @@ void PianoEngine::renderVoice(Voice& voice, float* left, float* right, int frame
     float r[kMaxBlock] = {};
     const float level = voice.usesSamples ? voice.sampled.renderAdd(l, r, frames)
                                           : voice.synth.renderAdd(l, r, frames);
+    // Once the finger is up, a pedal that is only partly down lets the dampers brush the strings.
+    const bool dying = mRingCoef < 1.0f && !voice.keyDown && !voice.damped && !voice.sostenuto;
+    const float ringCoef = dying ? mRingCoef : 1.0f;
     float fade = voice.fade;
+    float ring = voice.ring;
     for (int i = 0; i < frames; ++i) {
         fade = std::max(0.0f, fade - voice.fadeStep);
-        const float gain = fade * voice.gain;
+        ring *= ringCoef;
+        const float gain = fade * ring * voice.gain;
         l[i] *= gain;
         r[i] *= gain;
         left[i] += l[i];
         right[i] += r[i];
     }
     voice.fade = fade;
-    voice.level = level * fade;
+    voice.ring = ring;
+    voice.level = level * fade * ring;
     voice.lastLeft = l[frames - 1];
     voice.lastRight = r[frames - 1];
-    if (level <= 0.0f || fade <= 0.0f) end(voice);
+    if (level <= 0.0f || fade <= 0.0f || ring < 1.0e-4f) end(voice);
 }
 
 void PianoEngine::renderBlock(float* out, int n) noexcept {
@@ -322,13 +362,13 @@ void PianoEngine::renderBlock(float* out, int n) noexcept {
         mResidueR *= mResidueCoef;
     }
 
+    mStrings.process(left, right, n);
     const float glide = 1.0f - std::exp(-static_cast<float>(n) / (0.02f * mSampleRate));
     const float chorus = mChorusDepth.next(glide);
     if (chorus > 0.001f) mChorus.process(left, right, n, chorus);
     const float echo = mEchoWet.next(glide);
     if (echo > 0.001f) mEcho.process(left, right, n, echo);
-    // With the dampers up, every string answers a little: more bloom while the pedal is down.
-    const float wet = mWet.next(glide) * (0.55f + 0.20f * mResonance.next(glide * 0.2f));
+    const float wet = mWet.next(glide) * 0.62f;
     if (wet > 0.001f) mReverb.process(left, right, left, right, n, wet);
     mEqualizer.process(left, right, n);
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_concert_hall">Konser Salonu</string>
+    <string name="theme_aurora">Kuzey Işıkları</string>
+    <string name="theme_cosmic">Derin Uzay</string>
+    <string name="theme_ocean">Denizin Altı</string>
+    <string name="theme_sakura">Kiraz Çiçeği</string>
+    <string name="theme_ember">Ateş Başı</string>
+    <string name="theme_neon_night">Gece Şehri</string>
+    <string name="theme_classic_wood">Mum Işığı</string>
+    <string name="theme_minimal_white">Suluboya</string>
+</resources>

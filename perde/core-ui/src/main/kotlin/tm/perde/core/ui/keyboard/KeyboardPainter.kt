@@ -1,11 +1,17 @@
 package tm.perde.core.ui.keyboard
 
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.RectF
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -23,6 +29,7 @@ import tm.perde.core.midi.isBlackKey
 import tm.perde.core.midi.octaveOf
 import tm.perde.core.midi.pitchName
 import tm.perde.core.ui.stage.NoteColor
+import tm.perde.core.ui.stage.Sprites
 import tm.perde.core.ui.stage.StageState
 import tm.perde.core.ui.theme.PerdeColors
 import tm.perde.core.ui.theme.pitchColor
@@ -69,6 +76,27 @@ internal class KeyboardPainter(
         1f to colors.ebonyTop,
         endY = blackHeight,
     )
+    /** Polish: a narrow window of light along the left of every black key. */
+    private val blackGloss = Brush.verticalGradient(
+        0f to Color.White.copy(alpha = 0.03f),
+        0.55f to Color.White.copy(alpha = 0.10f),
+        0.93f to Color.White.copy(alpha = 0.34f),
+        1f to Color.White.copy(alpha = 0.05f),
+        endY = blackHeight * 0.9f,
+    )
+    /** The rounded front of a white key catches the light, its far side does not. */
+    private val whiteSheen = Brush.verticalGradient(
+        0f to Color.Transparent,
+        0.55f to Color.Transparent,
+        0.86f to Color.White.copy(alpha = 0.55f),
+        1f to colors.ivoryShade.copy(alpha = 0.75f),
+        endY = size.height,
+    )
+    private val spill = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val spillFilters = Array(PianoRange.KEY_COUNT) {
+        PorterDuffColorFilter(colors.pitchColor(it + PianoRange.FIRST).toArgb(), PorterDuff.Mode.SRC_IN)
+    }
+    private val spillRect = RectF()
     private val feltShadow = Brush.verticalGradient(
         0f to colors.keyBed.copy(alpha = 0.6f),
         1f to Color.Transparent,
@@ -92,6 +120,8 @@ internal class KeyboardPainter(
         arrayOf(press(colors.rightHand, size.height), press(colors.leftHand, size.height))
     private val blackHandPress =
         arrayOf(press(colors.rightHand, blackHeight), press(colors.leftHand, blackHeight))
+    private val handSpill = arrayOf(colors.rightHand, colors.leftHand)
+        .map { PorterDuffColorFilter(it.toArgb(), PorterDuff.Mode.SRC_IN) }
     private val handColors = arrayOf(colors.rightHand, colors.leftHand)
 
     private fun pressBrush(key: Int, source: Int): Brush = when {
@@ -124,11 +154,28 @@ internal class KeyboardPainter(
             for (note in PianoRange.FIRST..PianoRange.LAST) {
                 if (!isBlackKey(note) && keys.isVisible(note)) drawWhite(keys, note, stage)
             }
+            drawSpill(keys, stage)
             for (note in PianoRange.FIRST..PianoRange.LAST) {
                 if (isBlackKey(note) && keys.isVisible(note)) drawBlack(keys, note, stage)
             }
             drawRect(colors.felt, size = Size(size.width, felt))
             drawRect(feltShadow, Offset(0f, felt), Size(size.width, felt * 2.4f))
+        }
+    }
+
+    /** The light of a struck key falls on its neighbours too. */
+    private fun DrawScope.drawSpill(keys: KeyboardGeometry, stage: StageState) {
+        val canvas = drawContext.canvas.nativeCanvas
+        for (key in stage.glow.indices) {
+            val glow = stage.glow[key]
+            val note = key + PianoRange.FIRST
+            if (glow < 0.03f || !keys.isVisible(note)) continue
+            val x = keys.left(note) + keys.widthOf(note) / 2
+            val r = keys.whiteWidth * (1.5f + 0.6f * stage.strengthOf(key))
+            spill.colorFilter = if (stage.color[key] == NoteColor.PITCH) spillFilters[key] else handSpill[stage.color[key] - 1]
+            spill.alpha = (glow * 130f).toInt().coerceIn(0, 255)
+            spillRect.set(x - r, -r * 1.1f, x + r, r * 1.7f)
+            canvas.drawBitmap(Sprites.halo, null, spillRect, spill)
         }
     }
 
@@ -150,6 +197,9 @@ internal class KeyboardPainter(
         val faceTop = Offset(left, -above)
         val faceSize = Size(width, faceBottom + above)
         drawRoundRect(whiteFace, faceTop, faceSize, whiteCorner)
+        drawRoundRect(whiteSheen, faceTop, faceSize, whiteCorner)
+        drawRect(colors.ivoryLip.copy(alpha = 0.45f), Offset(left + width - gap * 1.6f, 0f), Size(gap * 1.6f, faceBottom - whiteCorner.y))
+        drawRect(Color.White.copy(alpha = 0.7f), Offset(left, 0f), Size(gap, faceBottom - whiteCorner.y))
         if (alpha > 0f) {
             drawRoundRect(whitePressShade, faceTop, faceSize, whiteCorner, alpha = alpha)
             drawRoundRect(
@@ -192,6 +242,12 @@ internal class KeyboardPainter(
         val topLeft = Offset(left + side, -above)
         val topSize = Size(width - 2 * side, blackHeight - bevel + above)
         drawRoundRect(blackTop, topLeft, topSize, blackTopCorner)
+        drawRoundRect(
+            blackGloss,
+            Offset(topLeft.x + topSize.width * 0.10f, -above),
+            Size(topSize.width * 0.20f, topSize.height - blackHeight * 0.02f),
+            blackTopCorner,
+        )
         if (pressed > 0f) {
             drawRoundRect(
                 pressBrush(key, stage.color[key]), topLeft, topSize, blackTopCorner, alpha = pressed,

@@ -2,11 +2,12 @@
 
 Android için piyano. Kotlin + Jetpack Compose arayüz, C++ (Oboe) ses motoru. İnternet, hesap ve izin istemez.
 
-- **Ses:** kayıtlı konser piyanosu (120 örnek, 4 vuruş gücü) ve 11 enstrüman daha, SF2 açma, üç pedal, yankı, koro, eko, ekolayzer
-- **Şarkılar:** kamu malı 23 parça; bekleyen öğrenme modu, puanlı çalma, dinleme, tek el, %25-150 hız, döngü
-- **Müziklerim:** kayıt, MIDI ekleme, WAV ve MIDI paylaşma
+- **Ses:** altı gerçek piyano (Yamaha C5, Steinway B, Kawai, Knight duvar piyanosu, keçe piyano, antika saloon) ve 9 enstrüman daha; katmanlar arası yumuşak geçiş, susturucu sesi, tel rezonansı, ayarlanabilir uzatma seviyesi, SF2 açma, yankı, koro, eko, ekolayzer
+- **Şarkılar:** kamu malı 121 parça (34 düzenleme, 87 tam nota), her birinin kolay sürümü; bekleyen öğrenme modu, puanlı çalma, dinleme, tek el, %25-150 hız, döngü
+- **MIDI:** başka uygulamadan veya dosya yöneticisinden tek dokunuşla açma; grup için yazılmış dosyalar iki ele düzenlenir
+- **Müziklerim:** kayıt, WAV ve MIDI paylaşma
 - **Klavye:** 88 tuş, kaydırma, yakınlaştırma, mini harita, tek/çift/karşılıklı düzen, USB MIDI
-- **Görünüm:** 5 tema, sese tepki veren perde, ışık huzmeleri, akor adları, metronom
+- **Görünüm:** notalara tepki veren 9 canlı sahne (Android 13+ gölgelendirici, eskilerde boyanmış sürüm), temaya özel parçacıklar, şarkı kapakları, akor adları, metronom
 
 ## Derleme
 
@@ -48,6 +49,8 @@ Güncellemelerin eski sürümün üstüne kurulabilmesi için depo gizli değiş
 
 ## Kaynaklar ve lisanslar
 
-Konser piyanosu: Salamander Grand Piano V3, Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), kısaltılıp dönüştürüldü. Diğer enstrümanlar: FluidR3 GM (Frank Wen) ve MuseScore General (S. Christian Collins ve diğerleri), MIT. `tools/soundfonts/build.py` dosyaları kaynaklarından yeniden üretir. `concert_grand.sf3` stereo Vorbis örnekleri içerir; bu, biçimin Perde'ye özel bir uzantısıdır.
+Konser piyanosu: Salamander Grand Piano V3, Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), kısaltılıp dönüştürüldü. Diğer piyanolar: [VCSL](https://github.com/sgossner/VCSL) ve [Old Piano FB](https://github.com/freepats/old-piano-FB), CC0; `tools/soundfonts/pianos.py` altısını da kaynaklarından yeniden üretir. Diğer enstrümanlar: FluidR3 GM (Frank Wen) ve MuseScore General (S. Christian Collins ve diğerleri), MIT; `tools/soundfonts/build.py`. Piyano dosyaları stereo Vorbis örnekleri ve biçimin boş bıraktığı birkaç üreteç kullanır; bunlar Perde'ye özel uzantılardır.
+
+Notalar: [Mutopia Project](https://www.mutopiaproject.org) dizgileri, parça parça kaynak ve lisans için bkz. `licenses/SCORES.md`. `tools/songs/perform.py` düz notayı ses yüksekliği, pedal ve tempo ile yoruma çevirir. Telifli şarkılar bilerek eklenmemiştir.
 
 Yazı tipleri: Instrument Sans ve Bodoni Moda (SIL OFL 1.1, bkz. `licenses/`). Oboe: Apache 2.0. stb_vorbis: kamu malı.

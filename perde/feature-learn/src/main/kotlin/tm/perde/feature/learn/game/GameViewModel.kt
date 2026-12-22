@@ -13,7 +13,10 @@ import kotlin.math.abs
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import tm.perde.core.ui.components.Motif
 import kotlinx.serialization.Serializable
 import tm.perde.core.audio.PianoAudio
 import tm.perde.core.audio.PlayerListener
@@ -21,6 +24,8 @@ import tm.perde.core.midi.Hand
 import tm.perde.core.midi.NoteSink
 import tm.perde.core.midi.PianoRange
 import tm.perde.core.midi.Song
+import tm.perde.core.midi.easy
+import tm.perde.core.midi.isDemanding
 import tm.perde.core.midi.library.BestScore
 import tm.perde.core.midi.library.MusicLibrary
 import tm.perde.core.ui.preferences.PlayerPreferences
@@ -39,6 +44,8 @@ data class GameSetup(
     val mode: GameMode = GameMode.Learn,
     val hands: HandChoice = HandChoice.Right,
     val speed: Float = 1f,
+    /** One finger per hand instead of every note of the score. */
+    val easy: Boolean = false,
 )
 
 /** [serial] tells two equal judgements in a row apart. */
@@ -46,9 +53,14 @@ data class Feedback(val judgement: Judgement, val serial: Int)
 
 data class GameUiState(
     val phase: Phase = Phase.Loading,
+    val songId: String = "",
     val title: String = "",
+    val composer: String = "",
+    val motif: Motif? = null,
     val setup: GameSetup = GameSetup(),
     val twoHands: Boolean = true,
+    /** Whether there is an easy version worth offering. */
+    val canBeEasier: Boolean = false,
     val score: Int = 0,
     val combo: Int = 0,
     val multiplier: Int = 1,
@@ -83,6 +95,8 @@ class GameViewModel @Inject constructor(
     var player by mutableStateOf<SongPlayer?>(null)
         private set
 
+    private var original: Song? = null
+    private var simple: Song? = null
     private var song: Song? = null
     private val pressed = HashSet<Int>()
 
@@ -99,18 +113,25 @@ class GameViewModel @Inject constructor(
         audio.setTranspose(0)
         viewModelScope.launch {
             val opened = runCatching { catalog.open(route.songId) }.getOrNull()
-            if (opened == null || opened.second.notes.isEmpty()) {
+            if (opened == null || opened.song.notes.isEmpty()) {
                 ui = ui.copy(phase = Phase.Missing)
                 return@launch
             }
-            val (title, loaded) = opened
-            song = loaded
+            val loaded = opened.song
+            original = loaded
+            val demanding = withContext(Dispatchers.Default) {
+                simple = loaded.easy()
+                loaded.isDemanding()
+            }
             val both = loaded.hasHand(Hand.Left) && loaded.hasHand(Hand.Right)
             val setup = GameSetup(
                 mode = if (route.watch) GameMode.Watch else GameMode.Learn,
                 hands = if (both && !route.watch) HandChoice.Right else HandChoice.Both,
+                easy = demanding && !route.watch && (opened.level ?: 3) >= 3,
             )
-            ui = GameUiState(Phase.Setup, title, setup, both)
+            ui = GameUiState(
+                Phase.Setup, route.songId, opened.title, opened.composer, opened.motif, setup, both, demanding,
+            )
             prepare()
         }
     }
@@ -129,8 +150,11 @@ class GameViewModel @Inject constructor(
     }
 
     private fun prepare() {
+        // Listening is for the real thing.
+        song = if (ui.setup.easy && ui.setup.mode != GameMode.Watch) simple else original
         val song = song ?: return
         player?.pause()
+        stage.heat = 0f
         stage.releaseAll()
         pressed.clear()
         val setup = ui.setup
@@ -210,6 +234,7 @@ class GameViewModel @Inject constructor(
             if (judgement == Judgement.Perfect) stage.celebrate(note)
             show(judgement, session!!)
         } else if (judging) {
+            warm(session)
             ui = ui.copy(combo = session.combo, multiplier = session.multiplier)
         }
         showHints()
@@ -222,7 +247,13 @@ class GameViewModel @Inject constructor(
         return nearest?.hand ?: Hand.Right
     }
 
+    /** The stage warms up with every note of an unbroken run. */
+    private fun warm(session: GameSession) {
+        stage.heat = ((session.combo - 6) / 40f).coerceIn(0f, 1f)
+    }
+
     private fun show(judgement: Judgement, session: GameSession) {
+        warm(session)
         ui = ui.copy(
             score = session.score,
             combo = session.combo,
@@ -255,6 +286,7 @@ class GameViewModel @Inject constructor(
 
     private fun finish(session: GameSession) {
         stage.hint.fill(0)
+        stage.heat = 0f
         if (session.mode == GameMode.Watch) {
             backToSetup()
             return
@@ -263,8 +295,9 @@ class GameViewModel @Inject constructor(
         ui = ui.copy(phase = Phase.Finished, result = result, newBest = false)
         // A slowed-down run is practice; only the real tempo or faster counts.
         if (session.speed < 0.99f) return
+        val id = if (ui.setup.easy) route.songId + EASY else route.songId
         viewModelScope.launch {
-            val best = library.record(BestScore(route.songId, result.score, result.stars, result.accuracy))
+            val best = library.record(BestScore(id, result.score, result.stars, result.accuracy))
             ui = ui.copy(newBest = best && result.stars > 0)
         }
     }
@@ -274,5 +307,10 @@ class GameViewModel @Inject constructor(
         audio.stopSong()
         audio.removeListener(listener)
         audio.setTranspose(preferences.value.transpose)
+    }
+
+    companion object {
+        /** Marks the scores of easy versions. */
+        const val EASY = "~easy"
     }
 }

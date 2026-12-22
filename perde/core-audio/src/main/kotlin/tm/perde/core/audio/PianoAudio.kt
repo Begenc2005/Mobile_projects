@@ -20,9 +20,12 @@ enum class AudioState {
 
 /** The instruments that ship with the app. Gains even out how loud the recordings are. */
 enum class InstrumentId(val file: String, val gain: Float) {
-    ConcertGrand("concert_grand", 1.55f),
-    BrightGrand("bright_grand", 1.2f),
-    HonkyTonk("honky_tonk", 1.15f),
+    ConcertGrand("concert_grand", 1.8f),
+    GoldenGrand("golden_grand", 1.8f),
+    VelvetGrand("velvet_grand", 1.8f),
+    Upright("upright", 1.85f),
+    Felt("felt", 1.9f),
+    Saloon("saloon", 1.75f),
     ElectricPiano("electric_piano", 0.8f),
     Harpsichord("harpsichord", 1.3f),
     JazzOrgan("jazz_organ", 0.75f),
@@ -43,6 +46,10 @@ data class SoundSettings(
     val chorus: Float = 0f,
     val echo: Float = 0f,
     val echoSeconds: Float = 0.38f,
+    /** How long the sustain pedal lets notes ring: 0 = not at all, 1 = until the strings stop. */
+    val sustain: Float = 0.7f,
+    /** How much the open strings answer while the pedal is down. */
+    val resonance: Float = 0.6f,
     val bass: Float = 0f,
     val mid: Float = 0f,
     val treble: Float = 0f,

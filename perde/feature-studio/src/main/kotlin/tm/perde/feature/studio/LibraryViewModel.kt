@@ -2,14 +2,11 @@ package tm.perde.feature.studio
 
 import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.InputStream
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +21,7 @@ import tm.perde.core.audio.PianoAudio
 import tm.perde.core.midi.MidiFile
 import tm.perde.core.midi.library.ItemKind
 import tm.perde.core.midi.library.LibraryItem
+import tm.perde.core.midi.library.MidiImporter
 import tm.perde.core.midi.library.MusicLibrary
 
 enum class LibraryMessage { ImportFailed, ExportFailed }
@@ -39,6 +37,7 @@ class LibraryViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val library: MusicLibrary,
     private val audio: PianoAudio,
+    private val importer: MidiImporter,
 ) : ViewModel() {
     val items: StateFlow<List<LibraryItem>> =
         library.items.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -46,44 +45,12 @@ class LibraryViewModel @Inject constructor(
     private val _state = MutableStateFlow(LibraryUiState())
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
 
-    fun import(uri: Uri) {
+    fun import(uris: List<Uri>) {
         viewModelScope.launch {
-            val song = withContext(Dispatchers.IO) {
-                runCatching {
-                    val bytes = context.contentResolver.openInputStream(uri)!!.use { input ->
-                        // No real MIDI file is anywhere near this big.
-                        val data = input.readAtMost(MAX_MIDI_BYTES + 1)
-                        require(data.size <= MAX_MIDI_BYTES)
-                        data
-                    }
-                    MidiFile.read(bytes, titleOf(uri)).also { require(it.notes.isNotEmpty()) }
-                }.getOrNull()
-            }
-            if (song == null) {
-                _state.update { it.copy(message = LibraryMessage.ImportFailed) }
-            } else {
-                library.add(ItemKind.Import, song, System.currentTimeMillis())
+            for (uri in uris) {
+                if (importer.import(uri) == null) _state.update { it.copy(message = LibraryMessage.ImportFailed) }
             }
         }
-    }
-
-    private fun InputStream.readAtMost(limit: Int): ByteArray {
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(16_384)
-        while (out.size() < limit) {
-            val n = read(buffer, 0, minOf(buffer.size, limit - out.size()))
-            if (n < 0) break
-            out.write(buffer, 0, n)
-        }
-        return out.toByteArray()
-    }
-
-    private fun titleOf(uri: Uri): String {
-        val name = context.contentResolver
-            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null }
-            ?: uri.lastPathSegment ?: "MIDI"
-        return name.substringBeforeLast('.').replace('_', ' ').trim().take(80).ifEmpty { "MIDI" }
     }
 
     fun rename(item: LibraryItem, title: String) {
@@ -129,7 +96,4 @@ class LibraryViewModel @Inject constructor(
 
     fun messageShown() = _state.update { it.copy(message = null) }
 
-    private companion object {
-        const val MAX_MIDI_BYTES = 8 * 1024 * 1024
-    }
 }

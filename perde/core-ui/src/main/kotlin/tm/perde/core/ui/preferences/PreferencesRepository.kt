@@ -45,6 +45,9 @@ class PreferencesRepository @Inject constructor(private val store: DataStore<Pre
             stored[BASS] = next.sound.bass
             stored[MID] = next.sound.mid
             stored[TREBLE] = next.sound.treble
+            stored[SUSTAIN] = next.sound.sustain
+            stored[RESONANCE] = next.sound.resonance
+            stored[SUSTAIN_ON] = next.sustainOn
         }
     }
 
@@ -67,7 +70,10 @@ class PreferencesRepository @Inject constructor(private val store: DataStore<Pre
                 bass = (p[BASS] ?: 0f).coerceIn(-12f, 12f),
                 mid = (p[MID] ?: 0f).coerceIn(-12f, 12f),
                 treble = (p[TREBLE] ?: 0f).coerceIn(-12f, 12f),
+                sustain = (p[SUSTAIN] ?: sound.sustain).coerceIn(0f, 1f),
+                resonance = (p[RESONANCE] ?: sound.resonance).coerceIn(0f, 1f),
             ),
+            sustainOn = p[SUSTAIN_ON] ?: default.sustainOn,
             layout = enumOr(p[LAYOUT], default.layout),
             transpose = (p[TRANSPOSE] ?: 0).coerceIn(-12, 12),
             reduceMotion = p[CALM] ?: false,
@@ -102,5 +108,8 @@ class PreferencesRepository @Inject constructor(private val store: DataStore<Pre
         val BASS = floatPreferencesKey("bass")
         val MID = floatPreferencesKey("mid")
         val TREBLE = floatPreferencesKey("treble")
+        val SUSTAIN = floatPreferencesKey("sustain_level")
+        val RESONANCE = floatPreferencesKey("resonance")
+        val SUSTAIN_ON = booleanPreferencesKey("sustain_on")
     }
 }

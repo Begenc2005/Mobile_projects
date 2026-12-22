@@ -39,59 +39,203 @@ private:
     size_t mWrite{0};
 };
 
-/** Eight-line feedback delay network behind two diffusers per side: from a room to a cathedral. */
+/**
+ * The strings nobody struck. While the dampers are up they answer whatever is played, each at its
+ * own pitch and overtones, and that shimmer is most of what a pressed pedal sounds like. Two tuned
+ * loops per pitch class, an octave and a hair apart, stand in for the open strings.
+ */
+class StringResonance {
+public:
+    void prepare(float rate) {
+        mRate = rate;
+        size_t size = 256;
+        while (size < static_cast<size_t>(rate / 38.0f)) size *= 2;
+        mMask = size - 1;
+        for (auto& s : mStrings) {
+            s.line.assign(size, 0.0f);
+            s.tone = 0.0f;
+        }
+        mWrite = 0;
+        mQuiet = 0;
+        mOut.now = mOut.target;
+        mTone = 1.0f - std::exp(-6.2831853f * 3400.0f / rate);
+        mCut = 1.0f - std::exp(-6.2831853f * 150.0f / rate);
+        tune(mA4);
+        set(mOpen, mAmount);
+    }
+
+    void tune(float a4) noexcept {
+        mA4 = a4;
+        for (size_t i = 0; i < kCount; ++i) {
+            // E1 to D#2, then the same an octave higher; the hair of detuning keeps them apart.
+            const float key = 28.0f + static_cast<float>(i % 12) + (i < 12 ? 0.0f : 12.03f);
+            mStrings[i].length = mRate * std::exp2((69.0f - key) / 12.0f) / a4;
+        }
+        set(mOpen, mAmount);
+    }
+
+    /** `open` 0..1: how long the strings may ring; 0 has the dampers on them. */
+    void set(float open, float amount) noexcept {
+        mOpen = open;
+        mAmount = amount;
+        const float seconds = open > 0.0f ? 0.4f + 5.6f * open : 0.16f;
+        for (auto& s : mStrings) {
+            s.feedback = std::pow(10.0f, -3.0f * s.length / (mRate * seconds));
+        }
+        mOut.target = open > 0.0f ? amount * (0.35f + 0.65f * open) : 0.0f;
+    }
+
+    void process(float* left, float* right, int frames) noexcept {
+        if (mOut.target <= 0.0f && mOut.now < 1.0e-4f) {
+            if (mQuiet > static_cast<int>(mMask)) return;  // rung out: nothing left in the loops
+            mQuiet += frames;
+        } else {
+            mQuiet = 0;
+        }
+        const float out = mOut.next(1.0f - std::exp(-static_cast<float>(frames) / (0.05f * mRate)));
+        const float feed = mOut.target > 0.0f ? 1.0f : 0.0f;
+        for (int f = 0; f < frames; ++f) {
+            // Only what the soundboard passes on, without the rumble.
+            const float x = 0.5f * (left[f] + right[f]);
+            mLow += (x - mLow) * mCut;
+            const float in = (x - mLow) * feed;
+            float sum[2] = {0.0f, 0.0f};
+            for (size_t i = 0; i < kCount; ++i) {
+                String& s = mStrings[i];
+                const auto whole = static_cast<size_t>(s.length);
+                const float t = s.length - static_cast<float>(whole);
+                const float a = s.line[(mWrite - whole) & mMask];
+                const float b = s.line[(mWrite - whole - 1) & mMask];
+                s.tone += (a + (b - a) * t - s.tone) * mTone;
+                const float y = s.tone;
+                s.line[mWrite & mMask] = in + y * s.feedback;
+                sum[(i ^ (i / 12)) & 1] += (i & 2) ? y : -y;
+            }
+            ++mWrite;
+            left[f] += out * kLevel * (sum[0] + 0.3f * sum[1]);
+            right[f] += out * kLevel * (sum[1] + 0.3f * sum[0]);
+        }
+    }
+
+private:
+    static constexpr size_t kCount = 24;
+    static constexpr float kLevel = 0.0105f;
+    struct String {
+        std::vector<float> line;
+        float length{1000.0f}, feedback{0.0f}, tone{0.0f};
+    };
+    float mRate{48000.0f}, mA4{440.0f};
+    float mOpen{0.0f}, mAmount{0.6f};
+    float mTone{0.3f}, mCut{0.02f}, mLow{0.0f};
+    size_t mMask{255}, mWrite{0};
+    int mQuiet{0};
+    Smoothed mOut;
+    std::array<String, kCount> mStrings;
+};
+
+/**
+ * A room around the instrument: a handful of early reflections, then a sixteen-line feedback
+ * network whose lines drift by a few samples, which keeps the tail smooth instead of metallic.
+ */
 class Reverb {
 public:
     struct Space {
-        float seconds, size, dampingHz, preDelayMs;
+        float seconds, size, dampingHz, preDelayMs, early;
     };
     static constexpr std::array<Space, 4> kSpaces = {{
-            {0.55f, 0.55f, 5200.0f, 2.0f},   // room
-            {1.90f, 1.15f, 5600.0f, 14.0f},  // concert hall
-            {4.60f, 1.70f, 4200.0f, 28.0f},  // cathedral
-            {1.30f, 0.80f, 7800.0f, 6.0f},   // plate
+            {0.60f, 0.42f, 5200.0f, 1.0f, 0.55f},   // room
+            {2.10f, 1.00f, 5400.0f, 16.0f, 0.34f},  // concert hall
+            {5.20f, 1.45f, 3800.0f, 30.0f, 0.16f},  // cathedral
+            {1.50f, 0.60f, 8200.0f, 4.0f, 0.10f},   // plate
     }};
 
     void prepare(float rate) {
         mRate = rate;
-        for (auto& line : mLines) line.allocate(static_cast<size_t>(0.10f * rate) + 8);
-        for (auto& line : mDiffusers) line.allocate(static_cast<size_t>(0.02f * rate) + 8);
-        for (auto& line : mPre) line.allocate(static_cast<size_t>(0.05f * rate) + 8);
+        for (auto& line : mLines) line.allocate(static_cast<size_t>(0.13f * rate) + 32);
+        for (auto& line : mDiffusers) line.allocate(static_cast<size_t>(0.03f * rate) + 8);
+        for (auto& line : mPre) line.allocate(static_cast<size_t>(0.16f * rate) + 8);
         mState = {};
+        mRumble = {};
+        mCut = 1.0f - std::exp(-6.2831853f * 140.0f / rate);
         setSpace(mSpace);
     }
 
     void setSpace(int index) noexcept {
-        constexpr std::array<float, kCount> kMs = {29.7f, 32.9f, 37.1f, 41.1f,
-                                                   43.7f, 47.3f, 51.1f, 53.9f};
-        constexpr std::array<float, 4> kDiffuserMs = {4.7f, 7.1f, 5.3f, 8.3f};
+        constexpr std::array<float, kCount> kMs = {
+                29.7f, 31.9f, 34.3f, 37.1f, 40.7f, 43.3f, 46.1f, 49.7f,
+                53.3f, 56.9f, 60.1f, 63.7f, 67.3f, 71.9f, 75.1f, 79.3f};
+        constexpr std::array<float, 8> kDiffuserMs = {4.7f, 7.9f, 12.1f, 19.3f,
+                                                      5.3f, 8.7f, 13.3f, 21.1f};
+        constexpr std::array<float, 12> kEarlyMs = {7.3f,  13.1f, 21.7f, 31.3f, 43.9f, 61.1f,
+                                                    9.1f,  15.7f, 24.1f, 35.9f, 48.7f, 66.7f};
         mSpace = std::clamp(index, 0, static_cast<int>(kSpaces.size()) - 1);
         const Space& s = kSpaces[static_cast<size_t>(mSpace)];
         for (size_t i = 0; i < kCount; ++i) {
-            mLength[i] = static_cast<size_t>(kMs[i] * s.size * 0.001f * mRate) | 1u;
-            const float t = static_cast<float>(mLength[i]) / mRate;
-            mFeedback[i] = std::pow(10.0f, -3.0f * t / s.seconds) * 0.35355339f;
+            mLength[i] = std::floor(kMs[i] * s.size * 0.001f * mRate) + kDrift + 2.0f;
+            mFeedback[i] = std::pow(10.0f, -3.0f * mLength[i] / (mRate * s.seconds)) * 0.25f;
         }
-        for (size_t i = 0; i < 4; ++i) {
-            mDiffuserLength[i] = static_cast<size_t>(kDiffuserMs[i] * 0.001f * mRate) | 1u;
+        for (size_t i = 0; i < mDiffuserLength.size(); ++i) {
+            const float size = std::min(1.0f, 0.4f + 0.6f * s.size);
+            mDiffuserLength[i] = static_cast<size_t>(kDiffuserMs[i] * size * 0.001f * mRate) | 1u;
         }
+        for (size_t i = 0; i < mEarly.size(); ++i) {
+            mEarly[i] = 1 + static_cast<size_t>((s.preDelayMs * 0.4f + kEarlyMs[i] * s.size) *
+                                                0.001f * mRate);
+        }
+        mEarlyLevel = s.early;
         mPreLength = std::max<size_t>(1, static_cast<size_t>(s.preDelayMs * 0.001f * mRate));
         mDamping = 1.0f - std::exp(-6.2831853f * s.dampingHz / mRate);
+        // Longer tails hold more energy; keep the spaces about equally loud.
+        mLevel = 0.62f / std::sqrt(0.35f + 0.65f * s.seconds);
     }
 
     /** Adds the reverberation of (inL, inR) to (left, right). */
     void process(const float* inL, const float* inR, float* left, float* right, int frames,
                  float wet) noexcept {
+        // The drift moves so slowly that once per block is enough.
+        float whole[kCount];
+        for (size_t i = 0; i < kCount; ++i) {
+            const float x = mPhase + static_cast<float>(i) * 0.0625f;
+            const float p = x - std::floor(x);
+            whole[i] = mLength[i] + kDrift * (p < 0.5f ? 4.0f * p - 1.0f : 3.0f - 4.0f * p);
+        }
+        const float next = 0.31f * static_cast<float>(frames) / mRate;
+        const float drift = 4.0f * kDrift * 0.31f / mRate;
+        const float level = wet * mLevel;
+        const float early = wet * mEarlyLevel;
         for (int f = 0; f < frames; ++f) {
-            const float a = diffuse(1, diffuse(0, delayed(0, inL[f])));
-            const float b = diffuse(3, diffuse(2, delayed(1, inR[f])));
+            float in[2] = {inL[f], inR[f]};
+            for (size_t c = 0; c < 2; ++c) {
+                mRumble[c] += (in[c] - mRumble[c]) * mCut;
+                mPre[c].write(in[c] - 0.75f * mRumble[c]);
+            }
+            float reflected[2] = {0.0f, 0.0f};
+            for (size_t i = 0; i < 6; ++i) {
+                const float gain = 0.62f - 0.08f * static_cast<float>(i);
+                reflected[0] += gain * mPre[i & 1].read(mEarly[i]);
+                reflected[1] += gain * mPre[1 - (i & 1)].read(mEarly[i + 6]);
+            }
+            float a = mPre[0].read(mPreLength);
+            float b = mPre[1].read(mPreLength);
+            for (size_t i = 0; i < 4; ++i) {
+                a = diffuse(i, a);
+                b = diffuse(i + 4, b);
+            }
             float d[kCount];
             for (size_t i = 0; i < kCount; ++i) {
-                mState[i] += (mLines[i].read(mLength[i]) - mState[i]) * mDamping;
+                const float p = mPhase + static_cast<float>(i) * 0.0625f;
+                const float sign = p - std::floor(p) < 0.5f ? 1.0f : -1.0f;
+                const float at = whole[i] + sign * drift * static_cast<float>(f);
+                mState[i] += (mLines[i].readBetween(at) - mState[i]) * mDamping;
                 d[i] = mState[i];
             }
-            left[f] += wet * (d[0] - d[2] + d[4] - d[6]);
-            right[f] += wet * (d[1] - d[3] + d[5] - d[7]);
+            float outL = 0.0f, outR = 0.0f;
+            for (size_t i = 0; i < kCount; i += 4) {
+                outL += d[i] - d[i + 2];
+                outR += d[i + 1] - d[i + 3];
+            }
+            left[f] += level * outL + early * reflected[0];
+            right[f] += level * outR + early * reflected[1];
             for (size_t step = 1; step < kCount; step *= 2) {
                 for (size_t i = 0; i < kCount; i += 2 * step) {
                     for (size_t j = i; j < i + step; ++j) {
@@ -102,35 +246,35 @@ public:
                 }
             }
             for (size_t i = 0; i < kCount; ++i) {
-                mLines[i].write(((i & 1) ? b : a) * 0.5f + d[i] * mFeedback[i]);
+                mLines[i].write(((i & 1) ? b : a) * 0.36f + d[i] * mFeedback[i]);
             }
         }
+        mPhase += next;
+        mPhase -= std::floor(mPhase);
     }
 
 private:
-    static constexpr size_t kCount = 8;
+    static constexpr size_t kCount = 16;
+    static constexpr float kDrift = 7.0f;
 
-    float delayed(size_t side, float x) noexcept {
-        mPre[side].write(x);
-        return mPre[side].read(mPreLength);
-    }
     float diffuse(size_t i, float x) noexcept {
         const float old = mDiffusers[i].read(mDiffuserLength[i]);
-        const float in = x - 0.62f * old;
+        const float in = x - 0.6f * old;
         mDiffusers[i].write(in);
-        return old + 0.62f * in;
+        return old + 0.6f * in;
     }
 
     float mRate{48000.0f};
     int mSpace{1};
     std::array<DelayLine, kCount> mLines;
-    std::array<DelayLine, 4> mDiffusers;
+    std::array<DelayLine, 8> mDiffusers;
     std::array<DelayLine, 2> mPre;
-    std::array<size_t, kCount> mLength{};
-    std::array<size_t, 4> mDiffuserLength{};
-    std::array<float, kCount> mState{}, mFeedback{};
+    std::array<float, kCount> mLength{}, mState{}, mFeedback{};
+    std::array<size_t, 8> mDiffuserLength{};
+    std::array<size_t, 12> mEarly{};
+    std::array<float, 2> mRumble{};
     size_t mPreLength{1};
-    float mDamping{0.5f};
+    float mDamping{0.5f}, mCut{0.02f}, mPhase{0.0f}, mLevel{0.4f}, mEarlyLevel{0.3f};
 };
 
 class Chorus {

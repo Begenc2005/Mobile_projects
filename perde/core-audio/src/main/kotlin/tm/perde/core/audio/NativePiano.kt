@@ -30,6 +30,8 @@ internal object NativePiano {
     const val ECHO_TIME = 14
     const val EQ_BAND = 15
     const val METRONOME = 16
+    const val SUSTAIN_LEVEL = 17
+    const val RESONANCE_AMOUNT = 18
 
     const val PLAYER = 0
     const val SONG = 1

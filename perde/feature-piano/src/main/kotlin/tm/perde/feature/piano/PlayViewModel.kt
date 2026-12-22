@@ -86,8 +86,9 @@ class PlayViewModel @Inject constructor(
     val state: StateFlow<PlayUiState> = combine(
         local, repository.preferences, audio.state, audio.loading, audio.midiDevices,
     ) { local, preferences, audioState, loading, midi ->
+        val pedals = if (preferences.sustainOn) local.pedals + Pedal.Sustain else local.pedals
         PlayUiState(
-            preferences, local.pedals, audioState, loading, midi,
+            preferences, pedals, audioState, loading, midi,
             local.recording, local.metronome, local.chord, local.message,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayUiState())
@@ -113,6 +114,8 @@ class PlayViewModel @Inject constructor(
         }
     }
 
+    private var sustaining = false
+
     /** Whether free play is on screen; a song in the game must not light up this stage. */
     private var active = false
 
@@ -125,6 +128,12 @@ class PlayViewModel @Inject constructor(
         follow(preferences.map { it.a4Hz }, audio::setTuning)
         follow(preferences.map { it.transpose }, audio::setTranspose)
         follow(preferences.map { it.sound }, audio::setSound)
+        follow(preferences.map { it.sustainOn }) { down ->
+            audio.setPedal(Pedal.Sustain, down)
+            stage.pedalDown = down
+            sustaining = down
+            recorder?.onPedal(down, System.nanoTime())
+        }
         follow(preferences.map { it.reduceMotion }) { stage.calm = it }
         follow(combine(preferences, local) { p, l -> if (l.metronome) p.bpm to p.beatsPerBar else 0 to 4 }) {
             audio.setMetronome(it.first, it.second)
@@ -160,11 +169,12 @@ class PlayViewModel @Inject constructor(
     }
 
     fun setPedal(pedal: Pedal, down: Boolean) {
-        audio.setPedal(pedal, down)
         if (pedal == Pedal.Sustain) {
-            stage.pedalDown = down
-            recorder?.onPedal(down, System.nanoTime())
+            // Remembered: the pedal is part of how somebody likes their piano to sound.
+            change { it.copy(sustainOn = down) }
+            return
         }
+        audio.setPedal(pedal, down)
         local.update { it.copy(pedals = if (down) it.pedals + pedal else it.pedals - pedal) }
     }
 
@@ -174,7 +184,7 @@ class PlayViewModel @Inject constructor(
         val running = recorder
         if (running == null) {
             recorder = TakeRecorder().also {
-                if (Pedal.Sustain in local.value.pedals) it.onPedal(true, System.nanoTime())
+                if (sustaining) it.onPedal(true, System.nanoTime())
             }
             local.update { it.copy(recording = true, message = null) }
             return

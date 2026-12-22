@@ -86,7 +86,7 @@ class SettingsScreenTest {
     @Config(qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
     fun choicesAreReported() {
         show(SettingsUiState(PlayerPreferences(a4Hz = 442), report))
-        compose.onNodeWithText("Neon Night").performScrollTo().performClick()
+        compose.onNodeWithText("Night City").performScrollTo().performClick()
         assertEquals(ThemeId.NeonNight, changed.theme)
         compose.onNodeWithText("Reduce motion").performScrollTo().performClick()
         assertEquals(true, changed.reduceMotion)

@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -52,6 +54,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -70,6 +73,7 @@ import tm.perde.core.midi.NoteSink
 import tm.perde.core.midi.octaveOf
 import tm.perde.core.midi.pitchName
 import tm.perde.core.ui.R as CoreR
+import tm.perde.core.ui.components.CompactSlider
 import tm.perde.core.ui.components.Pill
 import tm.perde.core.ui.components.RailIcon
 import tm.perde.core.ui.components.TogglePill
@@ -142,7 +146,7 @@ class PlayActions(
     val messageShown: () -> Unit = {},
 )
 
-internal enum class Panel { Instruments, Sound, Keyboard, Metronome }
+internal enum class Panel { Instruments, Themes, Sound, Keyboard, Metronome }
 
 @Composable
 internal fun PlayContent(
@@ -259,6 +263,8 @@ private fun Rail(
     Row(
         Modifier
             .fillMaxWidth()
+            // Keeps the icons readable over a bright sky.
+            .background(Brush.verticalGradient(listOf(colors.lacquer.copy(alpha = 0.55f), Color.Transparent)))
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             .padding(horizontal = 10.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -280,6 +286,7 @@ private fun Rail(
             )
         }
         Spacer(Modifier.weight(1f))
+        RailIcon(CoreR.drawable.ic_palette, stringResource(R.string.themes), { onPanel(Panel.Themes) }, tint = colors.accent)
         RailIcon(CoreR.drawable.ic_library, stringResource(R.string.my_music), actions.openLibrary)
         RailIcon(
             if (state.recording) CoreR.drawable.ic_stop else CoreR.drawable.ic_record,
@@ -365,13 +372,20 @@ private fun StageCenter(state: PlayUiState, modifier: Modifier) {
 private fun PedalRow(state: PlayUiState, actions: PlayActions, viewport: KeyboardViewport, stage: StageState) {
     val colors = LocalPerdeColors.current
     BoxWithConstraints(Modifier.fillMaxWidth().background(colors.lacquer)) {
-        val pedals = if (maxWidth >= 860.dp) Pedal.entries else listOf(Pedal.Sustain)
+        val more = when {
+            maxWidth >= 1100.dp -> listOf(Pedal.Sostenuto, Pedal.Soft)
+            maxWidth >= 860.dp -> listOf(Pedal.Soft)
+            else -> emptyList()
+        }
+        val sliderWidth = (maxWidth * 0.22f).coerceIn(120.dp, 230.dp)
         Row(
             Modifier.height(44.dp).padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for (pedal in pedals) {
+            TogglePill(stringResource(R.string.sustain), Pedal.Sustain in state.pedals, { actions.setPedal(Pedal.Sustain, it) })
+            SustainLevel(state, actions, Modifier.width(sliderWidth))
+            for (pedal in more) {
                 TogglePill(stringResource(pedal.label), pedal in state.pedals, { actions.setPedal(pedal, it) })
             }
             MiniMap(
@@ -381,6 +395,39 @@ private fun PedalRow(state: PlayUiState, actions: PlayActions, viewport: Keyboar
                 Modifier.weight(1f).fillMaxHeight().padding(vertical = 4.dp),
             )
         }
+    }
+}
+
+/** How long the pedal lets notes ring. Touching it presses the pedal, or it would do nothing. */
+@Composable
+private fun SustainLevel(state: PlayUiState, actions: PlayActions, modifier: Modifier) {
+    val colors = LocalPerdeColors.current
+    val sound = state.preferences.sound
+    val on = Pedal.Sustain in state.pedals
+    var shown by remember(sound.sustain) { mutableFloatStateOf(sound.sustain) }
+    val percent = stringResource(R.string.percent, (shown * 100).roundToInt())
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        CompactSlider(
+            value = sound.sustain,
+            label = stringResource(R.string.sustain_level),
+            valueText = percent,
+            enabled = on,
+            onChange = {
+                shown = it
+                if (!on) actions.setPedal(Pedal.Sustain, true)
+                actions.preview(sound.copy(sustain = it))
+            },
+            onDone = { level -> actions.change { it.copy(sound = it.sound.copy(sustain = level)) } },
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            percent,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (on) colors.text else colors.textMuted,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            modifier = Modifier.width(46.dp),
+        )
     }
 }
 

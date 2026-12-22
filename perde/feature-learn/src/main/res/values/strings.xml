@@ -4,11 +4,6 @@
     <string name="back">Back</string>
     <string name="my_music">My music</string>
     <string name="open_song">Open song</string>
-    <string name="level_1">First tunes</string>
-    <string name="level_2">Easy</string>
-    <string name="level_3">Intermediate</string>
-    <string name="level_4">Advanced</string>
-    <string name="level_5">Virtuoso</string>
     <string name="level_description">Difficulty %1$d of 5</string>
     <string name="stars_description">%1$d of 3 stars</string>
     <string name="keyboard">Piano keyboard</string>
@@ -47,4 +42,18 @@
     <string name="wrong_keys">Wrong keys</string>
     <string name="other_song">Other song</string>
     <string name="again">Play again</string>
+    <string name="open_midi">Open MIDI file</string>
+    <string name="search">Search songs</string>
+    <string name="clear_search">Clear search</string>
+    <string name="nothing_found">No song with that name. If you have it as a MIDI file, open it and play it here.</string>
+    <string name="opening_file">Opening the file…</string>
+    <string name="not_midi">This file isn’t a MIDI file with piano notes.</string>
+    <string name="shelf_all">All</string>
+    <string name="shelf_favorites">World favourites</string>
+    <string name="shelf_classical">Classical</string>
+    <string name="shelf_ragtime">Ragtime and marches</string>
+    <string name="shelf_easy">For beginners</string>
+    <string name="shelf_hard">Challenges</string>
+    <string name="easy_version">Easy version</string>
+    <string name="easy_version_hint">One note per hand, for playing right away</string>
 </resources>

@@ -4,7 +4,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 
-enum class ThemeId { ConcertHall, NeonNight, MinimalWhite, ClassicWood, Cosmic }
+enum class ThemeId { ConcertHall, Aurora, Cosmic, Ocean, Sakura, Ember, NeonNight, ClassicWood, MinimalWhite }
+
+/** What flies up from a key and drifts through the scene. */
+enum class SparkStyle { Glitter, Snow, Star, Bubble, Petal, Flame, Neon, Dust, Ink }
 
 /** Everything a theme can change about the instrument and the screens around it. */
 @Immutable
@@ -31,10 +34,10 @@ data class PerdeColors(
     val ebony: Color,
     val ebonyTop: Color,
     val keyBed: Color,
-    /** The stage curtain: shadow between the folds, the cloth, and the light on it. */
-    val curtainShadow: Color,
-    val curtain: Color,
-    val curtainLight: Color,
+    /** The scene behind the notes, from its shadows over its main color to its light. */
+    val sceneDark: Color,
+    val sceneBody: Color,
+    val sceneLight: Color,
     /** Light of a played note, from the lowest over the middle to the highest key. */
     val glowLow: Color,
     val glowMid: Color,
@@ -42,6 +45,9 @@ data class PerdeColors(
     /** Falling notes. Blue against orange stays distinct with every common color blindness. */
     val rightHand: Color,
     val leftHand: Color,
+    val spark: SparkStyle,
+    /** A second light in the scene that no note has. */
+    val sceneAccent: Color? = null,
 )
 
 private val base = PerdeColors(
@@ -62,14 +68,15 @@ private val base = PerdeColors(
     ebony = Color(0xFF0D0B0A),
     ebonyTop = Color(0xFF3A3430),
     keyBed = Color(0xFF070505),
-    curtainShadow = Color(0xFF14070A),
-    curtain = Color(0xFF6B1724),
-    curtainLight = Color(0xFFFF8A5C),
+    sceneDark = Color(0xFF12060A),
+    sceneBody = Color(0xFF8E1B2C),
+    sceneLight = Color(0xFFFFA36B),
     glowLow = Color(0xFFFF4D5E),
     glowMid = Color(0xFFFF9A3D),
     glowHigh = Color(0xFFFFE27A),
     rightHand = Color(0xFFFFB347),
     leftHand = Color(0xFF6FB7FF),
+    spark = SparkStyle.Glitter,
 )
 
 val ConcertHall = base
@@ -91,20 +98,22 @@ val NeonNight = base.copy(
     ebony = Color(0xFF05090E),
     ebonyTop = Color(0xFF203242),
     keyBed = Color(0xFF02050A),
-    curtainShadow = Color(0xFF03070D),
-    curtain = Color(0xFF0C3A4A),
-    curtainLight = Color(0xFF2BE4FF),
+    sceneDark = Color(0xFF050A14),
+    sceneBody = Color(0xFF123248),
+    sceneLight = Color(0xFF38E6FF),
     glowLow = Color(0xFF2B8CFF),
     glowMid = Color(0xFF28F0D2),
-    glowHigh = Color(0xFFFF4F9A),
+    glowHigh = Color(0xFFFFE66B),
     rightHand = Color(0xFFFF9F43),
     leftHand = Color(0xFF37B6FF),
+    spark = SparkStyle.Neon,
+    sceneAccent = Color(0xFFFF5C8A),
 )
 
 val MinimalWhite = base.copy(
     id = ThemeId.MinimalWhite,
     light = true,
-    lacquer = Color(0xFFF1F2F0),
+    lacquer = Color(0xFFF4F3EF),
     panel = Color(0xFFFFFFFF),
     panelLine = Color(0xFFC9CDC9),
     text = Color(0xFF171A1C),
@@ -119,14 +128,15 @@ val MinimalWhite = base.copy(
     ebony = Color(0xFF1B1E20),
     ebonyTop = Color(0xFF454A4E),
     keyBed = Color(0xFF8D9290),
-    curtainShadow = Color(0xFFDFE2DF),
-    curtain = Color(0xFFF7F8F6),
-    curtainLight = Color(0xFFFFFFFF),
-    glowLow = Color(0xFF17508C),
+    sceneDark = Color(0xFFDAD9D2),
+    sceneBody = Color(0xFFFAF9F5),
+    sceneLight = Color(0xFFFFFFFF),
+    glowLow = Color(0xFF1D5FA8),
     glowMid = Color(0xFF1F8A70),
-    glowHigh = Color(0xFFD6452B),
+    glowHigh = Color(0xFFD9962A),
     rightHand = Color(0xFFC8501E),
     leftHand = Color(0xFF1C62A8),
+    spark = SparkStyle.Ink,
 )
 
 val ClassicWood = base.copy(
@@ -142,14 +152,15 @@ val ClassicWood = base.copy(
     ivory = Color(0xFFFBF3DF),
     ivoryShade = Color(0xFFE5D7B8),
     ivoryLip = Color(0xFFC6B48F),
-    curtainShadow = Color(0xFF2A160B),
-    curtain = Color(0xFF7A4A25),
-    curtainLight = Color(0xFFFFD08A),
+    sceneDark = Color(0xFF1E0F07),
+    sceneBody = Color(0xFF8A5228),
+    sceneLight = Color(0xFFFFC978),
     glowLow = Color(0xFFFF9A3D),
     glowMid = Color(0xFFFFD36B),
     glowHigh = Color(0xFFD9F0A0),
     rightHand = Color(0xFFFFC24D),
     leftHand = Color(0xFF8CC8F2),
+    spark = SparkStyle.Dust,
 )
 
 val Cosmic = base.copy(
@@ -169,14 +180,127 @@ val Cosmic = base.copy(
     ebony = Color(0xFF070912),
     ebonyTop = Color(0xFF2A314C),
     keyBed = Color(0xFF020308),
-    curtainShadow = Color(0xFF04060E),
-    curtain = Color(0xFF16264F),
-    curtainLight = Color(0xFF7FE3E0),
+    sceneDark = Color(0xFF04050D),
+    sceneBody = Color(0xFF1B2F66),
+    sceneLight = Color(0xFF8FD8F2),
     glowLow = Color(0xFF4D7BFF),
     glowMid = Color(0xFF7FE8E0),
     glowHigh = Color(0xFFFFE08A),
     rightHand = Color(0xFFFFC65C),
     leftHand = Color(0xFF69B4FF),
+    spark = SparkStyle.Star,
+)
+
+val Aurora = base.copy(
+    id = ThemeId.Aurora,
+    lacquer = Color(0xFF07131A),
+    panel = Color(0xFF10232C),
+    panelLine = Color(0xFF2A4A55),
+    text = Color(0xFFEAF8F4),
+    textMuted = Color(0xFF9DBDBB),
+    accent = Color(0xFF6CF0B4),
+    onAccent = Color(0xFF032217),
+    felt = Color(0xFF2FAE86),
+    ivory = Color(0xFFF6FBFA),
+    ivoryShade = Color(0xFFD3E2E2),
+    ivoryLip = Color(0xFFA9BFC1),
+    ivoryLabel = Color(0xFF4F686C),
+    ebony = Color(0xFF060D11),
+    ebonyTop = Color(0xFF22363E),
+    keyBed = Color(0xFF02070A),
+    sceneDark = Color(0xFF050D18),
+    sceneBody = Color(0xFF17405A),
+    sceneLight = Color(0xFFB9FFE4),
+    glowLow = Color(0xFF3FA2FF),
+    glowMid = Color(0xFF45F5A6),
+    glowHigh = Color(0xFFC9FF7A),
+    rightHand = Color(0xFFFFC04D),
+    leftHand = Color(0xFF52C8FF),
+    spark = SparkStyle.Snow,
+)
+
+val Ocean = base.copy(
+    id = ThemeId.Ocean,
+    lacquer = Color(0xFF041A24),
+    panel = Color(0xFF0B2C39),
+    panelLine = Color(0xFF1F5566),
+    text = Color(0xFFE8FAFC),
+    textMuted = Color(0xFF9CC5CD),
+    accent = Color(0xFFFFC27A),
+    onAccent = Color(0xFF2B1802),
+    felt = Color(0xFFFF7F66),
+    ivory = Color(0xFFF7FCFB),
+    ivoryShade = Color(0xFFD2E4E5),
+    ivoryLip = Color(0xFFA5C2C5),
+    ivoryLabel = Color(0xFF4A6A70),
+    ebony = Color(0xFF041116),
+    ebonyTop = Color(0xFF1D3E49),
+    keyBed = Color(0xFF020B0F),
+    sceneDark = Color(0xFF02141F),
+    sceneBody = Color(0xFF08607A),
+    sceneLight = Color(0xFF62D8DC),
+    glowLow = Color(0xFF4FA8FF),
+    glowMid = Color(0xFF5CF2C9),
+    glowHigh = Color(0xFFFFE27A),
+    rightHand = Color(0xFFFFB05C),
+    leftHand = Color(0xFF6FD3FF),
+    spark = SparkStyle.Bubble,
+)
+
+val Sakura = base.copy(
+    id = ThemeId.Sakura,
+    lacquer = Color(0xFF14202B),
+    panel = Color(0xFF1F303D),
+    panelLine = Color(0xFF46606E),
+    text = Color(0xFFFFF3F0),
+    textMuted = Color(0xFFC9BDC1),
+    accent = Color(0xFFFFB3BF),
+    onAccent = Color(0xFF3A0E1A),
+    felt = Color(0xFFD9566F),
+    ivory = Color(0xFFFFFAF7),
+    ivoryShade = Color(0xFFEBDDDA),
+    ivoryLip = Color(0xFFCBB7B6),
+    ivoryLabel = Color(0xFF7A6266),
+    ebony = Color(0xFF10151B),
+    ebonyTop = Color(0xFF3A434C),
+    keyBed = Color(0xFF080C10),
+    sceneDark = Color(0xFF16283A),
+    sceneBody = Color(0xFF3B5A70),
+    sceneLight = Color(0xFFF2A79A),
+    glowLow = Color(0xFFFF7C9A),
+    glowMid = Color(0xFFFFA9B8),
+    glowHigh = Color(0xFFFFE0B0),
+    rightHand = Color(0xFFFFB86B),
+    leftHand = Color(0xFF7CC4FF),
+    spark = SparkStyle.Petal,
+)
+
+val Ember = base.copy(
+    id = ThemeId.Ember,
+    lacquer = Color(0xFF120A07),
+    panel = Color(0xFF241510),
+    panelLine = Color(0xFF573324),
+    text = Color(0xFFFFF0E2),
+    textMuted = Color(0xFFCDAE99),
+    accent = Color(0xFFFFA53A),
+    onAccent = Color(0xFF2B1300),
+    felt = Color(0xFFE2571E),
+    ivory = Color(0xFFFCF4EA),
+    ivoryShade = Color(0xFFE4D3C2),
+    ivoryLip = Color(0xFFC2AA96),
+    ivoryLabel = Color(0xFF715A4B),
+    ebony = Color(0xFF0E0806),
+    ebonyTop = Color(0xFF40302A),
+    keyBed = Color(0xFF070302),
+    sceneDark = Color(0xFF0E0605),
+    sceneBody = Color(0xFF3B1A12),
+    sceneLight = Color(0xFFFFB55A),
+    glowLow = Color(0xFFE0301A),
+    glowMid = Color(0xFFFF8A1F),
+    glowHigh = Color(0xFFFFD75E),
+    rightHand = Color(0xFFFFC44D),
+    leftHand = Color(0xFF62C2FF),
+    spark = SparkStyle.Flame,
 )
 
 /** Light of a note. Most of the change happens in the middle octaves, where most is played. */
@@ -191,4 +315,8 @@ fun colorsOf(id: ThemeId): PerdeColors = when (id) {
     ThemeId.MinimalWhite -> MinimalWhite
     ThemeId.ClassicWood -> ClassicWood
     ThemeId.Cosmic -> Cosmic
+    ThemeId.Aurora -> Aurora
+    ThemeId.Ocean -> Ocean
+    ThemeId.Sakura -> Sakura
+    ThemeId.Ember -> Ember
 }

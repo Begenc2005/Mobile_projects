@@ -19,6 +19,8 @@ public:
     void finish() noexcept;
 
 private:
+    static constexpr int kBlock = 64;  // = kMaxBlock
+
     /** Attack is linear; decay and release are linear in decibels, as the format defines. */
     struct Envelope {
         enum class Stage : uint8_t { Delay, Attack, Hold, Decay, Sustain, Release, Done };
@@ -55,16 +57,26 @@ private:
         Envelope envelope;
         ModEnvelope modulation;
         float lfoTime{0.0f};
+        // Treble shelf: carries the colour smoothly from one recorded loudness to the next.
+        float shelf{0.0f};
+        float low[2]{};
         // Low-pass filter, transposed direct form II, two channels.
         bool filtered{false};
         float b0{1.0f}, b1{0.0f}, a1{0.0f}, a2{0.0f};
         float z1[2]{}, z2[2]{};
     };
 
+    void setUp(Oscillator& o, const Zone& z, float loudness) noexcept;
+    /** Interpolated frames from the recording; returns how many there were. */
+    int read(Oscillator& o, double step, float wave[2][kBlock], int frames) const noexcept;
     void updateFilter(Oscillator& o, float cents) noexcept;
 
     const Instrument* mInstrument{nullptr};
-    Oscillator mOscillators[Instrument::kMaxZonesPerNote];
+    const Zone* mReleaseZone{nullptr};
+    int mNote{60};
+    float mVelocity{0.0f}, mLoudness{0.0f}, mMasterCents{0.0f}, mHeldSeconds{0.0f},
+            mShelfCoef{0.2f};
+    Oscillator mOscillators[Instrument::kMaxZonesPerNote + 1];  // the last one for the damper
     int mCount{0};
     float mRate{48000.0f};
 };

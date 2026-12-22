@@ -3,15 +3,10 @@
     <string name="settings_title">Settings</string>
     <string name="back">Back</string>
     <string name="theme">Theme</string>
-    <string name="theme_concert_hall">Concert Hall</string>
-    <string name="theme_neon_night">Neon Night</string>
-    <string name="theme_minimal_white">Minimal White</string>
-    <string name="theme_classic_wood">Classic Wood</string>
-    <string name="theme_cosmic">Cosmic</string>
     <string name="reduce_motion">Reduce motion</string>
     <string name="reduce_motion_hint">Keys still light up, but nothing drifts or sparkles.</string>
     <string name="credits">Credits</string>
-    <string name="credits_text">Concert Grand: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0 (creativecommons.org/licenses/by/3.0), shortened and converted. Other instruments: FluidR3 GM by Frank Wen and MuseScore General by S. Christian Collins and others, MIT license. Fonts: Instrument Sans and Bodoni Moda, SIL Open Font License. Audio output: Oboe, Apache License 2.0. Vorbis decoder: stb_vorbis by Sean Barrett, public domain. All pieces are in the public domain, arranged for Perde.</string>
+    <string name="credits_text">Concert Grand: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0 (creativecommons.org/licenses/by/3.0), shortened and converted. Golden Grand, Velvet Grand, Upright and Felt Piano: Versilian Community Sample Library by Versilian Studios and Ivy Audio, CC0. Saloon Piano: Old Piano FB by Piotr Barcz and FreePats, CC0. Other instruments: FluidR3 GM by Frank Wen and MuseScore General by S. Christian Collins and others, MIT license. The names of piano makers only say which piano was recorded. Scores: all pieces are in the public domain; the full classical scores were typeset by volunteers of the Mutopia Project (mutopiaproject.org), some under CC BY or CC BY-SA, listed in the source code under licenses/SCORES.md. Fonts: Instrument Sans and Bodoni Moda, SIL Open Font License. Audio output: Oboe, Apache License 2.0. Vorbis decoder: stb_vorbis by Sean Barrett, public domain.</string>
     <string name="pitch_of_a">Pitch of A</string>
     <string name="touch_response">Touch response</string>
     <string name="touch_response_hint">Touch lower on a key to play louder. Light gets loud sooner, firm later.</string>

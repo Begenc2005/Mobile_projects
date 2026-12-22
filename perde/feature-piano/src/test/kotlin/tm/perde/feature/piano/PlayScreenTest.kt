@@ -1,6 +1,7 @@
 package tm.perde.feature.piano
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
@@ -27,6 +29,7 @@ import tm.perde.core.midi.Chord
 import tm.perde.core.midi.NoteNaming
 import tm.perde.core.midi.NoteSink
 import tm.perde.core.midi.isBlackKey
+import tm.perde.core.ui.components.LocalStillAt
 import tm.perde.core.ui.preferences.KeyboardLayout
 import tm.perde.core.ui.preferences.PlayerPreferences
 import tm.perde.core.ui.stage.StageState
@@ -104,11 +107,27 @@ class PlayScreenTest {
 
     @Test
     @Config(qualifiers = "tr-rTR-$PHONE")
-    fun neonNight() = theme(ThemeId.NeonNight)
+    fun aurora() = theme(ThemeId.Aurora)
 
     @Test
     @Config(qualifiers = "tr-rTR-$PHONE")
-    fun minimalWhite() = theme(ThemeId.MinimalWhite)
+    fun cosmic() = theme(ThemeId.Cosmic)
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun ocean() = theme(ThemeId.Ocean)
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun sakura() = theme(ThemeId.Sakura)
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun ember() = theme(ThemeId.Ember)
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun neonNight() = theme(ThemeId.NeonNight)
 
     @Test
     @Config(qualifiers = "tr-rTR-$PHONE")
@@ -116,21 +135,49 @@ class PlayScreenTest {
 
     @Test
     @Config(qualifiers = "tr-rTR-$PHONE")
-    fun cosmic() = theme(ThemeId.Cosmic)
+    fun minimalWhite() = theme(ThemeId.MinimalWhite)
 
-    private fun theme(id: ThemeId) {
+    private fun theme(id: ThemeId, suffix: String = "") {
         show(running.copy(preferences = turkish.copy(theme = id), chord = Chord(9, "m7", null)))
         arpeggio()
-        screenshot("play-$id")
+        screenshot("play-$id$suffix")
     }
 
     @Test
     @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")
-    fun theCurtainAlsoWorksWithoutShaders() {
-        show(running)
-        arpeggio()
-        screenshot("play-android-12")
-    }
+    fun concertHallWithoutShaders() = theme(ThemeId.ConcertHall, "-painted")
+
+    @Test
+    @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")
+    fun auroraWithoutShaders() = theme(ThemeId.Aurora, "-painted")
+
+    @Test
+    @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")
+    fun cosmicWithoutShaders() = theme(ThemeId.Cosmic, "-painted")
+
+    @Test
+    @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")
+    fun oceanWithoutShaders() = theme(ThemeId.Ocean, "-painted")
+
+    @Test
+    @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")
+    fun sakuraWithoutShaders() = theme(ThemeId.Sakura, "-painted")
+
+    @Test
+    @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")
+    fun emberWithoutShaders() = theme(ThemeId.Ember, "-painted")
+
+    @Test
+    @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")
+    fun neonNightWithoutShaders() = theme(ThemeId.NeonNight, "-painted")
+
+    @Test
+    @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")
+    fun classicWoodWithoutShaders() = theme(ThemeId.ClassicWood, "-painted")
+
+    @Test
+    @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")
+    fun minimalWhiteWithoutShaders() = theme(ThemeId.MinimalWhite, "-painted")
 
     @Test
     @Config(qualifiers = "tr-rTR-$PHONE")
@@ -238,13 +285,62 @@ class PlayScreenTest {
 
     @Test
     @Config(qualifiers = "tr-rTR-$PHONE")
+    fun theSustainLevelCanBeSetAndPressesThePedal() {
+        var saved = PlayerPreferences()
+        val heard = mutableListOf<Float>()
+        val pedals = mutableListOf<Boolean>()
+        show(
+            running,
+            PlayActions(
+                change = { saved = it(saved) },
+                preview = { heard += it.sustain },
+                setPedal = { pedal, down -> if (pedal == Pedal.Sustain) pedals += down },
+            ),
+        )
+        val slider = compose.onNodeWithContentDescription("Uzatma seviyesi")
+        slider.performTouchInput {
+            down(Offset(width * 0.7f, height / 2f))
+            moveTo(Offset(width * 0.5f, height / 2f))
+            moveTo(Offset(width * 0.25f, height / 2f))
+            up()
+        }
+        compose.waitForIdle()
+        assertTrue("$heard", heard.size >= 2 && heard.last() < 0.35f)
+        assertEquals(heard.last(), saved.sound.sustain, 0.001f)
+        assertEquals("a pedal that is up goes down with the slider", true, pedals.first())
+        assertTrue("the keys must stay silent", sink.played.isEmpty())
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun choosingATheme() {
+        var chosen = PlayerPreferences()
+        compose.setContent {
+            PerdeTheme(colorsOf(ThemeId.ConcertHall)) {
+                CompositionLocalProvider(LocalStillAt provides 1f) {
+                    PlayContent(running, stage, sink, { 1 }, PlayActions(change = { chosen = it(chosen) }))
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Temalar").performClick()
+        compose.waitForIdle()
+        screenshot("panel-themes")
+        compose.onNodeWithText("Denizin Altı").performScrollTo().performClick()
+        assertEquals(ThemeId.Ocean, chosen.theme)
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
     fun choosingAnInstrument() {
         var chosen = PlayerPreferences()
         show(running, PlayActions(change = { chosen = it(chosen) }))
         compose.onNodeWithText("Konser Piyanosu").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Klavsen").performClick()
+        compose.onNodeWithText("Keçe Piyano").performScrollTo().performClick()
+        assertEquals(InstrumentId.Felt, chosen.instrument)
+        compose.onNodeWithText("Klavsen").performScrollTo().performClick()
         assertEquals(InstrumentId.Harpsichord, chosen.instrument)
+        compose.onNodeWithText("Gerçek piyanolar").performScrollTo()
         screenshot("panel-instruments")
     }
 

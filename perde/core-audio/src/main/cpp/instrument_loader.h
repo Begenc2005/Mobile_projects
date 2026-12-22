@@ -16,8 +16,8 @@ namespace perde {
 
 /**
  * Loads instruments on the calling (background) thread and hands them to the engine. A new
- * instrument is playable while it is still decoding. Built-in ones stay in memory for instant
- * switching; an imported one is deleted once its last note has ended.
+ * instrument is playable while it is still decoding. Recent built-in ones stay in memory for
+ * instant switching, as many as fit the budget; anything else is deleted once its last note ended.
  */
 class InstrumentLoader {
 public:
@@ -29,7 +29,7 @@ public:
 
     /** 0..1 for the instrument that was requested last. */
     float progress() const;
-    /** Frees imported instruments that nothing uses any more. Call now and then. */
+    /** Frees retired instruments that nothing uses any more. Call now and then. */
     void collect();
 
     /** Keeps the current instrument alive for offline rendering while the guard exists. */
@@ -48,16 +48,25 @@ public:
     std::unique_ptr<Use> use() const;
 
 private:
+    /** One concert grand and a few small instruments. Another grand is playable again at once. */
+    static constexpr size_t kBudget = 130u << 20;
+
+    struct BuiltIn {
+        std::unique_ptr<Instrument> instrument;
+        std::shared_ptr<std::atomic<bool>> cancelled;
+        int lastUse{0};
+    };
     struct Retired {
         std::unique_ptr<Instrument> instrument;
         int64_t callbacks;
     };
     static int threads();
     void activate(Instrument* instrument, int request);
+    void makeRoom();
 
     PianoEngine& mEngine;
     mutable std::mutex mMutex;
-    std::map<std::string, std::unique_ptr<Instrument>> mBuiltIn;
+    std::map<std::string, BuiltIn> mBuiltIn;
     std::unique_ptr<Instrument> mImported;
     std::vector<Retired> mRetired;
     Instrument* mActive{nullptr};

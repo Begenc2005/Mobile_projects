@@ -12,6 +12,13 @@ namespace perde {
 /** One recording. Playable as soon as `ready` is set; until then a neighbour stands in for it. */
 struct Sample {
     std::vector<int16_t> pcm;  // interleaved if stereo, with guard frames after the end
+    /**
+     * A struck string loses its overtones within seconds, so the rest of a long recording is kept
+     * at half the rate: tail[k] continues at frame split + 2k. Empty when there is no such part.
+     */
+    std::vector<int16_t> tail;
+    uint32_t split{0};
+    static constexpr uint32_t kBlend = 2048;  // frames over which pcm hands over to tail
     int channels{1};
     float rate{44100.0f};
     uint32_t frames{0};
@@ -38,6 +45,10 @@ struct Zone {
     float vibratoDelay{0.0f}, vibratoHz{8.176f}, vibratoToPitch{0.0f};
     float cutoffCents{13500.0f};
     float resonanceDb{0.0f};
+    // Our own additions to the format, in generators it leaves unused.
+    bool onRelease{false};         // the damper falling back; played when the note ends
+    float releaseDecay{0.0f};      // how much quieter that gets per second of holding, decibels
+    float dimDb{0.0f}, shineDb{0.0f};  // treble at the softest and at the hardest touch it covers
 };
 
 /**
@@ -66,10 +77,14 @@ public:
      * layer is still loading, the closest loaded layer is used. Returns 0 if nothing is ready.
      */
     int findZones(int key, int velocity, const Zone** out) const noexcept;
+    /** The damper sound for a key, or null. */
+    const Zone* findRelease(int key) const noexcept;
 
     const Sample& sample(int index) const noexcept { return *mSamples[static_cast<size_t>(index)]; }
     int sampleCount() const noexcept { return static_cast<int>(mSamples.size()); }
     int readySamples() const noexcept { return mReady.load(std::memory_order_relaxed); }
+    /** Memory the decoded recordings take. */
+    size_t bytes() const noexcept { return mBytes.load(std::memory_order_relaxed); }
     int zoneCount() const noexcept { return static_cast<int>(mZones.size()); }
     const std::vector<std::string>& presetNames() const noexcept { return mPresetNames; }
 
@@ -83,6 +98,8 @@ private:
         bool vorbis{false};
         float headerRate{44100.0f};
         int key{60};
+        int rank{0};        // which layer it belongs to: 0 is decoded first
+        bool looped{false};
     };
 
     void decode(size_t index);
@@ -92,6 +109,7 @@ private:
     std::vector<Source> mSources;
     std::vector<std::string> mPresetNames;
     std::atomic<int> mReady{0};
+    std::atomic<size_t> mBytes{0};
 };
 
 }  // namespace perde

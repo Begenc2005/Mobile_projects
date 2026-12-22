@@ -1,8 +1,13 @@
 package tm.perde
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -14,6 +19,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import tm.perde.core.midi.library.ItemKind
 import tm.perde.core.midi.library.MusicLibrary
 import tm.perde.feature.learn.SongsRoute
@@ -28,17 +35,23 @@ import tm.perde.feature.studio.LibraryRoute
 import tm.perde.feature.studio.LibraryScreen
 
 @Composable
-fun PerdeNavigation() {
+fun PerdeNavigation(arrivals: Flow<String> = emptyFlow()) {
     val navigation = rememberNavController()
     // A second quick tap on Back must not pop the piano itself.
     fun back() {
         if (navigation.previousBackStackEntry != null) navigation.popBackStack()
     }
+    LaunchedEffect(arrivals) {
+        arrivals.collect { navigation.navigate(GameRoute(it)) { launchSingleTop = true } }
+    }
     NavHost(
         navController = navigation,
         startDestination = PlayRoute,
-        enterTransition = { fadeIn() },
-        exitTransition = { fadeOut() },
+        // Forward comes toward the player, back steps away again.
+        enterTransition = { fadeIn(tween(260)) + scaleIn(spring(0.85f, Spring.StiffnessMediumLow), 0.92f) },
+        exitTransition = { fadeOut(tween(200)) + scaleOut(tween(260), 1.06f) },
+        popEnterTransition = { fadeIn(tween(260)) + scaleIn(spring(0.85f, Spring.StiffnessMediumLow), 1.06f) },
+        popExitTransition = { fadeOut(tween(200)) + scaleOut(tween(260), 0.92f) },
     ) {
         fun open(route: Any) = navigation.navigate(route) { launchSingleTop = true }
         composable<PlayRoute> {

@@ -1,0 +1,26 @@
+title: House of the Rising Sun
+titleTr: House of the Rising Sun
+composer: Traditional, USA
+level: 2
+bpm: 232
+time: 6/8
+pickup: 1/8
+pedal: bar
+R: E4/8 | A4/4. ~A4/4 B4/8 | C5/4 E5/8 D5/4 A4/8 | A4/2. |
+R: r/4. r/4 A5/8 | A5/4. A5/4 G5/8 | E5/2. | ~E5/2. |
+R: r/4. r/4 A5/8 | A5/4. A5/4 A5/8 | C5/4 E5/8 D5/4 A4/8 | A4/2. |
+R: r/4. r/4 A4/8 | A4/4. A4/4 A4/8 | G#4/4. B4 | A4/2. |
+R: r/4. r/4 E4/8 | A4+E4/4. ~A4+E4/4 B4/8 | C5+E4/4 E5/8 D5/4 A4/8 | A4+F#4/2. |
+R: r/4. r/4 A5/8 | A5+E5/4. A5+E5/4 G5/8 | E5+C5/2. | ~E5+C5/2. |
+R: r/4. r/4 A5/8 | A5+E5/4. A5+E5/4 A5/8 | C5+G4/4 E5/8 D5/4 A4/8 | A4+F#4/2. |
+R: r/4. r/4 A4/8 | A4+E4/4. A4+E4/4 A4/8 | G#4/4. B4+G#4 | A4+E4/2. |
+R: r/2. | A4+C5+E5+A5/2. |
+L: r/8 | A2/8 E3 A3 C4 A3 E3 | C3/8 G3 C4 D#4 C4 G3 | D2/8 A2 D3 D4 D3 A2 |
+L: F2/8 C3 F3 C4 F3 C3 | A2/8 E3 A3 C4 A3 E3 | C3/8 G3 C4 D#4 C4 G3 | E2/8 B2 E3 D4 E3 B2 |
+L: E2/8 B2 E3 D4 E3 B2 | A2/8 E3 A3 C4 A3 E3 | C3/8 G3 C4 D#4 C4 G3 | D2/8 A2 D3 D4 D3 A2 |
+L: F2/8 C3 F3 C4 F3 C3 | A2/8 E3 A3 C4 A3 E3 | E2/8 B2 E3 D4 E3 B2 | A2/8 E3 A3 C4 A3 E3 |
+L: E2/8 B2 E3 D4 E3 B2 | A2/8 E3 A3 C4 A3 E3 | C3/8 G3 C4 D#4 C4 G3 | D2/8 A2 D3 D4 D3 A2 |
+L: F2/8 C3 F3 C4 F3 C3 | A2/8 E3 A3 C4 A3 E3 | C3/8 G3 C4 D#4 C4 G3 | E2/8 B2 E3 D4 E3 B2 |
+L: E2/8 B2 E3 D4 E3 B2 | A2/8 E3 A3 C4 A3 E3 | C3/8 G3 C4 D#4 C4 G3 | D2/8 A2 D3 D4 D3 A2 |
+L: F2/8 C3 F3 C4 F3 C3 | A2/8 E3 A3 C4 A3 E3 | E2/8 B2 E3 D4 E3 B2 | A2/8 E3 A3 C4 A3 E3 |
+L: E2/8 B2 E3 D4 E3 B2 | A2+E3+A3/2. |

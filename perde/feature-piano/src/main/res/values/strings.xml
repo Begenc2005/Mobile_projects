@@ -17,8 +17,11 @@
     <string name="soundfont_failed">This file can’t be used. Choose an SF2 SoundFont.</string>
     <string name="instruments">Instrument</string>
     <string name="concert_grand">Concert Grand</string>
-    <string name="bright_grand">Bright Grand</string>
-    <string name="honky_tonk">Honky-Tonk</string>
+    <string name="golden_grand">Golden Grand</string>
+    <string name="velvet_grand">Velvet Grand</string>
+    <string name="upright">Upright Piano</string>
+    <string name="felt">Felt Piano</string>
+    <string name="saloon">Saloon Piano</string>
     <string name="electric_piano">Electric Piano</string>
     <string name="harpsichord">Harpsichord</string>
     <string name="jazz_organ">Jazz Organ</string>
@@ -81,4 +84,16 @@
     <string name="tempo">Tempo</string>
     <string name="bpm">%1$d bpm</string>
     <string name="beats_per_bar">Beats per bar</string>
+    <string name="themes">Themes</string>
+    <string name="sustain_level">Sustain level</string>
+    <string name="sustain_level_hint">How long notes ring while the pedal is on. At 100% they fade as slowly as on a real piano.</string>
+    <string name="resonance">String resonance</string>
+    <string name="pianos">Real pianos</string>
+    <string name="other_sounds">More instruments</string>
+    <string name="concert_grand_hint">Yamaha C5: clear and balanced</string>
+    <string name="golden_grand_hint">Steinway B: rich and singing</string>
+    <string name="velvet_grand_hint">Kawai: soft and round</string>
+    <string name="upright_hint">Knight upright: warm, like at home</string>
+    <string name="felt_hint">Muted strings: quiet and close</string>
+    <string name="saloon_hint">Antique player piano, a little out of tune</string>
 </resources>
