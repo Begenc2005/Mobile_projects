@@ -48,6 +48,27 @@ adb exec-out screencap -p > "$out/release-glissando.png"
 wait
 sleep 1
 adb exec-out screencap -p > "$out/release.png"
+# Play a song in the release build the way a person would, finding buttons by their text.
+tap_text() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  local at
+  at=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep "text=\"$1\"" | head -1 |
+    sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+  if [ -z "$at" ]; then echo "no \"$1\" on screen"; status=1; return; fi
+  read -r x1 y1 x2 y2 <<<"$at"
+  adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+  sleep 2
+}
+sleep 5
+tap_text "Songs"
+tap_text "Ode to Joy"
+tap_text "Listen"
+tap_text "Start"
+for shot in 1 2 3; do sleep 2; adb exec-out screencap -p > "$out/release-song-$shot.png"; done
+adb shell dumpsys media.audio_flinger > "$out/audio.txt" 2>&1 || true
+adb shell input keyevent BACK
+sleep 1
+adb exec-out screencap -p > "$out/release-paused.png"
 adb shell pidof tm.perde || { echo "release build is not running"; status=1; }
 
 adb logcat -d > "$out/logcat.txt"
