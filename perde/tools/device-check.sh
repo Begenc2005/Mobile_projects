@@ -8,7 +8,9 @@ mkdir -p "$out"
 status=0
 
 adb logcat -c || true
-adb shell settings put system user_rotation 0 || true
+# Keep dialogs that are not ours (launcher hiccups, the one-time full screen hint) off the screen.
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put secure immersive_mode_confirmations confirmed || true
 
 run_tests() { # apk, instrumentation target, name
   adb install -r -t "$1" >/dev/null || return 1
@@ -33,6 +35,7 @@ for i in 1 2 3; do
   adb shell am start -W -n tm.perde/.MainActivity | tee -a "$out/cold-start.txt"
   sleep 3
 done
+adb exec-out screencap -p > "$out/release-start.png"
 size=$(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -1)
 read -r width height <<<"$size"
 for step in 1 3 5; do adb shell input tap $((width * step / 8)) $((height * 92 / 100)); done

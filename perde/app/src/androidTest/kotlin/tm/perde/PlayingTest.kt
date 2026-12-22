@@ -1,7 +1,10 @@
 package tm.perde
 
 import android.graphics.Bitmap
+import android.os.SystemClock
 import android.util.Log
+import android.view.InputDevice
+import android.view.MotionEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -12,7 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,7 +46,6 @@ class PlayingTest {
     @Test
     fun fingersPlayNotesThroughTheRealStream() {
         waitFor { audio.state.value == AudioState.Running }
-        audio.resetMeasurements()
         val keyboard = compose.onNodeWithContentDescription("Piano keyboard", substring = true)
 
         keyboard.performTouchInput {
@@ -56,13 +58,44 @@ class PlayingTest {
         screenshot("play")
         keyboard.performTouchInput { for (finger in 0 until 5) up(finger) }
         waitFor { report().activeVoices == 0 }
-        assertEquals(5L, report().measuredNotes)
-        Log.i("PerdeTest", "report after playing: ${report()}")
-
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithContentDescription("Back").assertExists()
         compose.waitForIdle()
         screenshot("settings")
+    }
+
+    /**
+     * The other test's touches carry the test clock's time stamps. This one sends events through
+     * the system's input pipeline with real ones, which is what the latency report is about.
+     */
+    @Test
+    fun latencyReportIsPlausibleForSystemTouches() {
+        waitFor { audio.state.value == AudioState.Running }
+        val keyboard = compose.onNodeWithContentDescription("Piano keyboard", substring = true)
+            .fetchSemanticsNode().boundsInWindow
+        compose.runOnUiThread { audio.resetMeasurements() }
+        repeat(5) { tap ->
+            val x = keyboard.left + keyboard.width * (tap + 0.5f) / 5.2f
+            val y = keyboard.top + keyboard.height * 0.8f
+            val downTime = SystemClock.uptimeMillis()
+            inject(MotionEvent.ACTION_DOWN, downTime, x, y)
+            SystemClock.sleep(80)
+            inject(MotionEvent.ACTION_UP, downTime, x, y)
+            SystemClock.sleep(80)
+        }
+        waitFor { report().measuredNotes == 5L }
+        val report = report()
+        Log.i("PerdeTest", "report after system touches: $report")
+        assertTrue("$report", report.averageInputDelayMs > 0.0 && report.maxInputDelayMs < 1_000.0)
+    }
+
+    private fun inject(action: Int, downTime: Long, x: Float, y: Float) {
+        val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
+        event.source = InputDevice.SOURCE_TOUCHSCREEN
+        assertTrue(
+            InstrumentationRegistry.getInstrumentation().uiAutomation.injectInputEvent(event, true),
+        )
+        event.recycle()
     }
 
     @Test

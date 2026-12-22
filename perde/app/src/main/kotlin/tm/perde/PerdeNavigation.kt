@@ -5,6 +5,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -46,11 +49,18 @@ fun PerdeNavigation() {
 @Composable
 private fun FullScreen() {
     val window = LocalActivity.current?.window ?: return
-    DisposableEffect(window) {
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller.hide(WindowInsetsCompat.Type.systemBars())
+    val controller = remember(window) { WindowCompat.getInsetsController(window, window.decorView) }
+    // Older versions drop the request while the window has no focus yet, and any version may bring
+    // the bars back after a dialog, so ask again each time focus arrives.
+    val focused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(controller, focused) {
+        if (focused) {
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+    DisposableEffect(controller) {
         onDispose { controller.show(WindowInsetsCompat.Type.systemBars()) }
     }
 }
