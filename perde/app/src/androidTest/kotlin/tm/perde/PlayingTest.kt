@@ -113,11 +113,18 @@ class PlayingTest {
         val keyboard = compose.onNodeWithContentDescription("Piano keyboard", substring = true)
             .fetchSemanticsNode().boundsInWindow
         compose.runOnUiThread { audio.resetMeasurements() }
+        var refused = 0
         for (tap in 1..TAPS) {
             val x = keyboard.left + keyboard.width * (tap % 5 + 0.5f) / 5.2f
             val y = keyboard.top + keyboard.height * 0.8f
-            val downTime = SystemClock.uptimeMillis()
-            inject(MotionEvent.ACTION_DOWN, downTime, x, y)
+            var downTime = SystemClock.uptimeMillis()
+            // The system can refuse an event outright, for example while a window is changing. That
+            // says nothing about the app. An accepted touch, on the other hand, has to be heard.
+            while (!inject(MotionEvent.ACTION_DOWN, downTime, x, y)) {
+                assertTrue("the system refuses touches", ++refused < 20)
+                SystemClock.sleep(200)
+                downTime = SystemClock.uptimeMillis()
+            }
             SystemClock.sleep(40)
             inject(MotionEvent.ACTION_UP, downTime, x, y)
             val deadline = SystemClock.uptimeMillis() + 3_000
@@ -127,18 +134,19 @@ class PlayingTest {
             }
         }
         val report = report()
-        Log.i("PerdeTest", "report after $TAPS system touches: $report")
+        Log.i("PerdeTest", "report after $TAPS system touches, $refused refused: $report")
         assertEquals("$report", TAPS.toLong(), report.measuredNotes)
         assertTrue("$report", report.averageInputDelayMs > 0.0 && report.maxInputDelayMs < 1_000.0)
     }
 
-    private fun inject(action: Int, downTime: Long, x: Float, y: Float) {
+    /** Returns whether the system delivered the event. */
+    private fun inject(action: Int, downTime: Long, x: Float, y: Float): Boolean {
         val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
         event.source = InputDevice.SOURCE_TOUCHSCREEN
-        // The return value only says whether a slow device answered in time; whether the touch
-        // arrived is checked by counting notes.
-        InstrumentationRegistry.getInstrumentation().uiAutomation.injectInputEvent(event, true)
+        val delivered =
+            InstrumentationRegistry.getInstrumentation().uiAutomation.injectInputEvent(event, true)
         event.recycle()
+        return delivered
     }
 
     @Test
@@ -180,6 +188,6 @@ class PlayingTest {
     }
 
     private companion object {
-        const val TAPS = 40
+        const val TAPS = 120
     }
 }
