@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -351,7 +352,9 @@ private fun StageCenter(state: PlayUiState, modifier: Modifier) {
     }
     AnimatedContent(
         targetState = state.chord?.name(state.preferences.naming),
-        transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(420)) },
+        transitionSpec = {
+            (fadeIn(tween(160)) togetherWith fadeOut(tween(420))).using(SizeTransform(clip = false))
+        },
         contentAlignment = Alignment.Center,
         label = "chord",
         modifier = modifier,

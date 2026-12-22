@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -201,10 +200,14 @@ class PlayingTest {
         // A slow device plays in front of the painted scenes. The gallery always shows the real ones.
         compose.onNodeWithContentDescription("Themes").performClick()
         run(1_500)
-        for (name in listOf("Concert Hall", "Under the Sea", "Night City", "Watercolour")) {
-            compose.onNodeWithText(name).performScrollTo()
-            run(600)
-            screenshot("gallery-${name.replace(' ', '-')}")
+        for (page in 1..3) {
+            screenshot("gallery-$page")
+            compose.onNodeWithText("Deep Space").performTouchInput {
+                down(center)
+                repeat(12) { moveBy(Offset(0f, -60f)) }
+                up()
+            }
+            run(900)
         }
     }
 
