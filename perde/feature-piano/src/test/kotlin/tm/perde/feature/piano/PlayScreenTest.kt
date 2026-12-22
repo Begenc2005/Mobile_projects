@@ -1,7 +1,13 @@
 package tm.perde.feature.piano
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -14,6 +20,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -441,5 +448,29 @@ class PlayScreenTest {
         compose.mainClock.advanceTimeBy(100)
         assertEquals(Groove.Rock, saved.groove)
         assertEquals(listOf("start"), log)
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w866dp-h387dp-xhdpi")
+    fun turningThePhoneKeepsTheSizeOfTheKeys() {
+        var width by mutableStateOf(387.dp)
+        compose.setContent {
+            PerdeTheme { Box(Modifier.width(width)) { PlayContent(PlayUiState(audio = AudioState.Running), stage, sink, { 1 }, PlayActions()) } }
+        }
+        fun keys(): Int {
+            sink.played.clear()
+            compose.onNodeWithContentDescription("Piano keyboard", substring = true).performTouchInput {
+                down(Offset(2f, height * 0.9f))
+                up()
+                down(Offset(this.width - 2f, height * 0.9f))
+                up()
+            }
+            return (sink.played.first()..sink.played.last()).count { !isBlackKey(it) }
+        }
+        assertEquals(8f, keys().toFloat(), 1f)
+        width = 866.dp
+        compose.waitForIdle()
+        assertEquals(17.5f, keys().toFloat(), 1.5f)
+        assertTrue(60 in sink.played.first()..sink.played.last())
     }
 }

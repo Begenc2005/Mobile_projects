@@ -71,6 +71,7 @@ class PlayingTest {
     private fun waitFor(what: String, condition: () -> Boolean) {
         val end = SystemClock.uptimeMillis() + 20_000
         while (!condition()) {
+            if (SystemClock.uptimeMillis() >= end) screenshot("failed waiting for $what")
             assertTrue("timed out waiting for $what: ${report()}", SystemClock.uptimeMillis() < end)
             frame()
         }

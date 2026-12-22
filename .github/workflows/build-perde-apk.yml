@@ -97,7 +97,10 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Build test and release APKs
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :core-audio:assembleDebugAndroidTest :app:assembleRelease
+        # Downloading the libraries fails now and then; what has arrived is kept for the next try.
+        run: |
+          build() { ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :core-audio:assembleDebugAndroidTest :app:assembleRelease; }
+          build || { sleep 20; build; } || { sleep 60; build; }
 
       - name: Run on an emulator
         uses: reactivecircus/android-emulator-runner@v2

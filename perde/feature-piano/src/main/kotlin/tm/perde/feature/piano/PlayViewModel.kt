@@ -198,7 +198,11 @@ class PlayViewModel @Inject constructor(
     }
 
     /** Called for every frame. Returns whether something needs the next one. */
-    fun frame(nanos: Long): Boolean = looper.frame(nanos) || local.value.metronome
+    fun frame(): Boolean {
+        // The clock of touches and sound, which the loop was recorded with.
+        val looping = looper.frame(System.nanoTime())
+        return looping || local.value.metronome
+    }
 
     fun openLooper(open: Boolean) {
         if (!open) looper.clear()

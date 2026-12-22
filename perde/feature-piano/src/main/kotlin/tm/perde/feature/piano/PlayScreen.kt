@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -138,7 +139,7 @@ fun PlayScreen(
         }
         onDispose { viewModel.tick = {} }
     }
-    StageLoop(viewModel.stage, viewModel::loudness, viewModel::frame)
+    StageLoop(viewModel.stage, viewModel::loudness, onFrame = { viewModel.frame() })
     LaunchedEffect(state.metronome) { viewModel.stage.wake() }
     PlayContent(
         state = state,
@@ -220,6 +221,7 @@ internal fun PlayContent(
             val second = rememberSaveable(saver = KeyboardViewport.Saver) {
                 KeyboardViewport(KeyboardGeometry.whiteIndexOf(60) - visible * 0.42f - 10f, visible)
             }
+            KeepKeyWidth(maxWidth, main, second)
             val single = preferences.layout == KeyboardLayout.Single
             val keyLength: Dp = if (single) {
                 minOf(maxHeight * 0.5f, 330.dp)
@@ -263,6 +265,24 @@ internal fun PlayContent(
             onClose = { panel = null },
         )
         Message(state.message, actions, Modifier.align(Alignment.TopCenter))
+    }
+}
+
+/**
+ * Keys stay as wide as they are when the window changes. It matters from the start: some phones lay
+ * the screen out upright for a moment before they turn it.
+ */
+@Composable
+private fun KeepKeyWidth(width: Dp, vararg viewports: KeyboardViewport) {
+    var before by rememberSaveable { mutableFloatStateOf(width.value) }
+    SideEffect {
+        if (width.value == before) return@SideEffect
+        val ratio = width.value / before
+        before = width.value
+        for (v in viewports) {
+            val visible = v.visibleWhites * ratio
+            v.show(v.firstWhite + 0.42f * (v.visibleWhites - visible), visible)
+        }
     }
 }
 
