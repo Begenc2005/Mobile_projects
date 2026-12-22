@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <string>
 #include <vector>
 
 /** Just enough of a test framework to stay dependency-free. */
@@ -41,11 +42,14 @@ struct Register {
 
 #define CHECK(cond) CHECK_MSG(cond, " ")
 
-inline int runAllTests() {
+/** Runs the tests whose name contains `filter`. */
+inline int runAllTests(const std::string& filter = "") {
     for (const TestCase& test : testCases()) {
+        if (std::string(test.name).find(filter) == std::string::npos) continue;
         const int before = gFailures;
         test.body();
         std::printf("%s %s\n", gFailures == before ? "ok  " : "FAIL", test.name);
+        std::fflush(stdout);
     }
     std::printf("%zu tests, %d failed checks\n", testCases().size(), gFailures);
     return gFailures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

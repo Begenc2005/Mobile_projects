@@ -83,19 +83,15 @@ float PianoVoice::nextNoise() noexcept {
 }
 
 void PianoVoice::start(int note, float velocity, float a4Hz, float sampleRate,
-                       uint32_t serial) noexcept {
+                       uint32_t seed) noexcept {
     note = std::clamp(note, kLowestNote, kHighestNote);
     const float v = std::clamp(velocity, 0.01f, 1.0f);
 
     mPrompt.clear();
     mAfter.clear();
     mNote = note;
-    mSerial = serial;
     mSampleRate = sampleRate;
-    mActive = true;
-    mKeyDown = true;
     mDamped = false;
-    mFading = false;
 
     const float f0 = a4Hz * std::exp2(static_cast<float>(note - 69) / 12.0f);
     const float b = inharmonicity(note);
@@ -156,11 +152,9 @@ void PianoVoice::start(int note, float velocity, float a4Hz, float sampleRate,
     mAttackCoef = 1.0f - std::exp(-1.0f / (contact * sampleRate));
     mEnvelope = 1.0f;
     mEnvelopeCoef = 1.0f;
-    mFade = 1.0f;
-    mFadeStep = 0.0f;
 
     // Felt-on-string and key-bed knock.
-    mNoiseState = 0x9E3779B9u ^ (static_cast<uint32_t>(note) * 2654435761u) ^ (serial * 40503u);
+    mNoiseState = 0x9E3779B9u ^ (static_cast<uint32_t>(note) * 2654435761u) ^ (seed * 40503u);
     if (mNoiseState == 0) mNoiseState = 1;
     mNoiseGain = kVoiceGain * 0.55f * std::pow(v, 1.7f);
     mNoiseDecay = std::exp(-1.0f / (0.011f * sampleRate));
@@ -177,10 +171,6 @@ void PianoVoice::start(int note, float velocity, float a4Hz, float sampleRate,
     };
     pan(place * 0.55f, mPromptL, mPromptR);
     pan(place * 0.55f + ((note & 1) ? 0.28f : -0.28f), mAfterL, mAfterR);
-
-    mLevel = loudness;
-    mLastLeft = 0.0f;
-    mLastRight = 0.0f;
 }
 
 void PianoVoice::damp() noexcept {
@@ -191,25 +181,7 @@ void PianoVoice::damp() noexcept {
     mEnvelopeCoef = std::exp(-kLn1000 / (t60 * mSampleRate));
 }
 
-void PianoVoice::keyUp(bool sustainDown) noexcept {
-    mKeyDown = false;
-    if (!sustainDown) damp();
-}
-
-void PianoVoice::pedalUp() noexcept {
-    if (!mKeyDown) damp();
-}
-
-void PianoVoice::fadeOut(float seconds) noexcept {
-    const float step = 1.0f / std::max(1.0f, seconds * mSampleRate);
-    mFading = true;
-    mKeyDown = false;
-    mFadeStep = std::max(mFadeStep, step);
-}
-
-void PianoVoice::renderAdd(float* left, float* right, int frames) noexcept {
-    if (!mActive) return;
-
+float PianoVoice::renderAdd(float* left, float* right, int frames) noexcept {
     alignas(32) float prompt[kMaxBlock];
     alignas(32) float after[kMaxBlock];
     mPrompt.render(prompt, frames);
@@ -217,16 +189,11 @@ void PianoVoice::renderAdd(float* left, float* right, int frames) noexcept {
 
     float attack = mAttack;
     float envelope = mEnvelope;
-    float fade = mFade;
     float noiseGain = mNoiseGain;
-    float l = mLastLeft;
-    float r = mLastRight;
     const bool noisy = noiseGain > 1.0e-6f;
-
     for (int i = 0; i < frames; ++i) {
         attack += (1.0f - attack) * mAttackCoef;
         envelope *= mEnvelopeCoef;
-        fade = std::max(0.0f, fade - mFadeStep);
         float knock = 0.0f;
         if (noisy) {
             mNoiseLp1 += (nextNoise() - mNoiseLp1) * mNoiseLpCoef;
@@ -234,29 +201,17 @@ void PianoVoice::renderAdd(float* left, float* right, int frames) noexcept {
             knock = mNoiseLp2 * noiseGain;
             noiseGain *= mNoiseDecay;
         }
-        const float gain = attack * envelope * fade;
-        l = gain * (prompt[i] * mPromptL + after[i] * mAfterL + knock);
-        r = gain * (prompt[i] * mPromptR + after[i] * mAfterR + knock);
-        left[i] += l;
-        right[i] += r;
+        const float gain = attack * envelope;
+        left[i] += gain * (prompt[i] * mPromptL + after[i] * mAfterL + knock);
+        right[i] += gain * (prompt[i] * mPromptR + after[i] * mAfterR + knock);
     }
-
     mAttack = attack;
     mEnvelope = envelope;
-    mFade = fade;
     mNoiseGain = noisy ? noiseGain : 0.0f;
-    mLastLeft = l;
-    mLastRight = r;
 
-    const float energy = mPrompt.prune() + mAfter.prune();
-    mLevel = std::sqrt(energy) * envelope * fade;
-    const bool silent = (mPrompt.count == 0 && mAfter.count == 0 && mNoiseGain < 1.0e-5f);
-    if (fade <= 0.0f || silent || (mDamped && mLevel < 1.0e-5f)) {
-        mActive = false;
-        mLevel = 0.0f;
-        mLastLeft = 0.0f;
-        mLastRight = 0.0f;
-    }
+    const float level = std::sqrt(mPrompt.prune() + mAfter.prune()) * envelope;
+    if (mPrompt.count == 0 && mAfter.count == 0 && mNoiseGain < 1.0e-5f) return 0.0f;
+    return mDamped && level < 1.0e-5f ? 0.0f : std::max(level, 1.0e-6f);
 }
 
 }  // namespace perde

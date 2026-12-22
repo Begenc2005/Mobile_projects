@@ -9,7 +9,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(ENGINE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../main/cpp)
 find_package(Threads REQUIRED)
 
-add_library(perde_engine STATIC ${ENGINE_DIR}/piano_engine.cpp ${ENGINE_DIR}/piano_voice.cpp)
+add_library(perde_engine STATIC
+        ${ENGINE_DIR}/instrument.cpp
+        ${ENGINE_DIR}/offline_renderer.cpp
+        ${ENGINE_DIR}/piano_engine.cpp
+        ${ENGINE_DIR}/piano_voice.cpp
+        ${ENGINE_DIR}/sample_voice.cpp
+        ${ENGINE_DIR}/third_party/vorbis_decoder.cpp)
+target_link_libraries(perde_engine PUBLIC Threads::Threads)
 target_include_directories(perde_engine PUBLIC ${ENGINE_DIR})
 target_compile_options(perde_engine PUBLIC -Wall -Wextra -Werror)
 target_compile_options(perde_engine PRIVATE -O3 -fno-math-errno -fassociative-math
@@ -37,3 +44,8 @@ enable_testing()
 add_test(NAME engine COMMAND engine_test)
 add_test(NAME queue COMMAND queue_test)
 add_test(NAME queue_tsan COMMAND queue_test_tsan)
+
+add_executable(instrument_test instrument_test.cpp)
+target_link_libraries(instrument_test perde_engine)
+add_test(NAME instruments COMMAND instrument_test
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../main/assets/instruments)

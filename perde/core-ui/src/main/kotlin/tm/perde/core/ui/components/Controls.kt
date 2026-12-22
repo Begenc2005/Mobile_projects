@@ -1,0 +1,285 @@
+package tm.perde.core.ui.components
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import tm.perde.core.ui.theme.LocalPerdeColors
+
+private val PillShape = RoundedCornerShape(10.dp)
+
+/** Icon button for the rail over the stage; [active] fills it. */
+@Composable
+fun RailIcon(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+    tint: Color? = null,
+) {
+    val colors = LocalPerdeColors.current
+    IconButton(
+        onClick = onClick,
+        modifier = modifier,
+        colors = IconButtonDefaults.iconButtonColors(
+            containerColor = if (active) colors.accent else Color.Transparent,
+            contentColor = if (active) colors.onAccent else tint ?: colors.text,
+        ),
+    ) { Icon(painterResource(icon), contentDescription = label) }
+}
+
+/** Compact button with an optional icon. [strong] marks the main action of a screen. */
+@Composable
+fun Pill(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
+    strong: Boolean = false,
+    enabled: Boolean = true,
+) {
+    val colors = LocalPerdeColors.current
+    val content = if (strong) colors.onAccent else colors.text
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        shape = PillShape,
+        color = if (strong) colors.accent else colors.panel.copy(alpha = 0.86f),
+        contentColor = if (enabled) content else content.copy(alpha = 0.45f),
+        border = if (strong) null else BorderStroke(1.dp, colors.panelLine),
+    ) {
+        Row(
+            Modifier.defaultMinSize(minHeight = 38.dp).padding(PaddingValues(horizontal = 14.dp)),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                text,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** An on/off pill, for pedals and the like. */
+@Composable
+fun TogglePill(text: String, on: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalPerdeColors.current
+    Surface(
+        modifier = modifier.toggleable(on, role = Role.Switch, onValueChange = onToggle),
+        shape = PillShape,
+        color = if (on) colors.accent else colors.panel.copy(alpha = 0.86f),
+        contentColor = if (on) colors.onAccent else colors.text,
+        border = BorderStroke(1.dp, if (on) colors.accent else colors.panelLine),
+    ) {
+        Row(
+            Modifier.defaultMinSize(minWidth = 76.dp, minHeight = 36.dp).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) { Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+    }
+}
+
+/** One of several full-width options in a panel. */
+@Composable
+fun OptionRow(title: String, selected: Boolean, onSelect: () -> Unit, leading: @Composable () -> Unit = {}) {
+    val colors = LocalPerdeColors.current
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp)
+            .selectable(selected, role = Role.RadioButton, onClick = onSelect),
+        shape = PillShape,
+        color = if (selected) colors.accent else Color.Transparent,
+        contentColor = if (selected) colors.onAccent else colors.text,
+    ) {
+        Row(
+            Modifier.defaultMinSize(minHeight = 44.dp).padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leading()
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+@Composable
+fun PanelSection(title: String, hint: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (hint != null) {
+            Text(
+                hint,
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalPerdeColors.current.textMuted,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        content()
+    }
+}
+
+@Composable
+fun <T> Choice(options: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
+    val colors = LocalPerdeColors.current
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                icon = { },
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = colors.accent,
+                    activeContentColor = colors.onAccent,
+                    inactiveContainerColor = colors.panel,
+                    inactiveContentColor = colors.text,
+                ),
+                label = {
+                    Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
+            )
+        }
+    }
+}
+
+/** [onChange] follows the finger; [onDone] comes once, when the finger lifts. */
+@Composable
+fun LabeledSlider(
+    title: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    format: @Composable (Float) -> String,
+    onChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    onDone: (Float) -> Unit = {},
+) {
+    val colors = LocalPerdeColors.current
+    val slider = remember(value, range) { SliderState(value = value, trackRange = range) }
+    val shown = format(slider.value)
+    Column(modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Row {
+            Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(shown, style = MaterialTheme.typography.labelLarge, color = colors.textMuted)
+        }
+        Slider(
+            state = slider,
+            onValueChange = {
+                slider.value = it
+                onChange(it)
+            },
+            onValueChangeFinished = { onDone(slider.value) },
+            colors = SliderDefaults.colors(inactiveTrackColor = colors.panelLine),
+            modifier = Modifier.semantics {
+                contentDescription = title
+                stateDescription = shown
+            },
+        )
+    }
+}
+
+@Composable
+fun SwitchRow(title: String, on: Boolean, onToggle: (Boolean) -> Unit, hint: String? = null) {
+    val colors = LocalPerdeColors.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(on, role = Role.Switch, onValueChange = onToggle)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (hint != null) {
+                Text(hint, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
+            }
+        }
+        Switch(
+            checked = on,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = colors.accent,
+                checkedThumbColor = colors.onAccent,
+                uncheckedTrackColor = colors.panel,
+                uncheckedBorderColor = colors.panelLine,
+                uncheckedThumbColor = colors.textMuted,
+            ),
+        )
+    }
+}
+
+/** A number with a button on each side. */
+@Composable
+fun Stepper(
+    value: String,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    @DrawableRes minus: Int,
+    @DrawableRes plus: Int,
+    minusLabel: String,
+    plusLabel: String,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onMinus) { Icon(painterResource(minus), minusLabel) }
+        Text(
+            value,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.defaultMinSize(minWidth = 64.dp),
+            textAlign = TextAlign.Center,
+        )
+        IconButton(onClick = onPlus) { Icon(painterResource(plus), plusLabel) }
+    }
+}

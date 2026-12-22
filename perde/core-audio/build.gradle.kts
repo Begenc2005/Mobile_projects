@@ -23,6 +23,7 @@ android {
 }
 
 dependencies {
+    api(project(":core-midi"))
     implementation(libs.oboe)
     implementation(libs.androidx.core)
     implementation(libs.kotlinx.coroutines.android)

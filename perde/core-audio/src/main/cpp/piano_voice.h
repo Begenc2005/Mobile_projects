@@ -21,32 +21,13 @@ constexpr int kMaxBlock = 64;
  */
 class PianoVoice {
 public:
-    void start(int note, float velocity, float a4Hz, float sampleRate, uint32_t serial) noexcept;
+    void start(int note, float velocity, float a4Hz, float sampleRate, uint32_t seed) noexcept;
 
-    /** Key went up. The voice keeps sounding if the sustain pedal is held. */
-    void keyUp(bool sustainDown) noexcept;
+    /** The damper falls back on the string. */
+    void damp() noexcept;
 
-    /** Sustain pedal went up: damp the string unless its key is still held. */
-    void pedalUp() noexcept;
-
-    /** Fades to silence over the given time; used for stealing, retriggering and panic. */
-    void fadeOut(float seconds) noexcept;
-
-    /** Stops at once. Read lastLeft()/lastRight() first to compensate for the step. */
-    void kill() noexcept { mActive = false; }
-
-    /** Adds `frames` (<= kMaxBlock) samples to the two mix buffers. */
-    void renderAdd(float* left, float* right, int frames) noexcept;
-
-    bool active() const noexcept { return mActive; }
-    bool fading() const noexcept { return mFading; }
-    bool keyDown() const noexcept { return mKeyDown; }
-    bool damped() const noexcept { return mDamped; }
-    int note() const noexcept { return mNote; }
-    uint32_t serial() const noexcept { return mSerial; }
-    float level() const noexcept { return mLevel; }
-    float lastLeft() const noexcept { return mLastLeft; }
-    float lastRight() const noexcept { return mLastRight; }
+    /** Adds `frames` (<= kMaxBlock) samples and returns the current level, 0 when finished. */
+    float renderAdd(float* left, float* right, int frames) noexcept;
 
 private:
     static constexpr int kLanes = 8;
@@ -66,26 +47,19 @@ private:
         float prune() noexcept;
     };
 
-    void damp() noexcept;
     float nextNoise() noexcept;
 
     ModeBank mPrompt{};
     ModeBank mAfter{};
 
-    bool mActive{false};
-    bool mKeyDown{false};
     bool mDamped{false};
-    bool mFading{false};
     int mNote{0};
-    uint32_t mSerial{0};
     float mSampleRate{48000.0f};
 
     float mAttack{0.0f};
     float mAttackCoef{0.0f};
     float mEnvelope{1.0f};
     float mEnvelopeCoef{1.0f};
-    float mFadeStep{0.0f};
-    float mFade{1.0f};
 
     uint32_t mNoiseState{1};
     float mNoiseGain{0.0f};
@@ -95,8 +69,6 @@ private:
     float mNoiseLp2{0.0f};
 
     float mPromptL{0.0f}, mPromptR{0.0f}, mAfterL{0.0f}, mAfterR{0.0f};
-    float mLevel{0.0f};
-    float mLastLeft{0.0f}, mLastRight{0.0f};
 };
 
 }  // namespace perde

@@ -1,8 +1,13 @@
 package tm.perde.feature.piano
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,269 +18,405 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import tm.perde.core.audio.AudioState
-import tm.perde.core.audio.NoteSink
+import tm.perde.core.audio.Pedal
+import tm.perde.core.audio.SoundSettings
 import tm.perde.core.midi.NoteNaming
-import tm.perde.core.midi.PianoRange
+import tm.perde.core.midi.NoteSink
 import tm.perde.core.midi.octaveOf
 import tm.perde.core.midi.pitchName
 import tm.perde.core.ui.R as CoreR
+import tm.perde.core.ui.components.Pill
+import tm.perde.core.ui.components.RailIcon
+import tm.perde.core.ui.components.TogglePill
+import tm.perde.core.ui.keyboard.KeyboardGeometry
+import tm.perde.core.ui.keyboard.KeyboardViewport
+import tm.perde.core.ui.keyboard.MiniMap
+import tm.perde.core.ui.keyboard.PianoKeyboard
+import tm.perde.core.ui.preferences.KeyboardLayout
+import tm.perde.core.ui.preferences.PlayerPreferences
+import tm.perde.core.ui.stage.Stage
+import tm.perde.core.ui.stage.StageLoop
+import tm.perde.core.ui.stage.StageState
 import tm.perde.core.ui.theme.BodoniModa
 import tm.perde.core.ui.theme.LocalPerdeColors
-import tm.perde.core.ui.theme.PerdeColors
-import tm.perde.feature.piano.keyboard.KeyboardGeometry
-import tm.perde.feature.piano.keyboard.PianoKeyboard
 
 @Serializable
 data object PlayRoute
 
-private val WHITE_KEY_WIDTH = 52.dp
-private val MAX_KEY_LENGTH = 340.dp
-private const val MIN_VISIBLE_WHITES = 7
+private val WHITE_KEY_WIDTH = 50.dp
 
 @Composable
-fun PlayScreen(onOpenSettings: () -> Unit, viewModel: PlayViewModel = hiltViewModel()) {
+fun PlayScreen(
+    onOpenSongs: () -> Unit,
+    onOpenLibrary: () -> Unit,
+    onOpenSettings: () -> Unit,
+    viewModel: PlayViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleStartEffect(viewModel) {
+        viewModel.onShown()
+        onStopOrDispose { viewModel.onHidden() }
+    }
+    val pickSoundFont = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.importSoundFont(uri)
+    }
+    StageLoop(viewModel.stage, viewModel::loudness, onFrame = { state.metronome })
+    LaunchedEffect(state.metronome) { viewModel.stage.wake() }
     PlayContent(
         state = state,
+        stage = viewModel.stage,
         notes = viewModel.notes,
-        onShiftOctave = viewModel::shiftOctave,
-        onToggleSustain = viewModel::toggleSustain,
-        onOpenSettings = onOpenSettings,
+        beat = viewModel::beat,
+        actions = remember(viewModel, onOpenSongs, onOpenLibrary, onOpenSettings) {
+            PlayActions(
+                openSongs = onOpenSongs,
+                openLibrary = onOpenLibrary,
+                openSettings = onOpenSettings,
+                setPedal = viewModel::setPedal,
+                toggleRecording = viewModel::toggleRecording,
+                toggleMetronome = viewModel::toggleMetronome,
+                change = viewModel::change,
+                preview = viewModel::preview,
+                pickSoundFont = { pickSoundFont.launch(arrayOf("*/*")) },
+                messageShown = viewModel::messageShown,
+            )
+        },
     )
 }
+
+class PlayActions(
+    val openSongs: () -> Unit = {},
+    val openLibrary: () -> Unit = {},
+    val openSettings: () -> Unit = {},
+    val setPedal: (Pedal, Boolean) -> Unit = { _, _ -> },
+    val toggleRecording: () -> Unit = {},
+    val toggleMetronome: () -> Unit = {},
+    val change: ((PlayerPreferences) -> PlayerPreferences) -> Unit = {},
+    val preview: (SoundSettings) -> Unit = {},
+    val pickSoundFont: () -> Unit = {},
+    val messageShown: () -> Unit = {},
+)
+
+internal enum class Panel { Instruments, Sound, Keyboard, Metronome }
 
 @Composable
 internal fun PlayContent(
     state: PlayUiState,
+    stage: StageState,
     notes: NoteSink,
-    onShiftOctave: (octaves: Int, visibleWhites: Int) -> Unit,
-    onToggleSustain: () -> Unit,
-    onOpenSettings: () -> Unit,
+    beat: () -> Int,
+    actions: PlayActions,
+    initialPanel: Panel? = null,
 ) {
     val colors = LocalPerdeColors.current
-    BoxWithConstraints(
-        Modifier
-            .fillMaxSize()
-            .background(colors.lacquer)
-            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
-    ) {
-        val visibleWhites = visibleWhitesFor(maxWidth)
-        val firstWhite =
-            (state.firstWhite ?: defaultFirstWhite(visibleWhites))
-                .coerceIn(0, PianoRange.WHITE_COUNT - visibleWhites)
-        val landscape = maxWidth > maxHeight
-        val keyLength =
-            (maxHeight * if (landscape) 0.68f else 0.46f).coerceAtMost(MAX_KEY_LENGTH)
+    val preferences = state.preferences
+    var panel by rememberSaveable { mutableStateOf(initialPanel) }
+    // Keeps the last panel's content while it slides out.
+    var shownPanel by remember { mutableStateOf(initialPanel ?: Panel.Instruments) }
 
-        Column(Modifier.fillMaxSize()) {
-            Column(Modifier.weight(1f).fillMaxWidth().lacquer(colors)) {
-                ControlRail(
-                    state = state,
-                    firstWhite = firstWhite,
-                    visibleWhites = visibleWhites,
-                    onShiftOctave = { onShiftOctave(it, visibleWhites) },
-                    onToggleSustain = onToggleSustain,
-                    onOpenSettings = onOpenSettings,
-                )
-                MakersName(Modifier.weight(1f).fillMaxWidth())
+    Box(Modifier.fillMaxSize().background(colors.lacquer)) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+        ) {
+            val visible = (maxWidth / WHITE_KEY_WIDTH).coerceIn(7f, 30f)
+            // Middle C sits near the center; a second row starts out an octave and a half lower.
+            val main = rememberSaveable(saver = KeyboardViewport.Saver) {
+                KeyboardViewport(KeyboardGeometry.whiteIndexOf(60) - visible * 0.42f, visible)
             }
-            PianoKeyboard(
-                notes = notes,
-                firstWhite = firstWhite.toFloat(),
-                visibleWhites = visibleWhites.toFloat(),
-                naming = state.naming,
-                touchCurve = state.touchCurve,
-                description = stringResource(
-                    R.string.keyboard_description,
-                    rangeName(firstWhite, state.naming),
-                    rangeName(firstWhite + visibleWhites - 1, state.naming),
-                ),
-                modifier = Modifier.fillMaxWidth().height(keyLength),
-            )
+            val second = rememberSaveable(saver = KeyboardViewport.Saver) {
+                KeyboardViewport(KeyboardGeometry.whiteIndexOf(60) - visible * 0.42f - 10f, visible)
+            }
+            val single = preferences.layout == KeyboardLayout.Single
+            val keyLength: Dp = if (single) {
+                minOf(maxHeight * 0.5f, 330.dp)
+            } else {
+                minOf(maxHeight * 0.355f, 250.dp)
+            }
+            Column(Modifier.fillMaxSize()) {
+                if (preferences.layout == KeyboardLayout.Duet) {
+                    // The partner sits opposite, so this row is turned around for them.
+                    Keys(notes, stage, second, preferences, Modifier.fillMaxWidth().height(keyLength).graphicsLayer { rotationZ = 180f })
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Stage(stage, if (preferences.layout == KeyboardLayout.Double) second else main, Modifier.fillMaxSize())
+                    Rail(
+                        state = state,
+                        actions = actions,
+                        stage = stage,
+                        beat = beat,
+                        onPanel = {
+                            shownPanel = it
+                            panel = it
+                        },
+                    )
+                    if (single) {
+                        StageCenter(state, Modifier.align(Alignment.Center).padding(top = 40.dp))
+                    }
+                }
+                if (preferences.layout == KeyboardLayout.Double) {
+                    Keys(notes, stage, second, preferences, Modifier.fillMaxWidth().height(keyLength))
+                }
+                PedalRow(state, actions, main, stage)
+                Keys(notes, stage, main, preferences, Modifier.fillMaxWidth().height(keyLength))
+            }
         }
+        PlayPanel(
+            panel = panel,
+            shown = shownPanel,
+            state = state,
+            actions = actions,
+            onClose = { panel = null },
+        )
+        Message(state.message, actions, Modifier.align(Alignment.TopCenter))
     }
 }
 
-internal fun visibleWhitesFor(width: Dp): Int =
-    (width / WHITE_KEY_WIDTH).roundToInt().coerceIn(MIN_VISIBLE_WHITES, PianoRange.WHITE_COUNT)
-
-/** Range labels need a name even when the keys themselves are unlabeled. */
-private fun rangeName(white: Int, naming: NoteNaming): String {
-    val note = KeyboardGeometry.whiteNoteAt(white)
-    return pitchName(note, if (naming == NoteNaming.Off) NoteNaming.Letters else naming) +
-        octaveOf(note)
+@Composable
+private fun Keys(
+    notes: NoteSink,
+    stage: StageState,
+    viewport: KeyboardViewport,
+    preferences: PlayerPreferences,
+    modifier: Modifier,
+) {
+    val first = KeyboardGeometry.whiteNoteAt(viewport.firstWhite.roundToInt())
+    val last = KeyboardGeometry.whiteNoteAt((viewport.firstWhite + viewport.visibleWhites).roundToInt() - 1)
+    PianoKeyboard(
+        notes = notes,
+        stage = stage,
+        viewport = viewport,
+        naming = preferences.naming,
+        touchCurve = preferences.touchCurve,
+        description = stringResource(
+            R.string.keyboard_description,
+            keyName(first, preferences.naming),
+            keyName(last, preferences.naming),
+        ),
+        modifier = modifier,
+    )
 }
 
+/** Descriptions need a name even when the keys themselves are unlabeled. */
+private fun keyName(note: Int, naming: NoteNaming): String =
+    pitchName(note, if (naming == NoteNaming.Off) NoteNaming.Letters else naming) + octaveOf(note)
+
 @Composable
-private fun ControlRail(
+private fun Rail(
     state: PlayUiState,
-    firstWhite: Int,
-    visibleWhites: Int,
-    onShiftOctave: (Int) -> Unit,
-    onToggleSustain: () -> Unit,
-    onOpenSettings: () -> Unit,
+    actions: PlayActions,
+    stage: StageState,
+    beat: () -> Int,
+    onPanel: (Panel) -> Unit,
 ) {
     val colors = LocalPerdeColors.current
     Row(
-        modifier = Modifier
+        Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-            .padding(horizontal = 8.dp, vertical = 2.dp),
+            .padding(horizontal = 10.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = { onShiftOctave(-1) }, enabled = firstWhite > 0) {
-            Icon(
-                painterResource(CoreR.drawable.ic_chevron_left),
-                contentDescription = stringResource(R.string.octave_down),
-            )
-        }
-        Text(
-            text = stringResource(
-                R.string.visible_range,
-                rangeName(firstWhite, state.naming),
-                rangeName(firstWhite + visibleWhites - 1, state.naming),
-            ),
-            style = MaterialTheme.typography.labelLarge,
-            color = colors.text,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            modifier = Modifier.widthIn(min = 84.dp),
+        Pill(stringResource(R.string.songs), actions.openSongs, icon = CoreR.drawable.ic_songs, strong = true)
+        Spacer(Modifier.width(8.dp))
+        Pill(
+            stringResource(state.preferences.instrument.label),
+            { onPanel(Panel.Instruments) },
+            Modifier.widthIn(max = 190.dp),
         )
-        IconButton(
-            onClick = { onShiftOctave(1) },
-            enabled = firstWhite + visibleWhites < PianoRange.WHITE_COUNT,
-        ) {
-            Icon(
-                painterResource(CoreR.drawable.ic_chevron_right),
-                contentDescription = stringResource(R.string.octave_up),
+        if (state.loading < 1f) {
+            CircularProgressIndicator(
+                progress = { state.loading },
+                color = colors.accent,
+                trackColor = colors.panelLine,
+                strokeWidth = 2.5.dp,
+                modifier = Modifier.padding(start = 10.dp).size(20.dp),
             )
         }
-        Box(Modifier.weight(1f).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-            AudioNotice(state.audio)
-        }
-        FilterChip(
-            selected = state.sustain,
-            onClick = onToggleSustain,
-            label = { Text(stringResource(R.string.sustain)) },
-            colors = FilterChipDefaults.filterChipColors(
-                containerColor = colors.panel,
-                labelColor = colors.text,
-                selectedContainerColor = colors.brass,
-                selectedLabelColor = colors.onBrass,
-            ),
+        Spacer(Modifier.weight(1f))
+        RailIcon(CoreR.drawable.ic_library, stringResource(R.string.my_music), actions.openLibrary)
+        RailIcon(
+            if (state.recording) CoreR.drawable.ic_stop else CoreR.drawable.ic_record,
+            stringResource(if (state.recording) R.string.stop_recording else R.string.record),
+            actions.toggleRecording,
+            tint = Color(0xFFFF5A4F),
         )
-        IconButton(onClick = onOpenSettings) {
-            Icon(
-                painterResource(CoreR.drawable.ic_tune),
-                contentDescription = stringResource(R.string.settings),
+        Box(contentAlignment = Alignment.Center) {
+            RailIcon(
+                CoreR.drawable.ic_metronome,
+                stringResource(R.string.metronome),
+                { onPanel(Panel.Metronome) },
+                active = state.metronome,
             )
+            if (state.metronome) BeatDots(state.preferences.beatsPerBar, beat, stage, Modifier.align(Alignment.BottomCenter))
         }
+        RailIcon(CoreR.drawable.ic_keyboard, stringResource(R.string.keyboard), { onPanel(Panel.Keyboard) })
+        RailIcon(CoreR.drawable.ic_sound, stringResource(R.string.sound), { onPanel(Panel.Sound) })
+        RailIcon(CoreR.drawable.ic_tune, stringResource(R.string.settings), actions.openSettings)
     }
 }
 
-/** Only speaks up when the piano cannot be heard, and says what to do about it. */
 @Composable
-private fun AudioNotice(audio: AudioState) {
-    val message = when (audio) {
-        AudioState.Interrupted -> R.string.audio_interrupted
-        AudioState.Unavailable -> R.string.audio_unavailable
-        AudioState.Starting, AudioState.Running, AudioState.Stopped -> null
-    }
-    AnimatedVisibility(visible = message != null, enter = fadeIn(), exit = fadeOut()) {
-        Text(
-            text = message?.let { stringResource(it) }.orEmpty(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = LocalPerdeColors.current.text,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-    }
-}
-
-/** The polished board above the keys: dark, with a soft lamp reflection on its curve. */
-private fun Modifier.lacquer(colors: PerdeColors): Modifier = drawBehind {
-    drawRect(
-        Brush.verticalGradient(
-            0f to colors.lacquer,
-            0.75f to colors.lacquerSheen,
-            1f to colors.lacquer,
-        ),
-    )
-    drawRect(
-        Brush.horizontalGradient(
-            0.1f to Color.Transparent,
-            0.5f to colors.text.copy(alpha = 0.05f),
-            0.9f to Color.Transparent,
-        ),
-    )
-}
-
-/** The maker's name, inlaid in brass where a real piano has it. */
-@Composable
-private fun MakersName(modifier: Modifier = Modifier) {
+private fun BeatDots(beats: Int, beat: () -> Int, stage: StageState, modifier: Modifier) {
     val colors = LocalPerdeColors.current
-    BoxWithConstraints(modifier, contentAlignment = Alignment.BottomCenter) {
-        val nameSize = min(maxHeight * 0.42f, 34.dp)
-        val nameInset = min(maxHeight * 0.2f, 18.dp)
-        // Part of the instrument's finish, so it follows the board, not the font size setting.
-        val nameSp = with(LocalDensity.current) { nameSize.toSp() }
-        if (nameSize >= 14.dp) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Bottom,
-            ) {
-                Text(
-                    text = "Perde",
-                    fontFamily = BodoniModa,
-                    fontSize = nameSp,
-                    lineHeight = nameSp * 1.1f,
-                    letterSpacing = 1.5.sp,
-                    color = colors.brass,
-                    modifier = Modifier.clearAndSetSemantics { },
+    Spacer(
+        modifier.size(width = 40.dp, height = 6.dp).drawBehind {
+            stage.frame
+            val now = beat()
+            val step = size.width / beats
+            for (i in 0 until beats) {
+                drawCircle(
+                    if (i == now) colors.accent else colors.textMuted,
+                    if (i == now) 3.dp.toPx() else 1.5.dp.toPx(),
+                    Offset(step * (i + 0.5f), size.height / 2),
                 )
-                Spacer(Modifier.height(nameInset))
             }
+        },
+    )
+}
+
+/** The chord that is being played, or a notice when the piano cannot be heard. */
+@Composable
+private fun StageCenter(state: PlayUiState, modifier: Modifier) {
+    val colors = LocalPerdeColors.current
+    val notice = when (state.audio) {
+        AudioState.Interrupted -> stringResource(R.string.audio_interrupted)
+        AudioState.Unavailable -> stringResource(R.string.audio_unavailable)
+        else -> null
+    }
+    if (notice != null) {
+        Text(
+            notice,
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.text,
+            modifier = modifier
+                .background(colors.panel.copy(alpha = 0.9f))
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        return
+    }
+    AnimatedContent(
+        targetState = state.chord?.name(state.preferences.naming),
+        transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(420)) },
+        contentAlignment = Alignment.Center,
+        label = "chord",
+        modifier = modifier,
+    ) { name ->
+        Text(
+            name.orEmpty(),
+            style = TextStyle(
+                fontFamily = BodoniModa,
+                fontSize = 46.sp,
+                color = colors.text,
+                shadow = Shadow(colors.lacquer.copy(alpha = 0.7f), blurRadius = 18f),
+            ),
+        )
+    }
+}
+
+@Composable
+private fun PedalRow(state: PlayUiState, actions: PlayActions, viewport: KeyboardViewport, stage: StageState) {
+    val colors = LocalPerdeColors.current
+    BoxWithConstraints(Modifier.fillMaxWidth().background(colors.lacquer)) {
+        val pedals = if (maxWidth >= 860.dp) Pedal.entries else listOf(Pedal.Sustain)
+        Row(
+            Modifier.height(44.dp).padding(horizontal = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (pedal in pedals) {
+                TogglePill(stringResource(pedal.label), pedal in state.pedals, { actions.setPedal(pedal, it) })
+            }
+            MiniMap(
+                viewport,
+                stage,
+                stringResource(R.string.minimap),
+                Modifier.weight(1f).fillMaxHeight().padding(vertical = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Message(message: PlayMessage?, actions: PlayActions, modifier: Modifier) {
+    val colors = LocalPerdeColors.current
+    var last by remember { mutableStateOf(message) }
+    if (message != null) last = message
+    LaunchedEffect(message) {
+        if (message != null) {
+            delay(5_000)
+            actions.messageShown()
+        }
+    }
+    AnimatedVisibility(message != null, modifier.padding(top = 56.dp), enter = fadeIn(), exit = fadeOut()) {
+        Row(
+            Modifier
+                .background(colors.panel, RoundedCornerShape(12.dp))
+                .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val saved = last is PlayMessage.Saved
+            Text(
+                when (last) {
+                    is PlayMessage.Saved -> stringResource(R.string.recording_saved)
+                    PlayMessage.NothingRecorded -> stringResource(R.string.nothing_recorded)
+                    PlayMessage.SoundFontLoaded -> stringResource(R.string.soundfont_loaded)
+                    PlayMessage.SoundFontFailed, null -> stringResource(R.string.soundfont_failed)
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            if (saved) Pill(stringResource(R.string.listen), actions.openLibrary)
         }
     }
 }

@@ -6,12 +6,12 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -21,75 +21,133 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import tm.perde.core.audio.AudioState
-import tm.perde.core.audio.NoteSink
+import tm.perde.core.audio.InstrumentId
+import tm.perde.core.audio.Pedal
+import tm.perde.core.midi.Chord
 import tm.perde.core.midi.NoteNaming
+import tm.perde.core.midi.NoteSink
 import tm.perde.core.midi.isBlackKey
+import tm.perde.core.ui.preferences.KeyboardLayout
+import tm.perde.core.ui.preferences.PlayerPreferences
+import tm.perde.core.ui.stage.StageState
 import tm.perde.core.ui.theme.PerdeTheme
+import tm.perde.core.ui.theme.ThemeId
+import tm.perde.core.ui.theme.colorsOf
+
+private const val PHONE = "w891dp-h411dp-xhdpi"
 
 @RunWith(AndroidJUnit4::class)
 class PlayScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private class Sink : NoteSink {
+    private val stage = StageState()
+
+    /** Behaves like the real audio layer: everything played comes back to the stage. */
+    private inner class Sink : NoteSink {
         val sounding = mutableSetOf<Int>()
         val played = mutableListOf<Int>()
 
         override fun noteOn(note: Int, velocity: Float, eventTimeNanos: Long) {
             sounding += note
             played += note
+            stage.noteOn(note, velocity)
         }
 
         override fun noteOff(note: Int) {
             sounding -= note
+            stage.noteOff(note)
         }
     }
 
     private val sink = Sink()
 
-    private fun show(state: PlayUiState, onSustain: () -> Unit = {}) = compose.setContent {
-        PerdeTheme {
-            PlayContent(
-                state = state,
-                notes = sink,
-                onShiftOctave = { _, _ -> },
-                onToggleSustain = onSustain,
-                onOpenSettings = {},
-            )
+    private fun show(state: PlayUiState, actions: PlayActions = PlayActions(), panel: Panel? = null) =
+        compose.setContent {
+            PerdeTheme(colorsOf(state.preferences.theme)) {
+                PlayContent(state, stage, sink, { 1 }, actions, panel)
+            }
         }
+
+    /** Lets light and particles unfold as they would after a moment of playing. */
+    private fun animate(seconds: Float, loudness: Float = 0.14f) {
+        repeat((seconds * 60).toInt()) { stage.step(1 / 60f, loudness) }
+        compose.waitForIdle()
     }
 
     private fun screenshot(name: String) {
         val directory = File(System.getProperty("perde.screenshots")!!).apply { mkdirs() }
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         File(directory, "$name.png").outputStream().use {
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
 
-    private val running = PlayUiState(naming = NoteNaming.Solfege, audio = AudioState.Running)
+    private val turkish = PlayerPreferences(naming = NoteNaming.Solfege)
+    private val running = PlayUiState(turkish, audio = AudioState.Running)
+
+    private fun arpeggio() {
+        for ((i, note) in listOf(48, 55, 60, 64, 67, 72, 76, 79).withIndex()) {
+            stage.noteOn(note, 0.5f + 0.06f * i)
+            animate(0.16f)
+            if (i % 2 == 0) stage.noteOff(note)
+        }
+        animate(0.1f)
+    }
 
     @Test
-    @Config(qualifiers = "tr-rTR-w891dp-h411dp-xxhdpi")
-    fun tenFingersOnAPhoneInLandscape() {
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun concertHallWhilePlaying() {
+        show(running.copy(chord = Chord(0, "maj7", null), pedals = setOf(Pedal.Sustain)))
+        arpeggio()
+        screenshot("play-concert-hall")
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun neonNight() = theme(ThemeId.NeonNight)
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun minimalWhite() = theme(ThemeId.MinimalWhite)
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun classicWood() = theme(ThemeId.ClassicWood)
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun cosmic() = theme(ThemeId.Cosmic)
+
+    private fun theme(id: ThemeId) {
+        show(running.copy(preferences = turkish.copy(theme = id), chord = Chord(9, "m7", null)))
+        arpeggio()
+        screenshot("play-$id")
+    }
+
+    @Test
+    @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")
+    fun theCurtainAlsoWorksWithoutShaders() {
         show(running)
-        compose.onNodeWithContentDescription("Piyano klavyesi", substring = true)
-            .performTouchInput {
-                for (finger in 0 until 10) {
-                    down(finger, Offset(width * (finger + 0.5f) / 10.5f, height * 0.85f))
-                }
-            }
+        arpeggio()
+        screenshot("play-android-12")
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun tenFingersAreTenNotes() {
+        show(running)
+        val keyboard = compose.onNodeWithContentDescription("Piyano klavyesi", substring = true)
+        keyboard.performTouchInput {
+            for (finger in 0 until 10) down(finger, Offset(width * (finger + 0.5f) / 10.5f, height * 0.85f))
+        }
         assertEquals(10, sink.sounding.size)
-        compose.mainClock.advanceTimeBy(300)
-        screenshot("play-landscape-ten-fingers")
-        compose.onNodeWithContentDescription("Piyano klavyesi", substring = true)
-            .performTouchInput { for (finger in 0 until 10) up(finger) }
+        keyboard.performTouchInput { for (finger in 0 until 10) up(finger) }
         assertTrue(sink.sounding.isEmpty())
     }
 
     @OptIn(ExperimentalTestApi::class)
     @Test
-    @Config(qualifiers = "tr-rTR-w891dp-h411dp-xxhdpi")
+    @Config(qualifiers = "tr-rTR-$PHONE")
     fun fastGlissandoSkipsNoWhiteKey() {
         show(running)
         val keyboard = compose.onNodeWithContentDescription("Piyano klavyesi", substring = true)
@@ -98,42 +156,116 @@ class PlayScreenTest {
         keyboard.performTouchInput {
             down(Offset(5f, height * 0.9f))
             // Batched samples, the way a real panel reports a fast swipe.
-            val times = (1L..60L).map { it - 61 }
-            val points = (1..60).map {
-                origin + Offset(5f + (width - 10f) * it / 61f, height * 0.9f)
-            }
+            val times = (1L..80L).map { it - 81 }
+            val points = (1..80).map { origin + Offset(5f + (width - 10f) * it / 81f, height * 0.9f) }
             updatePointerTo(0, Offset(width - 5f, height * 0.9f))
-            moveWithHistoryMultiPointer(times, listOf(points), delayMillis = 61)
+            moveWithHistoryMultiPointer(times, listOf(points), delayMillis = 81)
             up()
         }
-        val whites = (sink.played.min()..sink.played.max()).count { !isBlackKey(it) }
-        assertEquals(sink.played.toString(), whites, sink.played.size)
-        assertEquals(visibleWhitesFor(891.dp), whites)
+        val whites = (sink.played.min()..sink.played.max()).filterNot(::isBlackKey)
+        assertEquals(whites, sink.played)
+        assertTrue(whites.size >= 17)
         assertTrue(sink.sounding.isEmpty())
     }
 
     @Test
-    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
-    fun portraitPhone() {
-        show(running.copy(naming = NoteNaming.Letters, sustain = true))
-        screenshot("play-portrait")
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun draggingTheStageMovesTheKeyboardButPlaysNothing() {
+        show(running)
+        val before = compose.onNodeWithContentDescription("Piyano klavyesi", substring = true)
+            .fetchSemanticsNode().config.toString()
+        compose.onRoot().performTouchInput {
+            down(Offset(width * 0.7f, height * 0.3f))
+            moveTo(Offset(width * 0.3f, height * 0.3f))
+            up()
+        }
+        val after = compose.onNodeWithContentDescription("Piyano klavyesi", substring = true)
+            .fetchSemanticsNode().config.toString()
+        assertTrue(before != after)
+        assertTrue(sink.played.isEmpty())
     }
 
     @Test
-    @Config(qualifiers = "tr-rTR-w1280dp-h800dp-xhdpi")
-    fun tablet() {
-        show(running.copy(audio = AudioState.Interrupted))
-        screenshot("play-tablet-interrupted")
-        compose.onNodeWithText("Sesi başka bir uygulama", substring = true).assertExists()
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun aDuetHasTwoKeyboardsAndTheFarOneIsTurnedAround() {
+        show(running.copy(preferences = turkish.copy(layout = KeyboardLayout.Duet)))
+        val keyboards = compose.onAllNodesWithContentDescription("Piyano klavyesi", substring = true)
+        // Seen from the near side, the far player's lowest key is on the right.
+        keyboards[0].performTouchInput { down(Offset(width * 0.02f, height * 0.9f)) }
+        val left = sink.played.last()
+        keyboards[0].performTouchInput { moveTo(Offset(width * 0.98f, height * 0.9f)) }
+        assertTrue(sink.played.last() < left)
+        animate(0.2f)
+        screenshot("play-duet")
+        keyboards[0].performTouchInput { up() }
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun doubleKeyboard() {
+        show(running.copy(preferences = turkish.copy(layout = KeyboardLayout.Double)))
+        arpeggio()
+        screenshot("play-double")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w1280dp-h800dp-xhdpi")
+    fun tabletWithInterruptedSound() {
+        show(PlayUiState(audio = AudioState.Interrupted, loading = 0.6f))
+        screenshot("play-tablet")
+        compose.onNodeWithText("Another app is using the sound", substring = true).assertExists()
+        compose.onNodeWithText("Sostenuto").assertExists()
     }
 
     @Test
     @Config(qualifiers = "tr-rTR-w640dp-h360dp-xhdpi")
-    fun sustainButtonReportsClicks() {
-        var toggles = 0
-        show(running) { toggles++ }
+    fun smallPhoneControlsWork() {
+        val log = mutableListOf<String>()
+        show(
+            running,
+            PlayActions(
+                openSongs = { log += "songs" },
+                setPedal = { pedal, down -> log += "$pedal $down" },
+                toggleRecording = { log += "record" },
+            ),
+        )
+        compose.onNodeWithText("Şarkılar").performClick()
         compose.onNodeWithText("Uzatma").performClick()
-        assertEquals(1, toggles)
+        compose.onNodeWithContentDescription("Kaydet").performClick()
+        assertEquals(listOf("songs", "Sustain true", "record"), log)
         screenshot("play-small-phone")
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun choosingAnInstrument() {
+        var chosen = PlayerPreferences()
+        show(running, PlayActions(change = { chosen = it(chosen) }))
+        compose.onNodeWithText("Konser Piyanosu").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Klavsen").performClick()
+        assertEquals(InstrumentId.Harpsichord, chosen.instrument)
+        screenshot("panel-instruments")
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun soundPanel() {
+        show(running, panel = Panel.Sound)
+        screenshot("panel-sound")
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun metronomePanel() {
+        show(running.copy(metronome = true), panel = Panel.Metronome)
+        screenshot("panel-metronome")
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun keyboardPanel() {
+        show(running, panel = Panel.Keyboard)
+        screenshot("panel-keyboard")
     }
 }

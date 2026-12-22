@@ -4,6 +4,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -44,20 +45,25 @@ val LocalPerdeColors = staticCompositionLocalOf { ConcertHall }
 fun PerdeTheme(colors: PerdeColors = ConcertHall, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalPerdeColors provides colors) {
         MaterialTheme(
-            colorScheme = darkColorScheme(
-                primary = colors.brass,
-                onPrimary = colors.onBrass,
-                secondaryContainer = colors.brass,
-                onSecondaryContainer = colors.onBrass,
+            colorScheme = (if (colors.light) lightColorScheme() else darkColorScheme()).copy(
+                primary = colors.accent,
+                onPrimary = colors.onAccent,
+                secondaryContainer = colors.accent,
+                onSecondaryContainer = colors.onAccent,
                 background = colors.lacquer,
                 onBackground = colors.text,
                 surface = colors.lacquer,
                 onSurface = colors.text,
                 surfaceVariant = colors.panel,
                 onSurfaceVariant = colors.textMuted,
+                surfaceContainer = colors.panel,
+                surfaceContainerHigh = colors.panel,
                 surfaceContainerHighest = colors.panelLine,
                 outline = colors.panelLine,
                 outlineVariant = colors.panelLine,
+                inverseSurface = colors.text,
+                inverseOnSurface = colors.lacquer,
+                inversePrimary = colors.accent,
             ),
             typography = PerdeTypography,
         ) {

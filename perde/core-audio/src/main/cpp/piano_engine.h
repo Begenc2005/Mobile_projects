@@ -4,10 +4,11 @@
 #include <atomic>
 #include <cstdint>
 
+#include "effects.h"
 #include "engine_event.h"
 #include "limiter.h"
 #include "piano_voice.h"
-#include "soundboard.h"
+#include "sample_voice.h"
 #include "spsc_queue.h"
 
 namespace perde {
@@ -22,26 +23,45 @@ struct InputDelayStats {
 
 /**
  * The platform-independent instrument. It knows nothing about Oboe or Android, which is what
- * lets the same code be tested on a desktop.
+ * lets the same code be tested on a desktop and render songs to a file faster than real time.
  *
- * Threads: post() from one input thread, render() from the audio thread, prepare() only while
- * no render() can run.
+ * Threads: post() from the main thread, postMidi() from the MIDI thread, render() from the audio
+ * thread, setInstrument() from any one control thread, prepare() only while no render() can run.
  */
 class PianoEngine {
 public:
     static constexpr int kPolyphony = 64;
+    static constexpr int kChannels = 2;
+    static constexpr int kPlayer = 0;
+    static constexpr int kSong = 1;
 
-    /** Allocates. Call before the stream starts; silences everything and empties the queue. */
+    PianoEngine() = default;
+    ~PianoEngine();
+
+    /** Allocates. Call before the stream starts; silences everything and drops stale notes. */
     void prepare(float sampleRate);
 
-    /** Input thread. Lock-free; returns false if the queue is full. */
     bool post(const EngineEvent& event) noexcept;
+    bool postMidi(const EngineEvent& event) noexcept;
+
+    /**
+     * Used for notes struck from now on; sounding ones finish on the old instrument. Null, or a
+     * note whose recordings are still loading, plays the built-in synthesized piano instead.
+     */
+    void setInstrument(const Instrument* instrument) noexcept {
+        mInstrument.store(instrument, std::memory_order_release);
+    }
 
     /** Audio thread. Writes interleaved stereo. No allocation, locks, logging or system calls. */
     void render(float* interleaved, int frames, int64_t nowNanos) noexcept;
 
     int activeVoices() const noexcept { return mActiveVoices.load(std::memory_order_relaxed); }
     int64_t droppedEvents() const noexcept { return mDropped.load(std::memory_order_relaxed); }
+    /** Grows with every callback; lets the owner of an old instrument wait one out. */
+    int64_t callbacks() const noexcept { return mCallbacks.load(std::memory_order_acquire); }
+    /** Smoothed loudness of the output, for visuals. */
+    float loudness() const noexcept { return mLoudness.load(std::memory_order_relaxed); }
+    int metronomeBeat() const noexcept { return mBeat.load(std::memory_order_relaxed); }
     const InputDelayStats& inputDelay() const noexcept { return mInputDelay; }
     void resetStats() noexcept;
 
@@ -49,32 +69,69 @@ private:
     // Stolen voices fade out in spare slots, so 64 full voices still sound meanwhile.
     static constexpr int kSpareSlots = 16;
     static constexpr int kSlots = kPolyphony + kSpareSlots;
-    static constexpr float kWet = 0.085f;
+    static constexpr int kMaxScheduled = 1024;
 
+    struct Voice {
+        PianoVoice synth;
+        SampleVoice sampled;
+        bool active{false}, usesSamples{false};
+        bool keyDown{false}, damped{false}, fading{false}, sostenuto{false};
+        int note{0}, channel{0};
+        uint32_t serial{0};
+        float level{0.0f}, fade{1.0f}, fadeStep{0.0f}, gain{1.0f};
+        float lastLeft{0.0f}, lastRight{0.0f};
+    };
+    struct Pedals {
+        bool sustain{false}, sostenuto{false}, soft{false};
+    };
+
+    void accept(const EngineEvent& event, int64_t nowNanos) noexcept;
     void handle(const EngineEvent& event, int64_t nowNanos) noexcept;
-    void noteOn(int note, float velocity) noexcept;
-    void noteOff(int note) noexcept;
-    PianoVoice& claimSlot() noexcept;
+    void noteOn(int note, float velocity, int channel) noexcept;
+    void noteOff(int note, int channel) noexcept;
+    void dampIfFree(Voice& voice) noexcept;
+    void damp(Voice& voice) noexcept;
+    void fadeOut(Voice& voice, float seconds) noexcept;
+    void end(Voice& voice) noexcept;
+    void renderVoice(Voice& voice, float* left, float* right, int frames) noexcept;
+    void renderBlock(float* interleaved, int frames) noexcept;
+    Voice& claimSlot() noexcept;
     void stealOne() noexcept;
 
-    SpscQueue<EngineEvent, 1024> mQueue;
-    std::array<PianoVoice, kSlots> mVoices;
-    Soundboard mSoundboard;
+    SpscQueue<EngineEvent, 2048> mQueue;
+    SpscQueue<EngineEvent, 1024> mMidiQueue;
+    std::atomic<const Instrument*> mInstrument{nullptr};
+    const Instrument* mCurrent{nullptr};
+    std::array<Voice, kSlots> mVoices;
+    std::array<Pedals, kChannels> mPedals;
+    std::array<float, kChannels> mChannelGain{1.0f, 1.0f};
+
+    /** Future events, latest first, so that the next one is popped off the end. */
+    std::array<EngineEvent, kMaxScheduled> mScheduled;
+    int mScheduledCount{0};
+    double mBlockNanos{0.0};  // smoothed start time of the current callback
+
+    Reverb mReverb;
+    Chorus mChorus;
+    Echo mEcho;
+    Equalizer mEqualizer;
+    Metronome mMetronome;
     Limiter mLimiter;
+    Smoothed mGain{1.0f, 1.0f}, mWet{0.22f, 0.22f}, mResonance, mChorusDepth, mEchoWet;
 
     float mSampleRate{48000.0f};
     float mA4{440.0f};
-    float mGain{1.0f};
-    float mTargetGain{1.0f};
-    float mGainCoef{0.01f};
-    bool mSustain{false};
     uint32_t mSerial{0};
     // Residue of a voice that had to be cut mid-fade, bled off smoothly instead of clicking.
     float mResidueL{0.0f}, mResidueR{0.0f};
     float mResidueCoef{0.98f};
+    float mPower{0.0f};
 
     std::atomic<int> mActiveVoices{0};
     std::atomic<int64_t> mDropped{0};
+    std::atomic<int64_t> mCallbacks{0};
+    std::atomic<float> mLoudness{0.0f};
+    std::atomic<int> mBeat{-1};
     InputDelayStats mInputDelay;
 };
 

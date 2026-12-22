@@ -15,6 +15,7 @@ dependencies {
     implementation(project(":core-audio"))
     implementation(project(":core-midi"))
     implementation(project(":core-ui"))
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.hilt.compose)
     implementation(libs.androidx.lifecycle.compose)

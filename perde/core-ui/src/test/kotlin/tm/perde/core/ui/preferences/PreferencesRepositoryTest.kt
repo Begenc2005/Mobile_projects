@@ -9,7 +9,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import tm.perde.core.audio.InstrumentId
+import tm.perde.core.audio.ReverbSpace
+import tm.perde.core.audio.SoundSettings
 import tm.perde.core.midi.NoteNaming
+import tm.perde.core.ui.theme.ThemeId
 
 class PreferencesRepositoryTest {
     @get:Rule
@@ -39,14 +43,14 @@ class PreferencesRepositoryTest {
     @Test
     fun `choices are stored and tuning stays in range`() = runTest {
         val repository = repository()
-        repository.setNaming(NoteNaming.Off)
-        repository.setTouchCurve(TouchCurve.Firm)
-        repository.setA4(442)
-        assertEquals(
-            PlayerPreferences(NoteNaming.Off, 442, TouchCurve.Firm),
-            repository.preferences.first(),
+        val wanted = PlayerPreferences(
+            NoteNaming.Off, 442, TouchCurve.Firm, ThemeId.Cosmic, InstrumentId.Strings,
+            SoundSettings(ReverbSpace.Room, 0.5f, 0.1f, 0.2f, 0.4f, 1f, -2f, 3f),
+            KeyboardLayout.Duet, -5, true, 120, 3,
         )
-        repository.setA4(900)
+        repository.update { wanted }
+        assertEquals(wanted, repository.preferences.first())
+        repository.update { it.copy(a4Hz = 900) }
         assertEquals(PlayerPreferences.MAX_A4, repository.preferences.first().a4Hz)
     }
 }

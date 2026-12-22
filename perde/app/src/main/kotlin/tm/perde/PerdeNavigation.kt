@@ -14,31 +14,59 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import tm.perde.core.midi.library.ItemKind
+import tm.perde.core.midi.library.MusicLibrary
+import tm.perde.feature.learn.SongsRoute
+import tm.perde.feature.learn.SongsScreen
+import tm.perde.feature.learn.game.GameRoute
+import tm.perde.feature.learn.game.GameScreen
 import tm.perde.feature.piano.PlayRoute
 import tm.perde.feature.piano.PlayScreen
 import tm.perde.feature.settings.SettingsRoute
 import tm.perde.feature.settings.SettingsScreen
+import tm.perde.feature.studio.LibraryRoute
+import tm.perde.feature.studio.LibraryScreen
 
 @Composable
 fun PerdeNavigation() {
     val navigation = rememberNavController()
+    // A second quick tap on Back must not pop the piano itself.
+    fun back() {
+        if (navigation.previousBackStackEntry != null) navigation.popBackStack()
+    }
     NavHost(
         navController = navigation,
         startDestination = PlayRoute,
         enterTransition = { fadeIn() },
         exitTransition = { fadeOut() },
     ) {
+        fun open(route: Any) = navigation.navigate(route) { launchSingleTop = true }
         composable<PlayRoute> {
             FullScreen()
             PlayScreen(
-                onOpenSettings = {
-                    navigation.navigate(SettingsRoute) { launchSingleTop = true }
-                },
+                onOpenSongs = { open(SongsRoute) },
+                onOpenLibrary = { open(LibraryRoute) },
+                onOpenSettings = { open(SettingsRoute) },
             )
         }
-        composable<SettingsRoute> {
-            SettingsScreen(onBack = { navigation.popBackStack(PlayRoute, inclusive = false) })
+        composable<SongsRoute> {
+            SongsScreen(
+                onBack = ::back,
+                onOpen = { open(GameRoute(it)) },
+                onOpenLibrary = { open(LibraryRoute) },
+            )
         }
+        composable<LibraryRoute> {
+            LibraryScreen(
+                onBack = ::back,
+                onOpen = { open(GameRoute(MusicLibrary.songId(it), watch = it.kind == ItemKind.Recording)) },
+            )
+        }
+        composable<GameRoute> {
+            FullScreen()
+            GameScreen(onLeave = ::back)
+        }
+        composable<SettingsRoute> { SettingsScreen(onBack = ::back) }
     }
 }
 

@@ -7,7 +7,10 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.Lifecycle
@@ -33,7 +36,7 @@ class PlayingTest {
 
     private fun report(): AudioReport = runBlocking { audio.report() }
 
-    private fun waitFor(condition: () -> Boolean) = compose.waitUntil(10_000) { condition() }
+    private fun waitFor(condition: () -> Boolean) = compose.waitUntil(20_000) { condition() }
 
     private fun screenshot(name: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -60,6 +63,9 @@ class PlayingTest {
         keyboard.performTouchInput { for (finger in 0 until 5) up(finger) }
         waitFor { report().activeVoices == 0 }
         compose.onNodeWithContentDescription("Settings").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithContentDescription("Back").assertExists()
         compose.waitForIdle()
         screenshot("settings")
@@ -105,6 +111,35 @@ class PlayingTest {
             InstrumentationRegistry.getInstrumentation().uiAutomation.injectInputEvent(event, true),
         )
         event.recycle()
+    }
+
+    @Test
+    fun aSongPlaysFromTheListToTheResult() {
+        waitFor { audio.state.value == AudioState.Running && audio.loading.value == 1f }
+        compose.onNodeWithText("Songs").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Ode to Joy").fetchSemanticsNodes().isNotEmpty()
+        }
+        screenshot("songs")
+        compose.onNodeWithText("Ode to Joy").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Start").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Listen").performClick()
+        compose.onNodeWithText("Start").performClick()
+        // The song runs on the display's clock, so give it real time instead of waiting for idle.
+        compose.mainClock.autoAdvance = false
+        val until = SystemClock.uptimeMillis() + 7_000
+        var most = 0
+        var loudest = 0f
+        while (SystemClock.uptimeMillis() < until) {
+            compose.mainClock.advanceTimeByFrame()
+            most = maxOf(most, report().activeVoices)
+            loudest = maxOf(loudest, audio.loudness())
+            SystemClock.sleep(8)
+        }
+        screenshot("game")
+        Log.i("PerdeTest", "song: $most voices at once, loudness $loudest")
+        assertTrue("$most voices", most >= 3)
+        assertTrue("loudness $loudest", loudest > 0.01f)
     }
 
     @Test

@@ -12,8 +12,8 @@ android {
     namespace = "tm.perde"
     defaultConfig {
         applicationId = "tm.perde"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -38,6 +38,7 @@ android {
     androidResources {
         generateLocaleConfig = true
         localeFilters += listOf("en", "tr")
+        noCompress += "sf3" // already compressed, and read in place without copying
     }
     lint {
         warningsAsErrors = false
@@ -47,6 +48,7 @@ android {
 
 dependencies {
     implementation(project(":core-audio"))
+    implementation(project(":core-midi"))
     implementation(project(":core-ui"))
     implementation(project(":feature-piano"))
     implementation(project(":feature-learn"))

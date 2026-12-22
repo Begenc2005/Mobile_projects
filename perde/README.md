@@ -2,7 +2,11 @@
 
 Android için piyano. Kotlin + Jetpack Compose arayüz, C++ (Oboe) ses motoru. İnternet, hesap ve izin istemez.
 
-**Durum:** Aşama 1 / 6: proje iskeleti, ses motoru ve çalan klavye.
+- **Ses:** kayıtlı konser piyanosu (120 örnek, 4 vuruş gücü) ve 11 enstrüman daha, SF2 açma, üç pedal, yankı, koro, eko, ekolayzer
+- **Şarkılar:** kamu malı 23 parça; bekleyen öğrenme modu, puanlı çalma, dinleme, tek el, %25-150 hız, döngü
+- **Müziklerim:** kayıt, MIDI ekleme, WAV ve MIDI paylaşma
+- **Klavye:** 88 tuş, kaydırma, yakınlaştırma, mini harita, tek/çift/karşılıklı düzen, USB MIDI
+- **Görünüm:** 5 tema, sese tepki veren perde, ışık huzmeleri, akor adları, metronom
 
 ## Derleme
 
@@ -29,12 +33,12 @@ Güncellemelerin eski sürümün üstüne kurulabilmesi için depo gizli değiş
 | --- | --- |
 | `app` | Activity, gezinme, Hilt kökü |
 | `core-audio` | C++ motor, Oboe çıkışı, ses odağı, gecikme ölçümü |
-| `core-midi` | Perde ve nota adları (Aşama 4'te MIDI) |
-| `core-ui` | Tema, yazı tipleri, tercihler |
-| `feature-piano` | Klavye ve Çalma ekranı |
+| `core-midi` | Notalar, MIDI dosyaları, akor tanıma, şarkı yazımı, kitaplık (Room) |
+| `core-ui` | Klavye, sahne ve efektler, temalar, tercihler |
+| `feature-piano` | Serbest çalma ekranı |
 | `feature-settings` | Ayarlar ve gecikme raporu |
-| `feature-learn` | Aşama 5 |
-| `feature-studio` | Aşama 4 |
+| `feature-learn` | Şarkı listesi ve oyun |
+| `feature-studio` | Müziklerim: kayıtlar, içe ve dışa aktarma |
 
 ## Ses motorunun kuralları
 
@@ -42,4 +46,8 @@ Güncellemelerin eski sürümün üstüne kurulabilmesi için depo gizli değiş
 - Arayüz motora yalnızca `SpscQueue` ile ulaşır ve tek üretici ana iş parçacığıdır.
 - Tampon, cihaz ses kesilmesi bildirdikçe bir öbek büyür; bu ayar ses iş parçacığının dışında yapılır.
 
-Yazı tipleri: Instrument Sans ve Bodoni Moda (SIL OFL 1.1, bkz. `licenses/`). Oboe: Apache 2.0.
+## Kaynaklar ve lisanslar
+
+Konser piyanosu: Salamander Grand Piano V3, Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), kısaltılıp dönüştürüldü. Diğer enstrümanlar: FluidR3 GM (Frank Wen) ve MuseScore General (S. Christian Collins ve diğerleri), MIT. `tools/soundfonts/build.py` dosyaları kaynaklarından yeniden üretir. `concert_grand.sf3` stereo Vorbis örnekleri içerir; bu, biçimin Perde'ye özel bir uzantısıdır.
+
+Yazı tipleri: Instrument Sans ve Bodoni Moda (SIL OFL 1.1, bkz. `licenses/`). Oboe: Apache 2.0. stb_vorbis: kamu malı.

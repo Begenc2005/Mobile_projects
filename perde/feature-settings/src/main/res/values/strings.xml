@@ -2,10 +2,17 @@
 <resources>
     <string name="settings_title">Settings</string>
     <string name="back">Back</string>
-    <string name="key_labels">Key labels</string>
-    <string name="naming_solfege">Do Re Mi</string>
-    <string name="naming_letters">C D E</string>
-    <string name="naming_off">Off</string>
+    <string name="theme">Theme</string>
+    <string name="theme_concert_hall">Concert Hall</string>
+    <string name="theme_neon_night">Neon Night</string>
+    <string name="theme_minimal_white">Minimal White</string>
+    <string name="theme_classic_wood">Classic Wood</string>
+    <string name="theme_cosmic">Cosmic</string>
+    <string name="reduce_motion">Reduce motion</string>
+    <string name="reduce_motion_hint">Keys still light up, but nothing drifts or sparkles.</string>
+    <string name="credits">Credits</string>
+    <string name="credits_text">Concert Grand: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0 (creativecommons.org/licenses/by/3.0), shortened and converted. Other instruments: FluidR3 GM by Frank Wen and MuseScore General by S. Christian Collins and others, MIT license. Fonts: Instrument Sans and Bodoni Moda, SIL Open Font License. Audio output: Oboe, Apache License 2.0. Vorbis decoder: stb_vorbis by Sean Barrett, public domain. All pieces are in the public domain, arranged for Perde.</string>
+    <string name="pitch_of_a">Pitch of A</string>
     <string name="touch_response">Touch response</string>
     <string name="touch_response_hint">Touch lower on a key to play louder. Light gets loud sooner, firm later.</string>
     <string name="touch_light">Light</string>

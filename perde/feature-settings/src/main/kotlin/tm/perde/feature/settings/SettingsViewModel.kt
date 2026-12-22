@@ -13,10 +13,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import tm.perde.core.audio.AudioReport
 import tm.perde.core.audio.PianoAudio
-import tm.perde.core.midi.NoteNaming
 import tm.perde.core.ui.preferences.PlayerPreferences
 import tm.perde.core.ui.preferences.PreferencesRepository
-import tm.perde.core.ui.preferences.TouchCurve
 
 data class SettingsUiState(
     val preferences: PlayerPreferences = PlayerPreferences(),
@@ -41,18 +39,8 @@ class SettingsViewModel @Inject constructor(
         combine(repository.preferences, reports, ::SettingsUiState)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), SettingsUiState())
 
-    fun setNaming(value: NoteNaming) {
-        viewModelScope.launch { repository.setNaming(value) }
-    }
-
-    fun setTouchCurve(value: TouchCurve) {
-        viewModelScope.launch { repository.setTouchCurve(value) }
-    }
-
-    /** Heard immediately by the next note; the Play screen restores it after a restart. */
-    fun setA4(value: Int) {
-        audio.setTuning(value)
-        viewModelScope.launch { repository.setA4(value) }
+    fun change(change: (PlayerPreferences) -> PlayerPreferences) {
+        viewModelScope.launch { repository.update(change) }
     }
 
     fun playReferenceTone() {

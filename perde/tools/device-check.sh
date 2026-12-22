@@ -36,9 +36,13 @@ for i in 1 2 3; do
   sleep 3
 done
 adb exec-out screencap -p > "$out/release-start.png"
-size=$(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -1)
-read -r width height <<<"$size"
-for step in 1 3 5; do adb shell input tap $((width * step / 8)) $((height * 92 / 100)); done
+# The app runs in landscape, so ask for the size as it is turned right now.
+read -r width height <<<"$(adb shell dumpsys window displays | sed -n 's/.* cur=\([0-9]*\)x\([0-9]*\).*/\1 \2/p' | head -1)"
+for step in 1 3 5; do adb shell input tap $((width * step / 8)) $((height * 90 / 100)); done
+adb shell input swipe $((width / 5)) $((height * 90 / 100)) $((width * 4 / 5)) $((height * 90 / 100)) 900 &
+sleep 0.7
+adb exec-out screencap -p > "$out/release-glissando.png"
+wait
 sleep 1
 adb exec-out screencap -p > "$out/release.png"
 adb shell pidof tm.perde || { echo "release build is not running"; status=1; }

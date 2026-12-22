@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">My music</string>
+    <string name="back">Back</string>
+    <string name="import_midi">Import MIDI</string>
+    <string name="library_empty">Your recordings appear here. You can also import any MIDI file and learn it like the built-in songs.</string>
+    <string name="recording">Recording</string>
+    <string name="imported">Imported song</string>
+    <string name="open">Open</string>
+    <string name="item_details">%1$s · %2$d notes</string>
+    <string name="more">More for %1$s</string>
+    <string name="rename">Rename</string>
+    <string name="share_wav">Share as audio (WAV)</string>
+    <string name="share_midi">Share as MIDI</string>
+    <string name="delete">Delete</string>
+    <string name="delete_question">Delete “%1$s”?</string>
+    <string name="delete_warning">This can’t be undone.</string>
+    <string name="keep">Keep</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="rendering">Preparing the file…</string>
+    <string name="import_failed">This file isn’t a MIDI file with piano notes.</string>
+    <string name="export_failed">The file couldn’t be created. Check the free storage.</string>
+</resources>

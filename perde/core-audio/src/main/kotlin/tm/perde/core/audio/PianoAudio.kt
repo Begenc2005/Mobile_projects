@@ -1,13 +1,9 @@
 package tm.perde.core.audio
 
+import java.io.File
 import kotlinx.coroutines.flow.StateFlow
-
-/** Receives notes as they are played. Kept separate so touch handling can be tested on its own. */
-interface NoteSink {
-    /** [eventTimeNanos] is the CLOCK_MONOTONIC time of the touch, or 0 if it has none. */
-    fun noteOn(note: Int, velocity: Float, eventTimeNanos: Long)
-    fun noteOff(note: Int)
-}
+import tm.perde.core.midi.NoteSink
+import tm.perde.core.midi.Song
 
 enum class AudioState {
     /** The stream is being opened. */
@@ -22,9 +18,53 @@ enum class AudioState {
     Stopped,
 }
 
+/** The instruments that ship with the app. Gains even out how loud the recordings are. */
+enum class InstrumentId(val file: String, val gain: Float) {
+    ConcertGrand("concert_grand", 1.55f),
+    BrightGrand("bright_grand", 1.2f),
+    HonkyTonk("honky_tonk", 1.15f),
+    ElectricPiano("electric_piano", 0.8f),
+    Harpsichord("harpsichord", 1.3f),
+    JazzOrgan("jazz_organ", 0.75f),
+    ChurchOrgan("church_organ", 0.65f),
+    Strings("strings", 0.5f),
+    Choir("choir", 0.95f),
+    WarmPad("warm_pad", 0.65f),
+    MusicBox("music_box", 0.95f),
+    Vibraphone("vibraphone", 1f),
+}
+
+enum class ReverbSpace { Room, Hall, Cathedral, Plate }
+
+/** Effects. Amounts are 0..1, equalizer bands are decibels. */
+data class SoundSettings(
+    val space: ReverbSpace = ReverbSpace.Hall,
+    val reverb: Float = 0.3f,
+    val chorus: Float = 0f,
+    val echo: Float = 0f,
+    val echoSeconds: Float = 0.38f,
+    val bass: Float = 0f,
+    val mid: Float = 0f,
+    val treble: Float = 0f,
+)
+
+enum class Pedal { Sustain, Sostenuto, Soft }
+
+/** Hears everything the player plays, by touch or on a MIDI keyboard. Always on the main thread. */
+interface PlayerListener {
+    fun onNoteOn(note: Int, velocity: Float, timeNanos: Long)
+    fun onNoteOff(note: Int, timeNanos: Long)
+}
+
 /** The instrument as the rest of the app sees it. Call from the main thread. */
 interface PianoAudio : NoteSink {
     val state: StateFlow<AudioState>
+
+    /** How much of the current instrument is loaded, 0..1. It can be played all the while. */
+    val loading: StateFlow<Float>
+
+    /** Names of connected MIDI keyboards. */
+    val midiDevices: StateFlow<List<String>>
 
     /** The app became visible: take audio focus and open the stream. */
     fun resume()
@@ -32,9 +72,41 @@ interface PianoAudio : NoteSink {
     /** The app went to the background: release the stream and the focus. */
     fun pause()
 
-    fun setSustain(down: Boolean)
+    fun addListener(listener: PlayerListener)
+    fun removeListener(listener: PlayerListener)
+
+    fun setPedal(pedal: Pedal, down: Boolean)
     fun allNotesOff()
     fun setTuning(a4Hz: Int)
+
+    /** Shifts what the player plays by semitones, -12..12. Listeners hear the keys themselves. */
+    fun setTranspose(semitones: Int)
+    fun setInstrument(id: InstrumentId)
+
+    /** Loads an SF2 file. Returns null on success, otherwise a technical reason. */
+    suspend fun loadSoundFont(file: File): String?
+    fun setSound(settings: SoundSettings)
+
+    /** [bpm] 0 turns the metronome off. */
+    fun setMetronome(bpm: Int, beatsPerBar: Int)
+
+    /** Beat of the bar that sounded last, from 0; -1 while the metronome is off. */
+    fun metronomeBeat(): Int
+
+    /** Current loudness of the output, 0..1, for visuals. */
+    fun loudness(): Float
+
+    /** Time between handing a note to the engine and hearing it. */
+    val outputLatencyNanos: Long
+
+    // Song playback. Notes sound on the exact sample at [dueNanos] (System.nanoTime()).
+    fun scheduleNoteOn(note: Int, velocity: Float, dueNanos: Long)
+    fun scheduleNoteOff(note: Int, dueNanos: Long)
+    fun schedulePedal(down: Boolean, dueNanos: Long)
+    fun stopSong()
+
+    /** Renders a song with the current instrument and effects, faster than real time. */
+    suspend fun renderWav(song: Song, file: File): Boolean
 
     suspend fun report(): AudioReport
     fun resetMeasurements()

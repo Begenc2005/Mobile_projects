@@ -1,0 +1,10 @@
+title: Frère Jacques
+titleTr: Tembel Çocuk
+composer: Traditional
+level: 1
+bpm: 112
+time: 4/4
+R: C4/4 D4 E4 C4 | C4 D4 E4 C4 | E4 F4 G4/2 | E4/4 F4 G4/2 |
+R: G4/8 A4 G4 F4 E4/4 C4 | G4/8 A4 G4 F4 E4/4 C4 | C4 G3 C4/2 | C4/4 G3 C4/2 |
+L: C3/2 G2 | C3 G2 | C3 G2 | C3 G2 |
+L: C3 G2 | C3 G2 | C3/4 G2 C3/2 | C3/4 G2 C2+C3/2 |

@@ -16,10 +16,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import tm.perde.core.audio.AudioReport
-import tm.perde.core.midi.NoteNaming
 import tm.perde.core.ui.preferences.PlayerPreferences
 import tm.perde.core.ui.preferences.TouchCurve
 import tm.perde.core.ui.theme.PerdeTheme
+import tm.perde.core.ui.theme.ThemeId
+import tm.perde.core.ui.theme.colorsOf
 
 @RunWith(AndroidJUnit4::class)
 class SettingsScreenTest {
@@ -33,18 +34,17 @@ class SettingsScreenTest {
         measuredNotes = 12, averageInputDelayMs = 4.0, maxInputDelayMs = 7.25,
     )
 
-    private val chosen = mutableListOf<Any>()
+    private val log = mutableListOf<String>()
+    private var changed = PlayerPreferences()
 
     private fun show(state: SettingsUiState) = compose.setContent {
-        PerdeTheme {
+        PerdeTheme(colorsOf(state.preferences.theme)) {
             SettingsContent(
                 state = state,
-                onBack = { chosen += "back" },
-                onNaming = { chosen += it },
-                onTouchCurve = { chosen += it },
-                onA4 = { chosen += it },
-                onReferenceTone = { chosen += "tone" },
-                onResetMeasurements = { chosen += "reset" },
+                onBack = { log += "back" },
+                onChange = { changed = it(state.preferences) },
+                onReferenceTone = { log += "tone" },
+                onResetMeasurements = { log += "reset" },
             )
         }
     }
@@ -58,9 +58,9 @@ class SettingsScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "tr-rTR-w411dp-h1180dp-xhdpi")
+    @Config(qualifiers = "tr-rTR-w891dp-h1250dp-xhdpi")
     fun showsTheMeasuredLatency() {
-        show(SettingsUiState(PlayerPreferences(NoteNaming.Solfege, 442), report))
+        show(SettingsUiState(PlayerPreferences(a4Hz = 442), report))
         compose.onNodeWithText("13,5 ms").assertExists()
         compose.onNodeWithText("442 Hz").assertExists()
         screenshot("settings-tr")
@@ -85,10 +85,23 @@ class SettingsScreenTest {
     @Test
     @Config(qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
     fun choicesAreReported() {
-        show(SettingsUiState(PlayerPreferences(NoteNaming.Letters, 442), report))
-        compose.onNodeWithText("Do Re Mi").performClick()
-        compose.onNodeWithText("Firm").performClick()
+        show(SettingsUiState(PlayerPreferences(a4Hz = 442), report))
+        compose.onNodeWithText("Neon Night").performScrollTo().performClick()
+        assertEquals(ThemeId.NeonNight, changed.theme)
+        compose.onNodeWithText("Reduce motion").performScrollTo().performClick()
+        assertEquals(true, changed.reduceMotion)
+        compose.onNodeWithText("Firm").performScrollTo().performClick()
+        assertEquals(TouchCurve.Firm, changed.touchCurve)
         compose.onNodeWithText("Back to 440 Hz").performScrollTo().performClick()
-        assertEquals(listOf<Any>(NoteNaming.Solfege, TouchCurve.Firm, 440), chosen)
+        assertEquals(440, changed.a4Hz)
+        compose.onNodeWithText("Play A").performClick()
+        assertEquals(listOf("tone"), log)
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w891dp-h411dp-xhdpi")
+    fun theSoundLibrariesAreCredited() {
+        show(SettingsUiState())
+        compose.onNodeWithText("Alexander Holm, CC BY 3.0", substring = true).performScrollTo().assertExists()
     }
 }

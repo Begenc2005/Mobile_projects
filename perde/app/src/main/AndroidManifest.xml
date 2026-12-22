@@ -4,6 +4,9 @@
     <!-- No permissions: everything works offline and calls are detected through audio focus. -->
 
     <uses-feature
+        android:name="android.software.midi"
+        android:required="false" />
+    <uses-feature
         android:name="android.hardware.touchscreen.multitouch.jazzhand"
         android:required="false" />
     <uses-feature
@@ -22,11 +25,23 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask"
+            android:screenOrientation="userLandscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Hands exported recordings to the app the player shares them with. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
     </application>
 </manifest>

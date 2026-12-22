@@ -1,0 +1,13 @@
+title: Happy Birthday
+titleTr: İyi ki Doğdun
+composer: Patty and Mildred J. Hill
+level: 1
+bpm: 104
+time: 3/4
+pickup: 1/4
+R: G4/8. G4/16 | A4/4 G4 C5 | B4/2 G4/8. G4/16 | A4/4 G4 D5 |
+R: C5/2 G4/8. G4/16 | G5/4 E5 C5 | B4 A4 F5/8. F5/16 | E5/4 C5 D5 |
+R: C5/2. |
+L: r/4 | C2/4 E3+G3 E3+G3 | G2/4 B2+D3 B2+D3 | G2/4 B2+D3 B2+D3 |
+L: C2/4 E3+G3 E3+G3 | C2/4 E3+G3 E3+G3 | F2/4 A2+C3 A2+C3 | C3+E3+G3/2 G2+B2+F3/4 |
+L: C3+E3+G3/2. |

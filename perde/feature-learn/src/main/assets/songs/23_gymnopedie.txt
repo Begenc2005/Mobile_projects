@@ -1,0 +1,22 @@
+title: Gymnopédie No. 1 (opening)
+titleTr: Gymnopédie No. 1 (giriş)
+composer: Erik Satie
+level: 3
+bpm: 72
+time: 3/4
+pedal: bar
+R: r/2. | r | r | r |
+R: r/4 F#5 A5 | G5 F#5 C#5 | B4 C#5 D5 | A4/2. |
+R: F#4 | ~F#4 | ~F#4 | ~F#4 |
+R: r/4 F#5 A5 | G5 F#5 C#5 | B4 C#5 D5 | A4/2. |
+R: F#4 | ~F#4 |
+L: G2/2. | D2/2. | G2/2. | D2/2. |
+L: G2/2. | D2/2. | G2/2. | D2/2. |
+L: G2/2. | D2/2. | G2/2. | D2/2. |
+L: G2/2. | D2/2. | G2/2. | D2/2. |
+L: G2/2. | D2/2. |
+L2: r/4 B3+D4+F#4/2 | r/4 A3+C#4+F#4/2 | r/4 B3+D4+F#4/2 | r/4 A3+C#4+F#4/2 |
+L2: r/4 B3+D4+F#4/2 | r/4 A3+C#4+F#4/2 | r/4 B3+D4+F#4/2 | r/4 A3+C#4+F#4/2 |
+L2: r/4 B3+D4+F#4/2 | r/4 A3+C#4+F#4/2 | r/4 B3+D4+F#4/2 | r/4 A3+C#4+F#4/2 |
+L2: r/4 B3+D4+F#4/2 | r/4 A3+C#4+F#4/2 | r/4 B3+D4+F#4/2 | r/4 A3+C#4+F#4/2 |
+L2: r/4 B3+D4+F#4/2 | r/4 A3+C#4+F#4/2 |

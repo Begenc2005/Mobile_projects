@@ -1,0 +1,23 @@
+title: Für Elise
+titleTr: Für Elise
+composer: Ludwig van Beethoven
+level: 4
+bpm: 60
+time: 3/8
+pickup: 1/8
+R: E5/16 D#5 | E5/16 D#5 E5 B4 D5 C5 | A4/8 r/16 C4 E4 A4 | B4/8 r/16 E4 G#4 B4 |
+R: C5/8 r/16 E4 E5 D#5 | E5/16 D#5 E5 B4 D5 C5 | A4/8 r/16 C4 E4 A4 | B4/8 r/16 E4 C5 B4 |
+R: A4/4 E5/16 D#5 | E5/16 D#5 E5 B4 D5 C5 | A4/8 r/16 C4 E4 A4 | B4/8 r/16 E4 G#4 B4 |
+R: C5/8 r/16 E4 E5 D#5 | E5/16 D#5 E5 B4 D5 C5 | A4/8 r/16 C4 E4 A4 | B4/8 r/16 E4 C5 B4 |
+R: A4/8 r/16 B4 C5 D5 | E5/8. G4/16 F5 E5 | D5/8. F4/16 E5 D5 | C5/8. E4/16 D5 C5 |
+R: B4/8 r/16 E4 E5 r | r E5 E6 r r D#5 | E5 D#5 E5 D#5 E5 D#5 | E5/16 D#5 E5 B4 D5 C5 |
+R: A4/8 r/16 C4 E4 A4 | B4/8 r/16 E4 G#4 B4 | C5/8 r/16 E4 E5 D#5 | E5/16 D#5 E5 B4 D5 C5 |
+R: A4/8 r/16 C4 E4 A4 | B4/8 r/16 E4 C5 B4 | A4/4. |
+L: r/8 | r/4. | A2/16 E3 A3 r/8. | E2/16 E3 G#3 r/8. |
+L: A2/16 E3 A3 r/8. | r/4. | A2/16 E3 A3 r/8. | E2/16 E3 G#3 r/8. |
+L: A2/16 E3 A3 r/8. | r/4. | A2/16 E3 A3 r/8. | E2/16 E3 G#3 r/8. |
+L: A2/16 E3 A3 r/8. | r/4. | A2/16 E3 A3 r/8. | E2/16 E3 G#3 r/8. |
+L: A2/16 E3 A3 r/8. | C3/16 G3 C4 r/8. | G2/16 G3 B3 r/8. | A2/16 E3 A3 r/8. |
+L: E2/16 E3 r/4 | r/4. | r/4. | r/4. |
+L: A2/16 E3 A3 r/8. | E2/16 E3 G#3 r/8. | A2/16 E3 A3 r/8. | r/4. |
+L: A2/16 E3 A3 r/8. | E2/16 E3 G#3 r/8. | A1+A2/4. |

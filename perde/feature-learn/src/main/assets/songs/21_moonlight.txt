@@ -1,0 +1,16 @@
+title: Moonlight Sonata (opening)
+titleTr: Ay Işığı Sonatı (giriş)
+composer: Ludwig van Beethoven
+level: 4
+bpm: 54
+time: 4/4
+pedal: bar
+R: r/1 | r | r | r |
+R: r/2. G#4/8. G#4/16 | G#4/2. G#4/8. G#4/16 | G#4/2. G#4/8. G#4/16 | G#4/1 |
+R: G#4/2 A4 | G#4 F#4/4 B4 | E4/1 |
+R2: G#3/8t C#4 E4 G#3 C#4 E4 G#3 C#4 E4 G#3 C#4 E4 | G#3/8t C#4 E4 G#3 C#4 E4 G#3 C#4 E4 G#3 C#4 E4 | A3/8t C#4 E4 A3 C#4 E4 A3 D4 F#4 A3 D4 F#4 | G#3/8t C4 F#4 G#3 C#4 E4 G#3 C#4 D#4 F#3 C4 D#4 |
+R2: E3/8t G#3 C#4 G#3 C#4 E4 G#3 C#4 E4 G#3 C#4 E4 | G#3/8t D#4 F#4 G#3 D#4 F#4 G#3 D#4 F#4 G#3 D#4 F#4 | G#3/8t C#4 E4 G#3 C#4 E4 G#3 C#4 E4 G#3 C#4 E4 | G#3/8t D#4 F#4 G#3 D#4 F#4 G#3 D#4 F#4 G#3 D#4 F#4 |
+R2: G#3/8t C#4 E4 G#3 C#4 E4 A3 C#4 F#4 A3 C#4 F#4 | G#3/8t B3 E4 G#3 B3 E4 A3 B3 D#4 A3 B3 D#4 | G#3/8t B3 E4 G#3 B3 E4 G#3 B3 E4 G#3 B3 E4 |
+L: C#2+C#3/1 | B1+B2 | A1+A2/2 F#1+F#2 | G#1+G#2 G#1+G#2 |
+L: C#2+C#3/1 | C2+C3 | C#2+C#3 | C2+C3 |
+L: C#2+C#3/2 F#1+F#2 | B1+B2/1 | E2+E3 |

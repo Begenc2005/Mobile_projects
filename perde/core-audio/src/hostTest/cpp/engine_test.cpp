@@ -33,10 +33,10 @@ struct Rig {
         engine->prepare(rate);
     }
     void on(int note, float velocity = 0.8f, int64_t time = 0) {
-        CHECK(engine->post({EventType::NoteOn, note, velocity, time}));
+        CHECK(engine->post({EventType::NoteOn, note, velocity, 0, time}));
     }
-    void off(int note) { CHECK(engine->post({EventType::NoteOff, note, 0.0f, 0})); }
-    void set(EventType type, float value) { CHECK(engine->post({type, 0, value, 0})); }
+    void off(int note) { CHECK(engine->post({EventType::NoteOff, note, 0.0f})); }
+    void set(EventType type, float value) { CHECK(engine->post({type, 0, value})); }
 
     /** Renders mono-summed audio in callback-sized blocks. */
     std::vector<float> run(float seconds, int block = 96) {
@@ -290,9 +290,9 @@ TEST(renderNeverAllocates) {
     gAllocations = 0;
     gCountAllocations = true;
     for (int i = 0; i < 400; ++i) {
-        rig.engine->post({EventType::NoteOn, 21 + (i * 5) % 88, 0.9f, 1});
-        rig.engine->post({EventType::NoteOff, 21 + (i * 3) % 88, 0.0f, 0});
-        if (i % 50 == 0) rig.engine->post({EventType::Sustain, 0, (i % 100) ? 1.0f : 0.0f, 0});
+        rig.engine->post({EventType::NoteOn, 21 + (i * 5) % 88, 0.9f, 0, 1});
+        rig.engine->post({EventType::NoteOff, 21 + (i * 3) % 88, 0.0f});
+        if (i % 50 == 0) rig.engine->post({EventType::Sustain, 0, (i % 100) ? 1.0f : 0.0f});
         rig.engine->render(buffer.data(), 192, 2);
     }
     gCountAllocations = false;
@@ -327,8 +327,8 @@ TEST(measuresInputDelay) {
 TEST(countsDroppedEventsWhenNobodyDrainsTheQueue) {
     PianoEngine engine;
     engine.prepare(kRate);
-    for (int i = 0; i < 1024; ++i) CHECK(engine.post({EventType::NoteOn, 60, 0.5f, 0}));
-    CHECK(!engine.post({EventType::NoteOn, 60, 0.5f, 0}));
+    for (int i = 0; i < 2048; ++i) CHECK(engine.post({EventType::NoteOn, 60, 0.5f}));
+    CHECK(!engine.post({EventType::NoteOn, 60, 0.5f}));
     CHECK(engine.droppedEvents() == 1);
 }
 
@@ -361,6 +361,101 @@ TEST(fullPolyphonyIsMuchFasterThanRealTime) {
     std::printf("    64 voices, 96 frames (2000 us of audio): average %.0f us, worst %.0f us\n",
                 total / kBlocks, worst);
     CHECK_MSG(total / kBlocks < 1000.0, "average %.0f us", total / kBlocks);
+}
+
+TEST(scheduledNotesStartOnTheExactSample) {
+    Rig rig;
+    rig.set(EventType::ReverbAmount, 0.0f);
+    constexpr int64_t kNow = 1'000'000'000;
+    constexpr int kDelay = 1234;  // in the middle of a block of a later callback
+    CHECK(rig.engine->post({EventType::NoteOn, 60, 0.9f, PianoEngine::kSong, 0,
+                            kNow + kDelay * 1'000'000'000LL / 48000 + 1}));
+    std::vector<float> buffer(2 * 96);
+    int frame = 0;
+    int first = -1;
+    for (int block = 0; block < 40; ++block) {
+        rig.engine->render(buffer.data(), 96, kNow + frame * 1'000'000'000LL / 48000);
+        for (int i = 0; i < 96; ++i, ++frame) {
+            if (first < 0 && std::fabs(buffer[2 * i]) > 1e-7f) first = frame;
+        }
+    }
+    CHECK_MSG(std::abs(first - kDelay) <= 3, "first sound at %d", first);
+}
+
+TEST(stoppingASongLeavesThePlayerAlone) {
+    Rig rig;
+    CHECK(rig.engine->post({EventType::NoteOn, 60, 0.8f, PianoEngine::kSong}));
+    CHECK(rig.engine->post({EventType::NoteOn, 64, 0.8f, PianoEngine::kSong, 0, 900'000'000'000}));
+    rig.on(60);
+    rig.run(0.1f);
+    CHECK(rig.engine->activeVoices() == 2);
+    CHECK(rig.engine->post({EventType::StopChannel, 0, 0.0f, PianoEngine::kSong}));
+    rig.run(1.0f);
+    CHECK(rig.engine->activeVoices() == 1);
+    rig.off(60);
+    rig.run(1.0f);
+    CHECK(rig.engine->activeVoices() == 0);
+}
+
+TEST(sostenutoHoldsOnlyTheKeysThatWereDown) {
+    Rig rig;
+    rig.on(48);
+    rig.run(0.05f);
+    rig.set(EventType::Sostenuto, 1.0f);
+    rig.on(60);
+    rig.run(0.05f);
+    rig.off(48);
+    rig.off(60);
+    rig.run(1.0f);
+    CHECK_MSG(rig.engine->activeVoices() == 1, "active %d", rig.engine->activeVoices());
+    rig.set(EventType::Sostenuto, 0.0f);
+    rig.run(1.0f);
+    CHECK(rig.engine->activeVoices() == 0);
+}
+
+TEST(softPedalIsQuieter) {
+    Rig loud;
+    loud.on(60, 0.8f);
+    Rig soft;
+    soft.set(EventType::Soft, 1.0f);
+    soft.on(60, 0.8f);
+    const auto a = loud.run(0.4f);
+    const auto b = soft.run(0.4f);
+    CHECK(rms(b, 0, b.size()) < 0.7f * rms(a, 0, a.size()));
+}
+
+TEST(metronomeKeepsTime) {
+    Rig rig;
+    CHECK(rig.engine->post({EventType::Metronome, 4, 120.0f}));
+    const auto audio = rig.run(4.0f);
+    std::vector<int> clicks;
+    int quiet = 10000;
+    for (size_t i = 0; i < audio.size(); ++i) {
+        if (std::fabs(audio[i]) > 0.02f) {
+            if (quiet > 5000) clicks.push_back(static_cast<int>(i));
+            quiet = 0;
+        } else {
+            ++quiet;
+        }
+    }
+    CHECK_MSG(clicks.size() == 8, "%zu clicks", clicks.size());
+    for (size_t i = 1; i < clicks.size(); ++i) CHECK(std::abs(clicks[i] - clicks[i - 1] - 24000) <= 3);
+}
+
+TEST(everyEffectStaysStableAtItsLimits) {
+    Rig rig;
+    for (auto type : {EventType::ReverbAmount, EventType::ChorusAmount, EventType::EchoAmount}) {
+        rig.set(type, 1.0f);
+    }
+    CHECK(rig.engine->post({EventType::ReverbSpace, 2}));
+    for (int band = 0; band < 3; ++band) CHECK(rig.engine->post({EventType::EqBand, band, 12.0f}));
+    for (int i = 0; i < 40; ++i) {
+        rig.on(30 + i, 1.0f);
+        CHECK(peak(rig.run(0.05f)) <= Limiter::kCeiling + 1e-6f);
+    }
+    rig.set(EventType::AllNotesOff, 0.0f);
+    rig.run(12.0f);
+    CHECK_MSG(peak(rig.run(0.5f)) < 0.003f, "the effects never die away");
 }
 
 int main() { return runAllTests(); }

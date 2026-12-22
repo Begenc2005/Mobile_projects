@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Müziklerim</string>
+    <string name="back">Geri</string>
+    <string name="import_midi">MIDI ekle</string>
+    <string name="library_empty">Kayıtların burada görünür. İstediğin MIDI dosyasını ekleyip hazır şarkılar gibi öğrenebilirsin.</string>
+    <string name="recording">Kayıt</string>
+    <string name="imported">Eklenen şarkı</string>
+    <string name="open">Aç</string>
+    <string name="item_details">%1$s · %2$d nota</string>
+    <string name="more">%1$s için seçenekler</string>
+    <string name="rename">Yeniden adlandır</string>
+    <string name="share_wav">Ses olarak paylaş (WAV)</string>
+    <string name="share_midi">MIDI olarak paylaş</string>
+    <string name="delete">Sil</string>
+    <string name="delete_question">“%1$s” silinsin mi?</string>
+    <string name="delete_warning">Bu işlem geri alınamaz.</string>
+    <string name="keep">Vazgeç</string>
+    <string name="save">Kaydet</string>
+    <string name="cancel">İptal</string>
+    <string name="rendering">Dosya hazırlanıyor…</string>
+    <string name="import_failed">Bu dosya, piyano notaları içeren bir MIDI dosyası değil.</string>
+    <string name="export_failed">Dosya oluşturulamadı. Boş depolama alanını denetle.</string>
+</resources>

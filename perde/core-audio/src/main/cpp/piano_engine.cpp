@@ -8,33 +8,55 @@
 namespace perde {
 
 namespace {
+
 constexpr float kStealFadeSeconds = 0.005f;
 constexpr float kRetriggerFadeSeconds = 0.045f;
 constexpr float kPanicFadeSeconds = 0.012f;
+
+bool isNote(EventType type) noexcept {
+    return type == EventType::NoteOn || type == EventType::NoteOff;
+}
+
 }  // namespace
+
+PianoEngine::~PianoEngine() {
+    for (Voice& voice : mVoices) end(voice);
+}
 
 void PianoEngine::prepare(float sampleRate) {
     mSampleRate = sampleRate;
-    for (PianoVoice& voice : mVoices) voice.kill();
-    mSoundboard.prepare(sampleRate);
+    for (Voice& voice : mVoices) end(voice);
+    mReverb.prepare(sampleRate);
+    mChorus.prepare(sampleRate);
+    mEcho.prepare(sampleRate);
+    mEqualizer.prepare(sampleRate);
+    mMetronome.prepare(sampleRate);
     mLimiter.prepare(sampleRate);
-    mGainCoef = 1.0f - std::exp(-1.0f / (0.02f * sampleRate));
     mResidueCoef = std::exp(-1.0f / (0.0015f * sampleRate));
     mResidueL = mResidueR = 0.0f;
+    mScheduledCount = 0;
+    mBlockNanos = 0.0;
+    mPower = 0.0f;
 
     // Notes queued while there was no stream are stale; settings queued meanwhile are not.
     EngineEvent event;
     while (mQueue.tryPop(event)) {
-        if (event.type == EventType::Tuning) mA4 = event.value;
-        if (event.type == EventType::MasterGain) mTargetGain = event.value;
-        if (event.type == EventType::Sustain) mSustain = event.value >= 0.5f;
+        if (!isNote(event.type)) handle(event, 0);
     }
-    mGain = mTargetGain;
+    while (mMidiQueue.tryPop(event)) {
+    }
+    for (Smoothed* s : {&mGain, &mWet, &mResonance, &mChorusDepth, &mEchoWet}) s->now = s->target;
     mActiveVoices.store(0, std::memory_order_relaxed);
 }
 
 bool PianoEngine::post(const EngineEvent& event) noexcept {
     if (mQueue.tryPush(event)) return true;
+    mDropped.fetch_add(1, std::memory_order_relaxed);
+    return false;
+}
+
+bool PianoEngine::postMidi(const EngineEvent& event) noexcept {
+    if (mMidiQueue.tryPush(event)) return true;
     mDropped.fetch_add(1, std::memory_order_relaxed);
     return false;
 }
@@ -46,10 +68,32 @@ void PianoEngine::resetStats() noexcept {
     mInputDelay.count.store(0, std::memory_order_relaxed);
 }
 
+void PianoEngine::accept(const EngineEvent& event, int64_t nowNanos) noexcept {
+    if (event.dueNanos <= nowNanos) {
+        handle(event, nowNanos);
+        return;
+    }
+    if (mScheduledCount == kMaxScheduled) {
+        mDropped.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    // Songs arrive nearly in order, so this insertion is short.
+    int at = mScheduledCount++;
+    int from = 0;
+    // The new event belongs before (in array order) everything that is due earlier or at the same
+    // time, which keeps equal times first-in, first-out.
+    while (from < at && mScheduled[static_cast<size_t>(from)].dueNanos > event.dueNanos) ++from;
+    for (; at > from; --at) mScheduled[static_cast<size_t>(at)] = mScheduled[static_cast<size_t>(at - 1)];
+    mScheduled[static_cast<size_t>(from)] = event;
+}
+
 void PianoEngine::handle(const EngineEvent& event, int64_t nowNanos) noexcept {
+    const int channel = std::clamp(event.channel, 0, kChannels - 1);
+    Pedals& pedals = mPedals[static_cast<size_t>(channel)];
+    const bool down = event.value >= 0.5f;
     switch (event.type) {
         case EventType::NoteOn: {
-            noteOn(event.note, event.value);
+            noteOn(event.note, event.value, channel);
             const int64_t delay = nowNanos - event.timeNanos;
             if (event.timeNanos > 0 && delay >= 0) {
                 mInputDelay.lastNanos.store(delay, std::memory_order_relaxed);
@@ -62,129 +106,298 @@ void PianoEngine::handle(const EngineEvent& event, int64_t nowNanos) noexcept {
             break;
         }
         case EventType::NoteOff:
-            noteOff(event.note);
+            noteOff(event.note, channel);
             break;
         case EventType::Sustain:
-            mSustain = event.value >= 0.5f;
-            if (!mSustain) {
-                for (PianoVoice& voice : mVoices) {
-                    if (voice.active()) voice.pedalUp();
-                }
+            pedals.sustain = down;
+            for (Voice& voice : mVoices) {
+                if (!down && voice.active && voice.channel == channel) dampIfFree(voice);
+            }
+            if (channel == kPlayer) mResonance.target = down ? 1.0f : 0.0f;
+            break;
+        case EventType::Sostenuto:
+            // Holds exactly the keys that are down at the moment the pedal is pressed.
+            pedals.sostenuto = down;
+            for (Voice& voice : mVoices) {
+                if (!voice.active || voice.channel != channel) continue;
+                voice.sostenuto = down && voice.keyDown && !voice.fading;
+                if (!down) dampIfFree(voice);
             }
             break;
-        case EventType::AllNotesOff:  // the pedal state stays with whoever is holding it
-            for (PianoVoice& voice : mVoices) {
-                if (voice.active()) voice.fadeOut(kPanicFadeSeconds);
+        case EventType::Soft:
+            pedals.soft = down;
+            break;
+        case EventType::AllNotesOff:  // pedals stay with whoever is holding them
+            mScheduledCount = 0;
+            for (Voice& voice : mVoices) {
+                if (voice.active) fadeOut(voice, kPanicFadeSeconds);
             }
             break;
+        case EventType::StopChannel: {
+            int kept = 0;
+            for (int i = 0; i < mScheduledCount; ++i) {
+                const EngineEvent& e = mScheduled[static_cast<size_t>(i)];
+                if (e.channel != channel) mScheduled[static_cast<size_t>(kept++)] = e;
+            }
+            mScheduledCount = kept;
+            pedals = {};
+            for (Voice& voice : mVoices) {
+                if (!voice.active || voice.channel != channel) continue;
+                voice.keyDown = false;
+                voice.sostenuto = false;
+                damp(voice);
+            }
+            break;
+        }
         case EventType::Tuning:
             mA4 = std::clamp(event.value, 400.0f, 480.0f);
             break;
         case EventType::MasterGain:
-            mTargetGain = std::clamp(event.value, 0.0f, 2.0f);
+            mGain.target = std::clamp(event.value, 0.0f, 2.0f);
+            break;
+        case EventType::ChannelGain:
+            mChannelGain[static_cast<size_t>(channel)] = std::clamp(event.value, 0.0f, 2.0f);
+            break;
+        case EventType::ReverbSpace:
+            mReverb.setSpace(event.note);
+            break;
+        case EventType::ReverbAmount:
+            mWet.target = std::clamp(event.value, 0.0f, 1.0f);
+            break;
+        case EventType::ChorusAmount:
+            mChorusDepth.target = std::clamp(event.value, 0.0f, 1.0f) * 0.7f;
+            break;
+        case EventType::EchoAmount:
+            mEchoWet.target = std::clamp(event.value, 0.0f, 1.0f) * 0.6f;
+            break;
+        case EventType::EchoTime:
+            mEcho.setTime(event.value);
+            break;
+        case EventType::EqBand:
+            mEqualizer.set(event.note, event.value);
+            break;
+        case EventType::Metronome:
+            mMetronome.set(event.value, event.note);
             break;
     }
 }
 
+void PianoEngine::end(Voice& voice) noexcept {
+    if (voice.active && voice.usesSamples) voice.sampled.finish();
+    voice.active = false;
+    voice.level = 0.0f;
+}
+
+void PianoEngine::fadeOut(Voice& voice, float seconds) noexcept {
+    voice.fading = true;
+    voice.keyDown = false;
+    voice.sostenuto = false;
+    voice.fadeStep = std::max(voice.fadeStep, 1.0f / std::max(1.0f, seconds * mSampleRate));
+}
+
+void PianoEngine::damp(Voice& voice) noexcept {
+    if (voice.damped) return;
+    voice.damped = true;
+    if (voice.usesSamples) {
+        voice.sampled.release();
+    } else {
+        voice.synth.damp();
+    }
+}
+
+void PianoEngine::dampIfFree(Voice& voice) noexcept {
+    const Pedals& pedals = mPedals[static_cast<size_t>(voice.channel)];
+    if (!voice.keyDown && !pedals.sustain && !(pedals.sostenuto && voice.sostenuto)) damp(voice);
+}
+
 void PianoEngine::stealOne() noexcept {
-    PianoVoice* victim = nullptr;
+    Voice* victim = nullptr;
     float lowest = 0.0f;
-    for (PianoVoice& voice : mVoices) {
-        if (!voice.active() || voice.fading()) continue;
+    for (Voice& voice : mVoices) {
+        if (!voice.active || voice.fading) continue;
         // Prefer strings that are already damped, then pedal-held ones, then held keys;
         // within each class take the quietest.
-        const float weight = voice.damped() ? 0.05f : (voice.keyDown() ? 1.0f : 0.35f);
-        const float cost = voice.level() * weight;
+        const float weight = voice.damped ? 0.05f : (voice.keyDown ? 1.0f : 0.35f);
+        const float cost = voice.level * weight;
         if (victim == nullptr || cost < lowest ||
-            (cost == lowest && voice.serial() < victim->serial())) {
+            (cost == lowest && voice.serial < victim->serial)) {
             victim = &voice;
             lowest = cost;
         }
     }
-    if (victim != nullptr) victim->fadeOut(kStealFadeSeconds);
+    if (victim != nullptr) fadeOut(*victim, kStealFadeSeconds);
 }
 
-PianoVoice& PianoEngine::claimSlot() noexcept {
-    PianoVoice* quietest = &mVoices[0];
-    for (PianoVoice& voice : mVoices) {
-        if (!voice.active()) return voice;
-        const bool better = voice.fading() && !quietest->fading();
-        if (better || (voice.fading() == quietest->fading() && voice.level() < quietest->level())) {
+PianoEngine::Voice& PianoEngine::claimSlot() noexcept {
+    Voice* quietest = &mVoices[0];
+    for (Voice& voice : mVoices) {
+        if (!voice.active) return voice;
+        const bool better = voice.fading && !quietest->fading;
+        if (better || (voice.fading == quietest->fading && voice.level < quietest->level)) {
             quietest = &voice;
         }
     }
-    mResidueL += quietest->lastLeft();
-    mResidueR += quietest->lastRight();
-    quietest->kill();
+    mResidueL += quietest->lastLeft;
+    mResidueR += quietest->lastRight;
+    end(*quietest);
     return *quietest;
 }
 
-void PianoEngine::noteOn(int note, float velocity) noexcept {
+void PianoEngine::noteOn(int note, float velocity, int channel) noexcept {
     if (note < kLowestNote || note > kHighestNote) return;
     int sounding = 0;
-    for (PianoVoice& voice : mVoices) {
-        if (!voice.active() || voice.fading()) continue;
-        if (voice.note() == note) {
-            voice.fadeOut(kRetriggerFadeSeconds);  // the hammer hits the same string again
+    for (Voice& voice : mVoices) {
+        if (!voice.active || voice.fading) continue;
+        if (voice.note == note && voice.channel == channel) {
+            fadeOut(voice, kRetriggerFadeSeconds);  // the hammer hits the same string again
         } else {
             ++sounding;
         }
     }
     if (sounding >= kPolyphony) stealOne();
-    claimSlot().start(note, velocity, mA4, mSampleRate, ++mSerial);
+
+    const bool soft = mPedals[static_cast<size_t>(channel)].soft;
+    const float v = soft ? velocity * 0.62f : velocity;
+    Voice& voice = claimSlot();
+    voice.usesSamples = mCurrent != nullptr &&
+                        voice.sampled.start(*mCurrent, note, v, mA4, mSampleRate);
+    if (!voice.usesSamples) voice.synth.start(note, v, mA4, mSampleRate, mSerial + 1);
+    voice.active = true;
+    voice.keyDown = true;
+    voice.damped = voice.fading = voice.sostenuto = false;
+    voice.note = note;
+    voice.channel = channel;
+    voice.serial = ++mSerial;
+    voice.level = v;
+    voice.fade = 1.0f;
+    voice.fadeStep = 0.0f;
+    voice.gain = mChannelGain[static_cast<size_t>(channel)];
+    voice.lastLeft = voice.lastRight = 0.0f;
 }
 
-void PianoEngine::noteOff(int note) noexcept {
-    for (PianoVoice& voice : mVoices) {
-        if (voice.active() && !voice.fading() && voice.keyDown() && voice.note() == note) {
-            voice.keyUp(mSustain);
+void PianoEngine::noteOff(int note, int channel) noexcept {
+    for (Voice& voice : mVoices) {
+        if (voice.active && !voice.fading && voice.keyDown && voice.note == note &&
+            voice.channel == channel) {
+            voice.keyDown = false;
+            dampIfFree(voice);
         }
+    }
+}
+
+void PianoEngine::renderVoice(Voice& voice, float* left, float* right, int frames) noexcept {
+    float l[kMaxBlock] = {};
+    float r[kMaxBlock] = {};
+    const float level = voice.usesSamples ? voice.sampled.renderAdd(l, r, frames)
+                                          : voice.synth.renderAdd(l, r, frames);
+    float fade = voice.fade;
+    for (int i = 0; i < frames; ++i) {
+        fade = std::max(0.0f, fade - voice.fadeStep);
+        const float gain = fade * voice.gain;
+        l[i] *= gain;
+        r[i] *= gain;
+        left[i] += l[i];
+        right[i] += r[i];
+    }
+    voice.fade = fade;
+    voice.level = level * fade;
+    voice.lastLeft = l[frames - 1];
+    voice.lastRight = r[frames - 1];
+    if (level <= 0.0f || fade <= 0.0f) end(voice);
+}
+
+void PianoEngine::renderBlock(float* out, int n) noexcept {
+    alignas(32) float left[kMaxBlock];
+    alignas(32) float right[kMaxBlock];
+    std::fill(left, left + n, 0.0f);
+    std::fill(right, right + n, 0.0f);
+
+    for (Voice& voice : mVoices) {
+        if (voice.active) renderVoice(voice, left, right, n);
+    }
+    for (int i = 0; i < n; ++i) {
+        left[i] += mResidueL;
+        right[i] += mResidueR;
+        mResidueL *= mResidueCoef;
+        mResidueR *= mResidueCoef;
+    }
+
+    const float glide = 1.0f - std::exp(-static_cast<float>(n) / (0.02f * mSampleRate));
+    const float chorus = mChorusDepth.next(glide);
+    if (chorus > 0.001f) mChorus.process(left, right, n, chorus);
+    const float echo = mEchoWet.next(glide);
+    if (echo > 0.001f) mEcho.process(left, right, n, echo);
+    // With the dampers up, every string answers a little: more bloom while the pedal is down.
+    const float wet = mWet.next(glide) * (0.55f + 0.20f * mResonance.next(glide * 0.2f));
+    if (wet > 0.001f) mReverb.process(left, right, left, right, n, wet);
+    mEqualizer.process(left, right, n);
+
+    const float from = mGain.now;
+    const float to = mGain.next(glide);
+    float power = 0.0f;
+    for (int i = 0; i < n; ++i) {
+        const float gain = from + (to - from) * static_cast<float>(i + 1) / static_cast<float>(n);
+        left[i] *= gain;
+        right[i] *= gain;
+        power += left[i] * left[i] + right[i] * right[i];
+    }
+    mPower += (power / static_cast<float>(2 * n) - mPower) *
+              std::min(1.0f, static_cast<float>(n) / (0.06f * mSampleRate));
+    mMetronome.process(left, right, n);
+    mLimiter.process(left, right, n);
+    for (int i = 0; i < n; ++i) {
+        out[2 * i] = left[i];
+        out[2 * i + 1] = right[i];
     }
 }
 
 void PianoEngine::render(float* interleaved, int frames, int64_t nowNanos) noexcept {
     const ScopedFlushDenormals flushDenormals;
+    mCurrent = mInstrument.load(std::memory_order_acquire);
+
+    // Callbacks arrive with jitter. Following their average keeps scheduled notes evenly spaced.
+    const double nanosPerFrame = 1.0e9 / static_cast<double>(mSampleRate);
+    const double error = static_cast<double>(nowNanos) - mBlockNanos;
+    if (std::fabs(error) > 40.0e6) {
+        mBlockNanos = static_cast<double>(nowNanos);
+    } else {
+        mBlockNanos += error * 0.03;
+    }
 
     EngineEvent event;
     // Bounded, so a flooding producer can never hold the audio thread.
-    for (size_t i = 0; i < mQueue.capacity() && mQueue.tryPop(event); ++i) handle(event, nowNanos);
+    for (size_t i = 0; i < mQueue.capacity() && mQueue.tryPop(event); ++i) accept(event, nowNanos);
+    for (size_t i = 0; i < mMidiQueue.capacity() && mMidiQueue.tryPop(event); ++i) {
+        accept(event, nowNanos);
+    }
 
-    alignas(32) float left[kMaxBlock];
-    alignas(32) float right[kMaxBlock];
     for (int done = 0; done < frames;) {
-        const int n = std::min(kMaxBlock, frames - done);
-        std::fill(left, left + n, 0.0f);
-        std::fill(right, right + n, 0.0f);
-
-        for (PianoVoice& voice : mVoices) voice.renderAdd(left, right, n);
-
-        for (int i = 0; i < n; ++i) {
-            left[i] += mResidueL;
-            right[i] += mResidueR;
-            mResidueL *= mResidueCoef;
-            mResidueR *= mResidueCoef;
+        int n = std::min(kMaxBlock, frames - done);
+        while (mScheduledCount > 0) {
+            const EngineEvent& next = mScheduled[static_cast<size_t>(mScheduledCount - 1)];
+            const double due =
+                    (static_cast<double>(next.dueNanos) - mBlockNanos) / nanosPerFrame - done;
+            if (due >= 1.0) {
+                if (due < n) n = static_cast<int>(due);
+                break;
+            }
+            const EngineEvent now = next;
+            --mScheduledCount;
+            handle(now, nowNanos);
         }
-        mSoundboard.process(left, right, n, kWet);
-        for (int i = 0; i < n; ++i) {
-            mGain += (mTargetGain - mGain) * mGainCoef;
-            left[i] *= mGain;
-            right[i] *= mGain;
-        }
-        mLimiter.process(left, right, n);
-
-        float* out = interleaved + 2 * done;
-        for (int i = 0; i < n; ++i) {
-            out[2 * i] = left[i];
-            out[2 * i + 1] = right[i];
-        }
+        renderBlock(interleaved + 2 * done, n);
         done += n;
     }
+    mBlockNanos += frames * nanosPerFrame;
 
     int active = 0;
-    for (const PianoVoice& voice : mVoices) {
-        if (voice.active() && !voice.fading()) ++active;
+    for (const Voice& voice : mVoices) {
+        if (voice.active && !voice.fading) ++active;
     }
     mActiveVoices.store(active, std::memory_order_relaxed);
+    mLoudness.store(std::sqrt(mPower), std::memory_order_relaxed);
+    mBeat.store(mMetronome.beat(), std::memory_order_relaxed);
+    mCallbacks.fetch_add(1, std::memory_order_release);
 }
 
 }  // namespace perde
