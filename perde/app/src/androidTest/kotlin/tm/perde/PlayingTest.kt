@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -183,6 +184,7 @@ class PlayingTest {
     @Test
     fun everyThemeDrawsOnThisDevice() {
         waitFor("sound") { audio.state.value == AudioState.Running }
+        compose.mainClock.advanceTimeBy(3_000) // the curtain opens
         val keyboard = compose.onNodeWithContentDescription("Piano keyboard", substring = true)
         for (theme in ThemeId.entries) {
             runBlocking { preferences.update { it.copy(theme = theme) } }
@@ -196,6 +198,14 @@ class PlayingTest {
             Log.i("PerdeTest", "$theme drawn")
         }
         runBlocking { preferences.update { it.copy(theme = ThemeId.ConcertHall) } }
+        // A slow device plays in front of the painted scenes. The gallery always shows the real ones.
+        compose.onNodeWithContentDescription("Themes").performClick()
+        run(1_500)
+        for (name in listOf("Concert Hall", "Under the Sea", "Night City", "Watercolour")) {
+            compose.onNodeWithText(name).performScrollTo()
+            run(600)
+            screenshot("gallery-${name.replace(' ', '-')}")
+        }
     }
 
     @Test

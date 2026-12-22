@@ -79,6 +79,19 @@ adb shell dumpsys media.audio_flinger > "$out/audio.txt" 2>&1 || true
 adb shell input keyevent BACK
 sleep 1
 adb exec-out screencap -p > "$out/release-paused.png"
+# The theme gallery in motion, scenes and all.
+adb shell settings put global animator_duration_scale 1
+adb shell am force-stop tm.perde
+adb shell am start -W -n tm.perde/.MainActivity >/dev/null
+sleep 6
+adb exec-out screencap -p > "$out/release-open.png"
+adb shell input tap $((width * 65 / 100)) $((height * 6 / 100))
+sleep 4
+for shot in 1 2 3; do
+  adb exec-out screencap -p > "$out/release-gallery-$shot.png"
+  adb shell input swipe $((width * 82 / 100)) $((height * 85 / 100)) $((width * 82 / 100)) $((height * 20 / 100)) 500
+  sleep 2
+done
 adb shell pidof tm.perde || { echo "release build is not running"; status=1; }
 
 adb logcat -d > "$out/logcat.txt"
