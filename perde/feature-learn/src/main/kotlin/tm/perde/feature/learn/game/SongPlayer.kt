@@ -43,6 +43,7 @@ class SongPlayer(
             if (value != null && songTime !in value) seek(value.first)
         }
 
+    /** Time of the previous frame; 0 until the first one after [play]. */
     private var lastNanos = 0L
     private var nextToSchedule = 0
     private var nextPedal = 0
@@ -67,10 +68,11 @@ class SongPlayer(
         return low
     }
 
-    fun play(nanos: Long) {
+    /** Song time starts moving with the next frame, so it only ever depends on the frame clock. */
+    fun play() {
         if (finished) return
         playing = true
-        lastNanos = nanos
+        lastNanos = 0
     }
 
     fun pause() {
@@ -101,7 +103,7 @@ class SongPlayer(
 
     /** Song time at a moment in the recent past, for judging a touch by its own time stamp. */
     fun timeAt(nanos: Long): Long {
-        if (!playing) return songTime
+        if (!playing || lastNanos == 0L) return songTime
         val back = min(150_000_000L, max(0L, lastNanos - nanos))
         val ahead = min(50_000_000L, max(0L, nanos - lastNanos))
         val time = songTime + ((ahead - back) / 1000 * session.speed).toLong()
@@ -111,6 +113,7 @@ class SongPlayer(
     /** Returns whether the song is running. */
     fun frame(nanos: Long, onMiss: (note: Int) -> Unit = {}): Boolean {
         if (!playing) return false
+        if (lastNanos == 0L) lastNanos = nanos
         val passed = min(max(0L, nanos - lastNanos), 100_000_000L)
         lastNanos = nanos
         val gate = session.gate()

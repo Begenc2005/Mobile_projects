@@ -8,6 +8,9 @@ mkdir -p "$out"
 status=0
 
 adb logcat -c || true
+# The emulator's home screen tends to hang on slow machines and puts a dialog over everything.
+adb shell pm disable-user --user 0 com.android.launcher3 >/dev/null 2>&1 || true
+adb shell am force-stop com.android.launcher3 || true
 # Keep dialogs that are not ours (launcher hiccups, the one-time full screen hint) off the screen.
 adb shell settings put global hide_error_dialogs 1 || true
 adb shell settings put secure immersive_mode_confirmations confirmed || true

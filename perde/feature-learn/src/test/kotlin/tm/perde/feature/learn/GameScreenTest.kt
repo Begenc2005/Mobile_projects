@@ -60,7 +60,8 @@ class GameScreenTest {
         val song = songs.first { it.id == id }.song
         val player = SongPlayer(audio, stage, GameSession(song, mode, hands))
         var now = 1_000_000_000_000L
-        player.play(now)
+        player.play()
+        player.frame(now)
         val held = ArrayDeque<Pair<Long, Int>>()
         repeat((seconds * 60).toInt()) {
             now += 16_666_667

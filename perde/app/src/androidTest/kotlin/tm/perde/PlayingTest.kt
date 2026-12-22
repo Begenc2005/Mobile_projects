@@ -20,6 +20,7 @@ import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,7 +37,35 @@ class PlayingTest {
 
     private fun report(): AudioReport = runBlocking { audio.report() }
 
-    private fun waitFor(condition: () -> Boolean) = compose.waitUntil(20_000) { condition() }
+    /**
+     * Compose tests replace the display clock, and a lit stage never becomes idle. So the tests
+     * step the frames themselves, in real time.
+     */
+    @Before
+    fun takeOverTheClock() {
+        compose.mainClock.autoAdvance = false
+    }
+
+    private fun run(millis: Long) {
+        val end = SystemClock.uptimeMillis() + millis
+        while (SystemClock.uptimeMillis() < end) frame()
+    }
+
+    private fun frame() {
+        compose.mainClock.advanceTimeByFrame()
+        SystemClock.sleep(8)
+    }
+
+    private fun waitFor(what: String, condition: () -> Boolean) {
+        val end = SystemClock.uptimeMillis() + 20_000
+        while (!condition()) {
+            assertTrue("timed out waiting for $what: ${report()}", SystemClock.uptimeMillis() < end)
+            frame()
+        }
+    }
+
+    private fun waitForText(text: String) =
+        waitFor(text) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     private fun screenshot(name: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -49,7 +78,7 @@ class PlayingTest {
 
     @Test
     fun fingersPlayNotesThroughTheRealStream() {
-        waitFor { audio.state.value == AudioState.Running }
+        waitFor("sound") { audio.state.value == AudioState.Running }
         val keyboard = compose.onNodeWithContentDescription("Piano keyboard", substring = true)
 
         keyboard.performTouchInput {
@@ -57,17 +86,16 @@ class PlayingTest {
                 down(finger, Offset(width * (finger + 0.5f) / 5.2f, height * 0.85f))
             }
         }
-        waitFor { report().activeVoices == 5 }
-        compose.waitForIdle()
+        waitFor("five voices") { report().activeVoices == 5 }
+        run(400)
         screenshot("play")
         keyboard.performTouchInput { for (finger in 0 until 5) up(finger) }
-        waitFor { report().activeVoices == 0 }
+        waitFor("silence") { report().activeVoices == 0 }
         compose.onNodeWithContentDescription("Settings").performClick()
-        compose.waitUntil(10_000) {
+        waitFor("settings") {
             compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithContentDescription("Back").assertExists()
-        compose.waitForIdle()
+        run(700)
         screenshot("settings")
     }
 
@@ -78,10 +106,10 @@ class PlayingTest {
      */
     @Test
     fun everySystemTouchIsPlayedAndTimed() {
-        waitFor { audio.state.value == AudioState.Running }
+        waitFor("sound") { audio.state.value == AudioState.Running }
         // Until then the system's splash window is still on top and takes the touches.
-        waitFor { compose.activity.hasWindowFocus() }
-        compose.waitForIdle()
+        waitFor("focus") { compose.activity.hasWindowFocus() }
+        run(500)
         val keyboard = compose.onNodeWithContentDescription("Piano keyboard", substring = true)
             .fetchSemanticsNode().boundsInWindow
         compose.runOnUiThread { audio.resetMeasurements() }
@@ -115,26 +143,24 @@ class PlayingTest {
 
     @Test
     fun aSongPlaysFromTheListToTheResult() {
-        waitFor { audio.state.value == AudioState.Running && audio.loading.value == 1f }
+        waitFor("the grand") { audio.state.value == AudioState.Running && audio.loading.value == 1f }
         compose.onNodeWithText("Songs").performClick()
-        compose.waitUntil(10_000) {
-            compose.onAllNodesWithText("Ode to Joy").fetchSemanticsNodes().isNotEmpty()
-        }
+        waitForText("Ode to Joy")
+        run(700)
         screenshot("songs")
         compose.onNodeWithText("Ode to Joy").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Start").fetchSemanticsNodes().isNotEmpty() }
+        waitForText("Start")
+        run(700)
         compose.onNodeWithText("Listen").performClick()
+        run(200)
         compose.onNodeWithText("Start").performClick()
-        // The song runs on the display's clock, so give it real time instead of waiting for idle.
-        compose.mainClock.autoAdvance = false
         val until = SystemClock.uptimeMillis() + 7_000
         var most = 0
         var loudest = 0f
         while (SystemClock.uptimeMillis() < until) {
-            compose.mainClock.advanceTimeByFrame()
+            frame()
             most = maxOf(most, report().activeVoices)
             loudest = maxOf(loudest, audio.loudness())
-            SystemClock.sleep(8)
         }
         screenshot("game")
         Log.i("PerdeTest", "song: $most voices at once, loudness $loudest")
@@ -144,12 +170,12 @@ class PlayingTest {
 
     @Test
     fun soundStopsInTheBackgroundAndComesBack() {
-        waitFor { audio.state.value == AudioState.Running }
+        waitFor("sound") { audio.state.value == AudioState.Running }
         val audio = audio
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-        compose.waitUntil(5_000) { !runBlocking { audio.report() }.running }
+        waitFor("the stream to close") { !runBlocking { audio.report() }.running }
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        waitFor { audio.state.value == AudioState.Running && report().running }
+        waitFor("sound to return") { audio.state.value == AudioState.Running && report().running }
     }
 
     private companion object {

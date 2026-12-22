@@ -32,7 +32,10 @@ class SongPlayerTest {
     )
 
     private fun player(mode: GameMode, hands: HandChoice = HandChoice.Right, speed: Float = 1f) =
-        SongPlayer(audio, stage, GameSession(song, mode, hands, speed)).also { it.play(now) }
+        SongPlayer(audio, stage, GameSession(song, mode, hands, speed)).also {
+            it.play()
+            it.frame(now)
+        }
 
     /** Runs with frames of uneven length, as on a real screen. */
     private fun SongPlayer.run(seconds: Double, each: () -> Unit = {}) {
@@ -103,7 +106,8 @@ class SongPlayerTest {
         assertFalse(player.frame(now))
         assertEquals(time, player.songTime)
         audio.scheduled.clear()
-        player.play(now)
+        player.play()
+        player.frame(now)
         player.run(12.0)
         val rest = song.notes.filter { it.start >= time }
         assertEquals(rest.map { it.note }, audio.scheduled.filter { it.on }.map { it.note })

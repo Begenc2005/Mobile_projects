@@ -143,7 +143,7 @@ class GameViewModel @Inject constructor(
         if (ui.phase == Phase.Finished || player?.finished == true) prepare()
         ui = ui.copy(phase = Phase.Running, score = 0, combo = 0, multiplier = 1, feedback = null,
             result = null, loopStart = null, looping = false)
-        player?.play(System.nanoTime())
+        player?.play()
         stage.wake()
     }
 
@@ -160,7 +160,7 @@ class GameViewModel @Inject constructor(
 
     fun resume() {
         if (ui.phase != Phase.Paused) return
-        player?.play(System.nanoTime())
+        player?.play()
         ui = ui.copy(phase = Phase.Running)
         stage.wake()
     }
