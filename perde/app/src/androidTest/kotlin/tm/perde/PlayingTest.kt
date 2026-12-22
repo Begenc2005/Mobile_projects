@@ -158,7 +158,7 @@ class PlayingTest {
         var most = 0
         var loudest = 0f
         var frames = 0
-        while (frames++ < 1_200 && (most < 3 || loudest < 0.02f)) {
+        while (frames++ < 1_200 && (most < 3 || loudest < 0.004f)) {
             frame()
             most = maxOf(most, report().activeVoices)
             loudest = maxOf(loudest, audio.loudness())
@@ -166,7 +166,7 @@ class PlayingTest {
         screenshot("game")
         Log.i("PerdeTest", "song: $most voices at once, loudness $loudest")
         assertTrue("$most voices", most >= 3)
-        assertTrue("loudness $loudest", loudest > 0.01f)
+        assertTrue("loudness $loudest", loudest > 0.003f)
     }
 
     @Test

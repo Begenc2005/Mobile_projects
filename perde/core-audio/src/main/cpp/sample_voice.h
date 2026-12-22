@@ -27,6 +27,8 @@ private:
         int remaining{0};
         float attackStep{0.0f}, decayCoef{1.0f}, releaseCoef{1.0f}, sustain{1.0f};
         int holdFrames{0};
+        bool brisk{true};       // attack too short to be heard as a swell
+        bool letGoLater{false};
 
         void start(float delay, float attack, float hold, float decay, float sustainLevel,
                    float release, float rate) noexcept;

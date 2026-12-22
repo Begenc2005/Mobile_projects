@@ -32,6 +32,8 @@ void SampleVoice::Envelope::start(float delay, float attack, float hold, float d
     level = 0.0f;
     remaining = delay < 0.002f ? 0 : static_cast<int>(delay * rate);
     attackStep = 1.0f / std::max(24.0f, attack * rate);  // never a step, whatever the file says
+    brisk = delay + attack < 0.03f;
+    letGoLater = false;
     holdFrames = hold < 0.002f ? 0 : static_cast<int>(hold * rate);
     decayCoef = fallCoef(decay, rate);
     sustain = sustainLevel;
@@ -39,7 +41,13 @@ void SampleVoice::Envelope::start(float delay, float attack, float hold, float d
 }
 
 void SampleVoice::Envelope::letGo() noexcept {
-    if (stage != Stage::Done) stage = Stage::Release;
+    // A quick tap can press and release a key within one audio callback. The hammer has struck the
+    // string all the same, so the attack is played out before the damper falls.
+    if (brisk && (stage == Stage::Delay || stage == Stage::Attack)) {
+        letGoLater = true;
+    } else if (stage != Stage::Done) {
+        stage = Stage::Release;
+    }
 }
 
 void SampleVoice::Envelope::renderGain(float* gain, int frames) noexcept {
@@ -53,7 +61,7 @@ void SampleVoice::Envelope::renderGain(float* gain, int frames) noexcept {
                 if (level >= 1.0f) {
                     level = 1.0f;
                     remaining = holdFrames;
-                    stage = Stage::Hold;
+                    stage = letGoLater ? Stage::Release : Stage::Hold;
                 }
                 break;
             case Stage::Hold:

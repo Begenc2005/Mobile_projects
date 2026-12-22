@@ -187,6 +187,21 @@ TEST(releaseAndPedalWorkOnRecordings) {
     CHECK(rms(rig.run(0.6f)) > 0.3f * held);
 }
 
+TEST(theQuickestTapIsStillHeard) {
+    for (const char* name : {"concert_grand", "electric_piano", "harpsichord", "music_box"}) {
+        const auto instrument = load(name);
+        Rig rig(instrument.get());
+        rig.on(64, 0.8f);
+        rig.off(64);  // both arrive in the same callback
+        const auto audio = rig.run(0.15f);
+        float peak = 0.0f;
+        for (float s : audio) peak = std::max(peak, std::fabs(s));
+        CHECK_MSG(peak > 0.03f, "%s peaks at %f", name, peak);
+        rig.run(3.0f);
+        CHECK(rig.engine->activeVoices() == 0);
+    }
+}
+
 TEST(sustainingInstrumentsKeepSoundingAndLoopCleanly) {
     for (const char* name : {"strings", "church_organ", "jazz_organ", "choir", "warm_pad"}) {
         const auto instrument = load(name);
