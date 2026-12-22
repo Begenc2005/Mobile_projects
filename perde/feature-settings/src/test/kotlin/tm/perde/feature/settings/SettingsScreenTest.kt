@@ -1,0 +1,87 @@
+package tm.perde.feature.settings
+
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import tm.perde.core.audio.AudioReport
+import tm.perde.core.midi.NoteNaming
+import tm.perde.core.ui.preferences.PlayerPreferences
+import tm.perde.core.ui.preferences.TouchCurve
+import tm.perde.core.ui.theme.PerdeTheme
+
+@RunWith(AndroidJUnit4::class)
+class SettingsScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val report = AudioReport(
+        running = true, exclusive = true, lowLatency = true, aaudio = true, sampleRate = 48_000,
+        framesPerBurst = 96, bufferFrames = 192, underruns = 0, restarts = 0,
+        outputLatencyMs = 9.5, peakLoad = 0.12, activeVoices = 3, droppedEvents = 0,
+        measuredNotes = 12, averageInputDelayMs = 4.0, maxInputDelayMs = 7.25,
+    )
+
+    private val chosen = mutableListOf<Any>()
+
+    private fun show(state: SettingsUiState) = compose.setContent {
+        PerdeTheme {
+            SettingsContent(
+                state = state,
+                onBack = { chosen += "back" },
+                onNaming = { chosen += it },
+                onTouchCurve = { chosen += it },
+                onA4 = { chosen += it },
+                onReferenceTone = { chosen += "tone" },
+                onResetMeasurements = { chosen += "reset" },
+            )
+        }
+    }
+
+    private fun screenshot(name: String) {
+        val directory = File(System.getProperty("perde.screenshots")!!).apply { mkdirs() }
+        File(directory, "$name.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap()
+                .compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR-w411dp-h1180dp-xhdpi")
+    fun showsTheMeasuredLatency() {
+        show(SettingsUiState(PlayerPreferences(NoteNaming.Solfege, 442), report))
+        compose.onNodeWithText("13,5 ms").assertExists()
+        compose.onNodeWithText("442 Hz").assertExists()
+        screenshot("settings-tr")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    fun saysSoWhenNothingWasMeasuredYet() {
+        show(SettingsUiState(report = report.copy(measuredNotes = 0, outputLatencyMs = null)))
+        compose.onNodeWithText("Touch to output").performScrollTo()
+        compose.onNodeWithText("0.0 ms", substring = true).assertDoesNotExist()
+        assertEquals(null, report.copy(measuredNotes = 0).totalLatencyMs)
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    fun choicesAreReported() {
+        show(SettingsUiState(PlayerPreferences(NoteNaming.Letters, 442), report))
+        compose.onNodeWithText("Do Re Mi").performClick()
+        compose.onNodeWithText("Firm").performClick()
+        compose.onNodeWithText("Back to 440 Hz").performScrollTo().performClick()
+        assertEquals(listOf<Any>(NoteNaming.Solfege, TouchCurve.Firm, 440), chosen)
+    }
+}

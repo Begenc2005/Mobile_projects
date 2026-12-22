@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keyboard_description">Piano keyboard, %1$s to %2$s</string>
+    <string name="visible_range" translatable="false">%1$s – %2$s</string>
+    <string name="octave_down">One octave lower</string>
+    <string name="octave_up">One octave higher</string>
+    <string name="sustain">Sustain</string>
+    <string name="settings">Settings</string>
+    <string name="audio_interrupted">Another app is using the sound. Press a key to play again.</string>
+    <string name="audio_unavailable">Couldn’t open the sound output. Trying again…</string>
+</resources>

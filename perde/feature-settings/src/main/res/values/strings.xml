@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="back">Back</string>
+    <string name="key_labels">Key labels</string>
+    <string name="naming_solfege">Do Re Mi</string>
+    <string name="naming_letters">C D E</string>
+    <string name="naming_off">Off</string>
+    <string name="touch_response">Touch response</string>
+    <string name="touch_response_hint">Touch lower on a key to play louder. Light gets loud sooner, firm later.</string>
+    <string name="touch_light">Light</string>
+    <string name="touch_balanced">Balanced</string>
+    <string name="touch_firm">Firm</string>
+    <string name="tuning">Tuning</string>
+    <string name="tuning_hint">Pitch of the A above middle C. 440 Hz is the usual standard.</string>
+    <string name="hertz">%1$d Hz</string>
+    <string name="play_reference">Play A</string>
+    <string name="reset_tuning">Back to 440 Hz</string>
+    <string name="latency">Sound delay</string>
+    <string name="latency_hint">Play a few notes, then come back here. The time the touch panel itself needs is not included.</string>
+    <string name="audio_not_running">The sound output is closed right now.</string>
+    <string name="not_measured">Not measured yet</string>
+    <string name="total_latency">Touch to output</string>
+    <string name="touch_to_engine">Touch to engine</string>
+    <string name="engine_to_output">Engine to output</string>
+    <string name="milliseconds">%1$.1f ms</string>
+    <string name="average_and_worst">%1$.1f ms, worst %2$.1f</string>
+    <string name="underruns">Dropouts</string>
+    <string name="peak_load">Peak engine load</string>
+    <string name="percent">%1$d%%</string>
+    <string name="stream">Output</string>
+    <string name="stream_value">%1$s, %2$s, %3$d Hz</string>
+    <string name="exclusive">exclusive</string>
+    <string name="shared">shared</string>
+    <string name="buffer">Buffer</string>
+    <string name="buffer_value">%1$d frames (burst %2$d)</string>
+    <string name="reset_measurements">Reset measurements</string>
+</resources>

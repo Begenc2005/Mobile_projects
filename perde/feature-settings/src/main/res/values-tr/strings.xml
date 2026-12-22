@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Ayarlar</string>
+    <string name="back">Geri</string>
+    <string name="key_labels">Tuş etiketleri</string>
+    <string name="naming_solfege">Do Re Mi</string>
+    <string name="naming_letters">C D E</string>
+    <string name="naming_off">Kapalı</string>
+    <string name="touch_response">Dokunma tepkisi</string>
+    <string name="touch_response_hint">Tuşun alt kısmına basınca ses güçlenir. Hafif ayarda daha çabuk, sert ayarda daha geç güçlenir.</string>
+    <string name="touch_light">Hafif</string>
+    <string name="touch_balanced">Dengeli</string>
+    <string name="touch_firm">Sert</string>
+    <string name="tuning">Akort</string>
+    <string name="tuning_hint">Orta La sesinin perdesi. Yaygın standart 440 Hz.</string>
+    <string name="hertz">%1$d Hz</string>
+    <string name="play_reference">La sesini çal</string>
+    <string name="reset_tuning">440 Hz’e dön</string>
+    <string name="latency">Ses gecikmesi</string>
+    <string name="latency_hint">Birkaç nota çalıp buraya dön. Dokunmatik panelin kendi süresi dahil değildir.</string>
+    <string name="audio_not_running">Ses çıkışı şu anda kapalı.</string>
+    <string name="not_measured">Henüz ölçülmedi</string>
+    <string name="total_latency">Dokunuştan çıkışa</string>
+    <string name="touch_to_engine">Dokunuştan motora</string>
+    <string name="engine_to_output">Motordan çıkışa</string>
+    <string name="milliseconds">%1$.1f ms</string>
+    <string name="average_and_worst">%1$.1f ms, en kötü %2$.1f</string>
+    <string name="underruns">Ses kesilmesi</string>
+    <string name="peak_load">En yüksek motor yükü</string>
+    <string name="percent">%%%1$d</string>
+    <string name="stream">Çıkış</string>
+    <string name="stream_value">%1$s, %2$s, %3$d Hz</string>
+    <string name="exclusive">özel</string>
+    <string name="shared">paylaşımlı</string>
+    <string name="buffer">Tampon</string>
+    <string name="buffer_value">%1$d kare (öbek %2$d)</string>
+    <string name="reset_measurements">Ölçümü sıfırla</string>
+</resources>

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Runs the instrumented tests on the connected device, then installs the minified release build,
+# starts it cold and plays a few keys. Everything it learns ends up in build/device.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+out=build/device
+mkdir -p "$out"
+status=0
+
+adb logcat -c || true
+adb shell settings put system user_rotation 0 || true
+
+run_tests() { # apk, instrumentation target, name
+  adb install -r -t "$1" >/dev/null || return 1
+  adb shell am instrument -w "$2/androidx.test.runner.AndroidJUnitRunner" | tee "$out/$3.txt"
+  # "am instrument" exits with 0 even when tests fail, so read its summary instead.
+  grep -q '^OK (' "$out/$3.txt"
+}
+
+run_tests core-audio/build/outputs/apk/androidTest/debug/core-audio-debug-androidTest.apk \
+  tm.perde.core.audio.test core-audio || status=1
+
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk >/dev/null || status=1
+run_tests app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk tm.perde.test app || status=1
+adb pull /sdcard/Android/data/tm.perde/files/screenshots "$out/" || true
+
+echo "== release build"
+adb uninstall tm.perde >/dev/null || true
+adb install app/build/outputs/apk/release/app-release.apk || status=1
+for i in 1 2 3; do
+  adb shell am force-stop tm.perde
+  sleep 2
+  adb shell am start -W -n tm.perde/.MainActivity | tee -a "$out/cold-start.txt"
+  sleep 3
+done
+size=$(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -1)
+read -r width height <<<"$size"
+for step in 1 3 5; do adb shell input tap $((width * step / 8)) $((height * 92 / 100)); done
+sleep 1
+adb exec-out screencap -p > "$out/release.png"
+adb shell pidof tm.perde || { echo "release build is not running"; status=1; }
+
+adb logcat -d > "$out/logcat.txt"
+grep -E 'PerdeAudio|PerdeTest' "$out/logcat.txt" || true
+if grep -E 'FATAL EXCEPTION|Fatal signal' "$out/logcat.txt"; then status=1; fi
+exit $status

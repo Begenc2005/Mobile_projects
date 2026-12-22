@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keyboard_description">Piyano klavyesi, %1$s ile %2$s arası</string>
+    <string name="octave_down">Bir oktav pes</string>
+    <string name="octave_up">Bir oktav tiz</string>
+    <string name="sustain">Uzatma</string>
+    <string name="settings">Ayarlar</string>
+    <string name="audio_interrupted">Sesi başka bir uygulama kullanıyor. Devam etmek için bir tuşa bas.</string>
+    <string name="audio_unavailable">Ses çıkışı açılamadı. Yeniden deneniyor…</string>
+</resources>

@@ -1,0 +1,366 @@
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <complex>
+#include <cstdlib>
+#include <memory>
+#include <new>
+#include <vector>
+
+#include "check.h"
+#include "piano_engine.h"
+
+using namespace perde;
+
+// Every heap allocation in this process goes through here, so a test can prove render() makes none.
+static bool gCountAllocations = false;
+static int gAllocations = 0;
+
+void* operator new(std::size_t size) {
+    if (gCountAllocations) ++gAllocations;
+    if (void* p = std::malloc(size)) return p;
+    throw std::bad_alloc();
+}
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete(void* p, std::size_t) noexcept { std::free(p); }
+
+namespace {
+
+constexpr float kRate = 48000.0f;
+
+struct Rig {
+    explicit Rig(float rate = kRate) : engine(std::make_unique<PianoEngine>()), rate(rate) {
+        engine->prepare(rate);
+    }
+    void on(int note, float velocity = 0.8f, int64_t time = 0) {
+        CHECK(engine->post({EventType::NoteOn, note, velocity, time}));
+    }
+    void off(int note) { CHECK(engine->post({EventType::NoteOff, note, 0.0f, 0})); }
+    void set(EventType type, float value) { CHECK(engine->post({type, 0, value, 0})); }
+
+    /** Renders mono-summed audio in callback-sized blocks. */
+    std::vector<float> run(float seconds, int block = 96) {
+        std::vector<float> out;
+        std::vector<float> buffer(2 * static_cast<size_t>(block));
+        const int total = static_cast<int>(seconds * rate);
+        for (int done = 0; done < total; done += block) {
+            engine->render(buffer.data(), block, 0);
+            for (int i = 0; i < block; ++i) out.push_back(0.5f * (buffer[2 * i] + buffer[2 * i + 1]));
+        }
+        return out;
+    }
+
+    std::unique_ptr<PianoEngine> engine;
+    float rate;
+};
+
+float rms(const std::vector<float>& x, size_t from, size_t to) {
+    double sum = 0.0;
+    for (size_t i = from; i < to; ++i) sum += static_cast<double>(x[i]) * x[i];
+    return static_cast<float>(std::sqrt(sum / static_cast<double>(to - from)));
+}
+
+float peak(const std::vector<float>& x) {
+    float p = 0.0f;
+    for (float s : x) p = std::max(p, std::fabs(s));
+    return p;
+}
+
+/** Hann-windowed magnitude at one frequency. */
+double magnitude(const std::vector<float>& x, double hz, double rate) {
+    std::complex<double> sum = 0.0;
+    const double n = static_cast<double>(x.size());
+    for (size_t i = 0; i < x.size(); ++i) {
+        const double w = 0.5 - 0.5 * std::cos(2.0 * M_PI * static_cast<double>(i) / n);
+        sum += w * x[i] * std::polar(1.0, -2.0 * M_PI * hz * static_cast<double>(i) / rate);
+    }
+    return std::abs(sum);
+}
+
+double strongestNear(const std::vector<float>& x, double hz, double rate) {
+    double best = 0.0;
+    double bestHz = 0.0;
+    for (double cents = -60.0; cents <= 60.0; cents += 0.5) {
+        const double f = hz * std::exp2(cents / 1200.0);
+        const double m = magnitude(x, f, rate);
+        if (m > best) {
+            best = m;
+            bestHz = f;
+        }
+    }
+    return bestHz;
+}
+
+double centroid(const std::vector<float>& x, double rate) {
+    double weighted = 0.0;
+    double total = 0.0;
+    for (double f = 100.0; f < 10000.0; f *= 1.03) {
+        const double m = magnitude(x, f, rate);
+        weighted += f * m;
+        total += m;
+    }
+    return weighted / total;
+}
+
+}  // namespace
+
+TEST(silentWithoutNotes) {
+    Rig rig;
+    CHECK(peak(rig.run(0.2f)) == 0.0f);
+}
+
+TEST(everyKeySoundsCleanlyAtCommonSampleRates) {
+    for (float rate : {44100.0f, 48000.0f, 96000.0f}) {
+        for (int note = kLowestNote; note <= kHighestNote; ++note) {
+            Rig rig(rate);
+            rig.on(note, 1.0f);
+            const auto audio = rig.run(0.25f);
+            const bool finite = std::all_of(audio.begin(), audio.end(),
+                                            [](float s) { return std::isfinite(s); });
+            CHECK_MSG(finite, "note %d rate %.0f", note, rate);
+            const float p = peak(audio);
+            CHECK_MSG(p > 0.05f && p <= Limiter::kCeiling + 1e-6f, "note %d peak %f", note, p);
+        }
+    }
+}
+
+TEST(loudnessIsEvenAcrossTheKeyboard) {
+    float lowest = 1e9f;
+    float highest = 0.0f;
+    for (int note = 28; note <= 96; ++note) {
+        Rig rig;
+        rig.on(note, 0.7f);
+        const auto audio = rig.run(0.3f);
+        const float level = rms(audio, 0, audio.size());
+        lowest = std::min(lowest, level);
+        highest = std::max(highest, level);
+    }
+    const float spreadDb = 20.0f * std::log10(highest / lowest);
+    CHECK_MSG(spreadDb < 9.0f, "spread %.1f dB", spreadDb);
+}
+
+TEST(a4IsInTuneAndFollowsTheTuningSetting) {
+    for (float a4 : {415.0f, 440.0f, 466.0f}) {
+        Rig rig;
+        rig.set(EventType::Tuning, a4);
+        rig.on(69);
+        const double measured = strongestNear(rig.run(1.5f), a4, kRate);
+        const double cents = 1200.0 * std::log2(measured / a4);
+        CHECK_MSG(std::fabs(cents) < 2.0, "A4=%.0f measured %.2f (%.2f cents)", a4, measured, cents);
+    }
+}
+
+TEST(middleCHasTheRightPitch) {
+    Rig rig;
+    rig.on(60);
+    const double measured = strongestNear(rig.run(1.5f), 261.626, kRate);
+    CHECK_MSG(std::fabs(1200.0 * std::log2(measured / 261.626)) < 2.0, "measured %.2f", measured);
+}
+
+TEST(harderStrikesAreLouderAndBrighter) {
+    Rig soft;
+    soft.on(60, 0.2f);
+    Rig hard;
+    hard.on(60, 1.0f);
+    const auto softAudio = soft.run(0.4f);
+    const auto hardAudio = hard.run(0.4f);
+    const float ratioDb =
+            20.0f * std::log10(rms(hardAudio, 0, hardAudio.size()) / rms(softAudio, 0, softAudio.size()));
+    CHECK_MSG(ratioDb > 12.0f && ratioDb < 36.0f, "dynamic range %.1f dB", ratioDb);
+    CHECK(centroid(hardAudio, kRate) > 1.2 * centroid(softAudio, kRate));
+}
+
+TEST(releasedNoteStopsAndHeldNoteRings) {
+    Rig rig;
+    rig.on(48);
+    rig.run(0.5f);
+    const auto held = rig.run(0.5f);
+    rig.off(48);
+    rig.run(0.6f);
+    const auto released = rig.run(0.5f);
+    CHECK(rms(held, 0, held.size()) > 0.01f);
+    CHECK(rms(released, 0, released.size()) < 0.02f * rms(held, 0, held.size()));
+    rig.run(1.0f);
+    CHECK(rig.engine->activeVoices() == 0);
+}
+
+TEST(sustainPedalHoldsReleasedNotesUntilItGoesUp) {
+    Rig rig;
+    rig.set(EventType::Sustain, 1.0f);
+    rig.on(60);
+    rig.run(0.2f);
+    rig.off(60);
+    const auto held = rig.run(0.6f);
+    CHECK(rig.engine->activeVoices() == 1);
+    CHECK(rms(held, held.size() / 2, held.size()) > 0.01f);
+    rig.set(EventType::Sustain, 0.0f);
+    rig.run(1.5f);
+    CHECK(rig.engine->activeVoices() == 0);
+}
+
+TEST(pedalUpKeepsNotesWhoseKeysAreStillDown) {
+    Rig rig;
+    rig.set(EventType::Sustain, 1.0f);
+    rig.on(60);
+    rig.on(64);
+    rig.run(0.1f);
+    rig.off(60);
+    rig.set(EventType::Sustain, 0.0f);
+    rig.run(1.0f);
+    CHECK_MSG(rig.engine->activeVoices() == 1, "active %d", rig.engine->activeVoices());
+}
+
+TEST(topOctaveRingsWithoutDampersButPanicSilencesIt) {
+    Rig rig;
+    rig.on(96);
+    rig.run(0.1f);
+    rig.off(96);
+    rig.run(0.2f);
+    CHECK(rig.engine->activeVoices() == 1);
+    rig.set(EventType::AllNotesOff, 0.0f);
+    rig.run(0.05f);
+    CHECK(rig.engine->activeVoices() == 0);
+}
+
+TEST(playsSixtyFourVoicesAndNeverMore) {
+    Rig rig;
+    for (int i = 0; i < 64; ++i) rig.on(24 + i);
+    rig.run(0.05f);
+    CHECK_MSG(rig.engine->activeVoices() == 64, "active %d", rig.engine->activeVoices());
+    for (int i = 64; i < 80; ++i) rig.on(24 + i);
+    rig.run(0.05f);
+    CHECK_MSG(rig.engine->activeVoices() == 64, "active %d", rig.engine->activeVoices());
+}
+
+TEST(stealingTakesReleasedVoicesBeforeHeldKeys) {
+    Rig rig;
+    rig.on(36);
+    rig.run(0.5f);
+    rig.set(EventType::Sustain, 1.0f);
+    for (int i = 0; i < 80; ++i) {
+        if (24 + i == 36) continue;
+        rig.on(24 + i, 0.6f);
+        rig.off(24 + i);
+        rig.run(0.01f);
+    }
+    rig.set(EventType::Sustain, 0.0f);
+    rig.run(3.0f);
+    // Only the held bass key and the damper-less top strings may still sound; release those.
+    const int before = rig.engine->activeVoices();
+    rig.off(36);
+    rig.run(1.5f);
+    CHECK_MSG(before >= 1 && rig.engine->activeVoices() <= before - 1, "before %d after %d", before,
+              rig.engine->activeVoices());
+}
+
+TEST(stealingAndRetriggeringDoNotClick) {
+    // Low notes have smooth waveforms, so any discontinuity stands out as a jump between samples.
+    Rig reference;
+    for (int i = 0; i < 12; ++i) reference.on(33 + i, 0.5f);
+    const auto clean = reference.run(0.8f);
+    float cleanStep = 0.0f;
+    for (size_t i = 1; i < clean.size(); ++i) {
+        cleanStep = std::max(cleanStep, std::fabs(clean[i] - clean[i - 1]));
+    }
+
+    Rig rig;
+    rig.set(EventType::Sustain, 1.0f);
+    for (int i = 0; i < 64; ++i) rig.on(24 + i, 0.25f);
+    rig.run(1.0f);
+    float worst = 0.0f;
+    for (int i = 0; i < 40; ++i) {
+        rig.on(24 + (i * 7) % 80, 0.05f);  // nearly silent strikes: only the cut-offs can click
+        const auto audio = rig.run(0.004f);
+        for (size_t j = 1; j < audio.size(); ++j) {
+            worst = std::max(worst, std::fabs(audio[j] - audio[j - 1]));
+        }
+    }
+    CHECK_MSG(worst < cleanStep, "worst step %f, ordinary playing %f", worst, cleanStep);
+}
+
+TEST(limiterHoldsTheCeilingUnderAFullKeyboardSmash) {
+    Rig rig;
+    for (int note = kLowestNote; note <= kHighestNote; ++note) rig.on(note, 1.0f);
+    CHECK(peak(rig.run(1.0f)) <= Limiter::kCeiling + 1e-6f);
+}
+
+TEST(renderNeverAllocates) {
+    Rig rig;
+    std::vector<float> buffer(2 * 192);
+    gAllocations = 0;
+    gCountAllocations = true;
+    for (int i = 0; i < 400; ++i) {
+        rig.engine->post({EventType::NoteOn, 21 + (i * 5) % 88, 0.9f, 1});
+        rig.engine->post({EventType::NoteOff, 21 + (i * 3) % 88, 0.0f, 0});
+        if (i % 50 == 0) rig.engine->post({EventType::Sustain, 0, (i % 100) ? 1.0f : 0.0f, 0});
+        rig.engine->render(buffer.data(), 192, 2);
+    }
+    gCountAllocations = false;
+    CHECK_MSG(gAllocations == 0, "%d allocations", gAllocations);
+}
+
+TEST(outputDoesNotDependOnCallbackSize) {
+    Rig a;
+    Rig b;
+    a.on(55);
+    b.on(55);
+    const auto x = a.run(0.2f, 64);
+    const auto y = b.run(0.2f, 192);
+    float difference = 0.0f;
+    for (size_t i = 0; i < std::min(x.size(), y.size()); ++i) {
+        difference = std::max(difference, std::fabs(x[i] - y[i]));
+    }
+    CHECK_MSG(difference < 1e-5f, "difference %g", difference);
+}
+
+TEST(measuresInputDelay) {
+    Rig rig;
+    rig.on(60, 0.5f, 1'000'000);
+    std::vector<float> buffer(2 * 96);
+    rig.engine->render(buffer.data(), 96, 4'000'000);
+    CHECK(rig.engine->inputDelay().lastNanos.load() == 3'000'000);
+    CHECK(rig.engine->inputDelay().count.load() == 1);
+    rig.engine->resetStats();
+    CHECK(rig.engine->inputDelay().count.load() == 0);
+}
+
+TEST(countsDroppedEventsWhenNobodyDrainsTheQueue) {
+    PianoEngine engine;
+    engine.prepare(kRate);
+    for (int i = 0; i < 1024; ++i) CHECK(engine.post({EventType::NoteOn, 60, 0.5f, 0}));
+    CHECK(!engine.post({EventType::NoteOn, 60, 0.5f, 0}));
+    CHECK(engine.droppedEvents() == 1);
+}
+
+TEST(reopeningTheStreamForgetsStaleNotesButKeepsSettings) {
+    Rig rig;
+    rig.on(60);
+    rig.set(EventType::Tuning, 466.0f);
+    rig.engine->prepare(kRate);
+    CHECK(peak(rig.run(0.1f)) == 0.0f);
+    rig.on(69);
+    CHECK(std::fabs(strongestNear(rig.run(1.0f), 466.0, kRate) - 466.0) < 1.0);
+}
+
+TEST(fullPolyphonyIsMuchFasterThanRealTime) {
+    Rig rig;
+    for (int i = 0; i < 64; ++i) rig.on(24 + i, 1.0f);
+    std::vector<float> buffer(2 * 96);
+    double worst = 0.0;
+    double total = 0.0;
+    constexpr int kBlocks = 500;  // the loudest, busiest first second
+    for (int i = 0; i < kBlocks; ++i) {
+        const auto begin = std::chrono::steady_clock::now();
+        rig.engine->render(buffer.data(), 96, 0);
+        const double us =
+                std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - begin)
+                        .count();
+        worst = std::max(worst, us);
+        total += us;
+    }
+    std::printf("    64 voices, 96 frames (2000 us of audio): average %.0f us, worst %.0f us\n",
+                total / kBlocks, worst);
+    CHECK_MSG(total / kBlocks < 1000.0, "average %.0f us", total / kBlocks);
+}
+
+int main() { return runAllTests(); }
