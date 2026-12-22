@@ -115,7 +115,7 @@ fun StageLoop(state: StageState, loudness: () -> Float, onFrame: (nanos: Long) -
                 val now = withFrameNanos { it }
                 val busy = frame(now)
                 alive = state.step((now - last) / 1e9f, level()) || busy
-                watchdog.frame(now - last)
+                watchdog.frame(now - last, state.idle)
                 last = now
             }
             wakeUps.receive()
@@ -128,18 +128,38 @@ internal class FrameWatchdog(private val state: StageState) {
     private var shortest = 34_000_000L
     private var late = 0
     private var frames = 0
+    private var hopeless = 0
 
-    fun frame(nanos: Long) {
-        if (nanos <= 0 || nanos > 250_000_000) return // asleep in between, not slow
+    /** Once the rich scene has proved too much, it stays away instead of flickering back and forth. */
+    private var ceiling = 1f
+
+    /** [resting] frames come at half the pace on purpose, so only a crawl counts against them. */
+    fun frame(nanos: Long, resting: Boolean = false) {
+        if (nanos <= 0) return
+        // A phone at under ten frames a second needs help now, not after two seconds of statistics.
+        if (nanos > 100_000_000) {
+            if (++hopeless >= 6) {
+                hopeless = 0
+                lower(0.55f)
+            }
+            return
+        }
+        if (resting) return
         if (nanos in 6_000_000 until shortest) shortest = nanos
         if (nanos > shortest * 17 / 10) late++
         if (++frames < 120) return
         if (late > 18) {
-            state.quality = (state.quality - 0.25f).coerceAtLeast(0.25f)
+            lower(0.25f)
         } else if (late < 3) {
-            state.quality = (state.quality + 0.05f).coerceAtMost(1f)
+            state.quality = (state.quality + 0.05f).coerceAtMost(ceiling)
         }
         frames = 0
         late = 0
+        hopeless = 0
+    }
+
+    private fun lower(by: Float) {
+        state.quality = (state.quality - by).coerceAtLeast(0.25f)
+        if (state.quality < SIMPLE_BELOW) ceiling = SIMPLE_BELOW - 0.05f
     }
 }

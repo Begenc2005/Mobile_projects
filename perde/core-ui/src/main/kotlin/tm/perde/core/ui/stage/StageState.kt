@@ -270,6 +270,7 @@ class StageState {
     fun describe(input: SceneInput, keys: KeyboardGeometry) {
         input.time = if (calm) STILL else time + STILL
         input.energy = energy
+        input.detail = 0.36f + 0.30f * quality
         for (i in hitKey.indices) {
             val note = hitKey[i] + PianoRange.FIRST
             val live = hitKey[i] >= 0 && !calm

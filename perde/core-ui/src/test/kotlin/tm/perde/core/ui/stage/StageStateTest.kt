@@ -126,4 +126,19 @@ class StageStateTest {
         repeat(1200) { dog.frame(8_300_000) }
         assertTrue(stage.quality > reduced)
     }
+
+    @Test
+    fun `a crawling phone gets the simple scene within a second or two`() {
+        val dog = FrameWatchdog(stage)
+        repeat(12) { dog.frame(180_000_000) }
+        assertTrue("${stage.quality}", stage.quality < 0.5f)
+    }
+
+    @Test
+    fun `resting at half the frames is not mistaken for being slow`() {
+        val dog = FrameWatchdog(stage)
+        repeat(240) { dog.frame(8_300_000) }
+        repeat(1000) { dog.frame(33_000_000, resting = true) }
+        assertEquals(1f, stage.quality, 0f)
+    }
 }

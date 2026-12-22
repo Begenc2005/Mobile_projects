@@ -233,6 +233,8 @@ class GameScreenTest {
     @Config(qualifiers = "tr-rTR-$PHONE")
     fun searchForgivesMissingAccents() {
         songs()
+        compose.onNodeWithContentDescription("Şarkı ara").assertDoesNotExist() // no field that could grab the focus
+        compose.onNodeWithText("Şarkı ara").performClick()
         compose.onNodeWithContentDescription("Şarkı ara").performTextInput("uskudar")
         compose.onNodeWithText("Üsküdar'a Gider İken (Kâtibim)").assertExists()
         compose.onNodeWithContentDescription("Şarkı ara").performTextClearance()

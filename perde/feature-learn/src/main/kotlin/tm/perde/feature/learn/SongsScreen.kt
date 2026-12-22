@@ -52,6 +52,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -65,6 +67,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -326,43 +329,66 @@ private fun Entrance(order: Int, moving: Boolean, modifier: Modifier = Modifier,
     ) { content() }
 }
 
+/**
+ * A button that turns into a text field. A field that is always there would be handed the focus as
+ * soon as the screen opens on older systems, and cover the songs with the keyboard.
+ */
 @Composable
 private fun Search(query: String, onChange: (String) -> Unit, modifier: Modifier) {
     val colors = LocalPerdeColors.current
     val focus = LocalFocusManager.current
     val label = stringResource(R.string.search)
-    BasicTextField(
-        value = query,
-        onValueChange = onChange,
-        singleLine = true,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.text),
-        cursorBrush = SolidColor(colors.accent),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-        modifier = modifier.semantics { contentDescription = label },
-        decorationBox = { field ->
-            Row(
-                Modifier
-                    .widthIn(max = 420.dp)
-                    .fillMaxWidth()
-                    .heightIn(min = 40.dp)
-                    .background(colors.panel, RoundedCornerShape(12.dp))
-                    .padding(start = 12.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(painterResource(CoreR.drawable.ic_search), null, Modifier.size(20.dp), tint = colors.textMuted)
-                Box(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                    if (query.isEmpty()) {
-                        Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    field()
-                }
-                if (query.isNotEmpty()) {
-                    RailIcon(CoreR.drawable.ic_close, stringResource(R.string.clear_search), { onChange("") }, Modifier.size(34.dp))
-                }
+    var open by rememberSaveable { mutableStateOf(false) }
+
+    @Composable
+    fun frame(clickable: Modifier = Modifier, content: @Composable () -> Unit) = Row(
+        Modifier
+            .widthIn(max = 420.dp)
+            .fillMaxWidth()
+            .heightIn(min = 40.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(colors.panel)
+            .then(clickable)
+            .padding(start = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(CoreR.drawable.ic_search), null, Modifier.size(20.dp), tint = colors.textMuted)
+        Box(Modifier.weight(1f).padding(horizontal = 10.dp)) { content() }
+        if (open) {
+            RailIcon(
+                CoreR.drawable.ic_close,
+                stringResource(R.string.clear_search),
+                {
+                    onChange("")
+                    open = false
+                },
+                Modifier.size(34.dp),
+            )
+        }
+    }
+
+    Box(modifier) {
+        if (!open) {
+            frame(Modifier.clickable(role = Role.Button) { open = true }) {
+                Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-        },
-    )
+        } else {
+            val requester = remember { FocusRequester() }
+            LaunchedEffect(Unit) { if (query.isEmpty()) requester.requestFocus() }
+            frame {
+                BasicTextField(
+                    value = query,
+                    onValueChange = onChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.text),
+                    cursorBrush = SolidColor(colors.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(requester).semantics { contentDescription = label },
+                )
+            }
+        }
+    }
 }
 
 /** A big, moving cover with the title on it. */

@@ -8,6 +8,7 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.RenderNode
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
@@ -29,6 +30,9 @@ class SceneInput {
 
     /** Loudness, 0..1. */
     var energy = 0f
+
+    /** Share of the full resolution a shader is worth on this phone right now. */
+    var detail = 0.6f
 
     /** Position across the stage 0..1, seconds since the strike and strength of the last notes. */
     val hits = FloatArray(HITS * 3)
@@ -73,8 +77,33 @@ private class ShaderBackdrop(colors: PerdeColors) : Scene {
         setColorUniform("high", (colors.sceneAccent ?: colors.glowHigh).toArgb())
     }
     private val paint = Paint()
+    private val layer = RenderNode("scene").apply { setUseCompositingLayer(true, null) }
 
+    /**
+     * Skies and curtains are soft by nature, so they are worked out on a coarser grid and stretched
+     * by the compositor. That is worth a factor of three or four on every frame.
+     */
     override fun draw(canvas: Canvas, width: Float, height: Float, input: SceneInput) {
+        val w = max(1, (width * input.detail).toInt())
+        val h = max(1, (height * input.detail).toInt())
+        if (!canvas.isHardwareAccelerated || input.detail >= 1f) {
+            paint(canvas, width, height, input)
+            return
+        }
+        layer.setPosition(0, 0, w, h)
+        val small = layer.beginRecording()
+        try {
+            paint(small, w.toFloat(), h.toFloat(), input)
+        } finally {
+            layer.endRecording()
+        }
+        canvas.save()
+        canvas.scale(width / w, height / h)
+        canvas.drawRenderNode(layer)
+        canvas.restore()
+    }
+
+    private fun paint(canvas: Canvas, width: Float, height: Float, input: SceneInput) {
         shader.setFloatUniform("size", width, height)
         shader.setFloatUniform("time", input.time)
         shader.setFloatUniform("energy", input.energy)

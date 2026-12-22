@@ -63,6 +63,7 @@ fun ThemePreview(
                 val time = 18f + clock()
                 input.time = time
                 input.energy = 0.25f
+                input.detail = 0.6f
                 for (i in 0 until 3) {
                     // Three notes that keep coming back, each at its own place.
                     input.hits[i * 3] = 0.24f + 0.27f * i
