@@ -45,8 +45,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -84,14 +84,15 @@ import tm.perde.core.ui.components.Pill
 import tm.perde.core.ui.components.RailIcon
 import tm.perde.core.ui.components.SwitchRow
 import tm.perde.core.ui.components.sceneClock
+import tm.perde.core.ui.components.takesFirstFocus
 import tm.perde.core.ui.keyboard.KeyboardViewport
 import tm.perde.core.ui.keyboard.PianoKeyboard
 import tm.perde.core.ui.preferences.PlayerPreferences
 import tm.perde.core.ui.stage.Stage
 import tm.perde.core.ui.stage.StageLoop
 import tm.perde.core.ui.stage.StageState
-import tm.perde.core.ui.theme.TitleFace
 import tm.perde.core.ui.theme.LocalPerdeColors
+import tm.perde.core.ui.theme.TitleFace
 import tm.perde.feature.learn.R
 
 class GameActions(
@@ -374,7 +375,7 @@ private fun SetupCover(ui: GameUiState, moving: Boolean, modifier: Modifier) {
             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 21.sp, lineHeight = 25.sp),
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 10.dp).semantics { heading() },
+            modifier = Modifier.padding(top = 10.dp).takesFirstFocus().semantics { heading() },
         )
         Text(
             ui.composer,
@@ -397,7 +398,7 @@ private fun SetupControls(ui: GameUiState, actions: GameActions, showTitle: Bool
             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 25.sp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp).takesFirstFocus(),
         )
         Pill(stringResource(R.string.start), actions.start, icon = CoreR.drawable.ic_play, strong = true)
     }

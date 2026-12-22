@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -78,6 +79,12 @@ fun Modifier.springy(source: InteractionSource): Modifier {
         scaleY = scale
     }
 }
+
+/**
+ * For the title of a page that scrolls. Up to Android 8 a new page hands its focus to the first
+ * element that takes it by touch, which would be a slider somewhere below, and scrolls there.
+ */
+fun Modifier.takesFirstFocus(): Modifier = focusable()
 
 /** Icon button for the rail over the stage; [active] fills it. */
 @Composable

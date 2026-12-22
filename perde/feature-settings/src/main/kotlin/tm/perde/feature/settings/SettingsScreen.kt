@@ -59,6 +59,7 @@ import tm.perde.core.ui.components.Pill
 import tm.perde.core.ui.components.RailIcon
 import tm.perde.core.ui.components.SwitchRow
 import tm.perde.core.ui.components.ThemePreview
+import tm.perde.core.ui.components.takesFirstFocus
 import tm.perde.core.ui.preferences.PlayerPreferences
 import tm.perde.core.ui.preferences.TouchCurve
 import tm.perde.core.ui.theme.LocalPerdeColors
@@ -117,7 +118,7 @@ internal fun SettingsContent(
             Text(
                 stringResource(R.string.settings_title),
                 style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(start = 6.dp).semantics { heading() },
+                modifier = Modifier.padding(start = 6.dp).takesFirstFocus().semantics { heading() },
             )
         }
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 6.dp)) {

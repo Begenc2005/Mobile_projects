@@ -7,7 +7,6 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
-import android.util.Log
 import androidx.annotation.RequiresApi
 import java.util.Locale
 
@@ -38,7 +37,6 @@ object Languages {
     }
 
     fun choose(activity: Activity, language: Language?) {
-        Log.i("Perde", "language: ${language?.tag ?: "as the phone"}")
         if (Build.VERSION.SDK_INT >= 33) {
             // The system restarts the activity in the new language.
             manager(activity).applicationLocales =
