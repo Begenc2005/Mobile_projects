@@ -54,6 +54,15 @@ class PlayingTest {
         while (SystemClock.uptimeMillis() < end) frame()
     }
 
+    /**
+     * Lets animations end. In real time a slow emulator shows only a handful of frames, and a panel
+     * that is still on its way in cannot be hit.
+     */
+    private fun settle() {
+        compose.mainClock.advanceTimeBy(1_600)
+        run(200)
+    }
+
     private fun frame() {
         compose.mainClock.advanceTimeByFrame()
         SystemClock.sleep(8)
@@ -219,15 +228,18 @@ class PlayingTest {
         compose.onNodeWithContentDescription("Settings").performClick()
         waitForText("Русский")
         for ((name, title) in listOf("Русский" to "Настройки", "Türkmençe" to "Sazlamalar", "Türkçe" to "Ayarlar", "English" to "Settings")) {
-            run(500)
+            settle()
             compose.onNodeWithText(name).performClick()
             waitForText(title)
-            run(900)
+            compose.mainClock.advanceTimeBy(2_500) // the curtain, if it was still closed
+            run(300)
             screenshot("language-$title")
         }
+        settle()
         compose.onNodeWithText("Same as the phone").performClick()
         run(1_500)
         waitForText("Settings")
+        settle()
         compose.onNodeWithContentDescription("Back").performClick()
         waitFor("sound again") { audio.state.value == AudioState.Running && report().running }
     }
@@ -238,20 +250,20 @@ class PlayingTest {
         waitFor("focus") { compose.activity.hasWindowFocus() }
         compose.onNodeWithContentDescription("Rhythm").performClick()
         waitForText("Rock")
-        run(600)
+        settle()
         compose.onNodeWithText("Rock").performClick()
         waitFor("the first bar") { audio.barNanos() > 0 }
         val bar = audio.barNanos()
         waitFor("the next bar") { audio.barNanos() > bar }
         screenshot("rhythm")
         compose.onNodeWithContentDescription("Close").performClick()
-        run(900)
+        settle()
 
         compose.onNodeWithContentDescription("Playing aids").performClick()
         waitForText("Open the looper")
-        run(600)
+        settle()
         compose.onNodeWithText("Open the looper").performClick()
-        run(1_200)
+        settle()
         compose.onNodeWithContentDescription("Record a loop").performClick()
         run(200)
         val keyboard = compose.onNodeWithContentDescription("Piano keyboard", substring = true).fetchSemanticsNode().boundsInWindow
@@ -269,19 +281,19 @@ class PlayingTest {
         waitForText("1 layer")
         screenshot("looper")
         compose.onNodeWithContentDescription("Close the looper").performClick()
-        run(500)
+        settle()
 
         compose.onNodeWithContentDescription("Practice").performClick()
         waitForText("Chords by ear")
-        run(900)
+        settle()
         screenshot("practice")
         compose.onNodeWithText("Chords by ear").performClick()
         waitForText("Start")
-        run(700)
+        settle()
         compose.onNodeWithText("Start").performClick()
         waitForText("Which chord?")
         waitFor("the chord") { report().activeVoices >= 3 }
-        run(600)
+        settle()
         screenshot("exercise")
         compose.onNodeWithText("Major").performClick()
         waitFor("a verdict") {

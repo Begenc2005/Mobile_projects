@@ -426,4 +426,20 @@ class PlayScreenTest {
         assertEquals(listOf("settings", "practice"), log)
         screenshot("play-small-ru")
     }
+
+    @Test
+    @Config(sdk = [26], qualifiers = "en-rUS-w866dp-h387dp-xxhdpi")
+    fun choosingAGrooveStartsTheDrummer() {
+        val log = mutableListOf<String>()
+        var saved = PlayerPreferences()
+        show(running, PlayActions(change = { saved = it(saved) }, toggleMetronome = { log += "start" }))
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Rhythm").performClick()
+        compose.mainClock.advanceTimeBy(700)
+        screenshot("panel-rhythm-android-8")
+        compose.onNodeWithText("Rock").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        assertEquals(Groove.Rock, saved.groove)
+        assertEquals(listOf("start"), log)
+    }
 }
