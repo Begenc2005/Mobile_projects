@@ -349,6 +349,8 @@ TEST(limiterHoldsTheCeilingUnderAFullKeyboardSmash) {
 
 TEST(renderNeverAllocates) {
     Rig rig;
+    CHECK(rig.engine->post({EventType::Groove, 2}));
+    CHECK(rig.engine->post({EventType::Metronome, 4, 200.0f}));
     std::vector<float> buffer(2 * 192);
     gAllocations = 0;
     gCountAllocations = true;
@@ -503,6 +505,66 @@ TEST(metronomeKeepsTime) {
     }
     CHECK_MSG(clicks.size() == 8, "%zu clicks", clicks.size());
     for (size_t i = 1; i < clicks.size(); ++i) CHECK(std::abs(clicks[i] - clicks[i - 1] - 24000) <= 3);
+}
+
+TEST(everyGrooveKeepsTimeAndStaysClean) {
+    for (int g = 1; g <= kGrooves; ++g) {
+        Rig rig;
+        CHECK(rig.engine->post({EventType::Groove, g}));
+        CHECK(rig.engine->post({EventType::DrumLevel, 0, 1.0f}));
+        CHECK(rig.engine->post({EventType::Metronome, 4, 120.0f}));
+        const Groove& groove = grooveAt(g);
+        const float bar = 0.5f * static_cast<float>(groove.beats) * groove.beatLength;
+        const float loop = bar * static_cast<float>(groove.bars);
+        // The stream starts with a bar line, so after whole patterns the same thing sounds again.
+        rig.run(loop);
+        const auto a = rig.run(loop);
+        CHECK_MSG(rig.engine->metronomeBeat() == groove.beats - 1, "groove %d ends on beat %d", g, rig.engine->metronomeBeat());
+        const auto b = rig.run(loop);
+        double difference = 0.0;
+        for (size_t i = 0; i < a.size(); ++i) difference += std::fabs(a[i] - b[i]);
+        difference /= static_cast<double>(a.size());
+        CHECK_MSG(difference < 0.004, "groove %d wanders by %f", g, difference);
+        CHECK_MSG(rms(a) > 0.008f && rms(a) < 0.25f, "groove %d at %f", g, rms(a));
+        CHECK_MSG(peak(a) < 0.95f, "groove %d peaks at %f", g, peak(a));
+        CHECK(rig.engine->post({EventType::Metronome, 4, 0.0f}));
+        rig.run(2.0f);
+        CHECK(peak(rig.run(0.2f)) < 1.0e-3f);
+        CHECK(rig.engine->metronomeBeat() == -1);
+    }
+}
+
+TEST(aNewGrooveWaitsForTheBarLine) {
+    Rig rig;
+    CHECK(rig.engine->post({EventType::Groove, 1}));
+    CHECK(rig.engine->post({EventType::Metronome, 4, 120.0f}));
+    rig.run(0.7f);
+    CHECK(rig.engine->post({EventType::Groove, 11}));  // a waltz
+    rig.run(1.2f);
+    CHECK(rig.engine->metronomeBeat() == 3);  // still in four
+    rig.run(1.4f);
+    CHECK(rig.engine->metronomeBeat() == 2);
+    rig.run(0.3f);
+    CHECK(rig.engine->metronomeBeat() == 0);  // three beats and round again
+}
+
+TEST(theBarLineCanBeReadFromOutside) {
+    PianoEngine engine;
+    engine.prepare(48000.0f);
+    std::vector<float> buffer(2 * 480);
+    int64_t now = 5'000'000'000;
+    CHECK(engine.barNanos() == 0);
+    const auto run = [&](int blocks) {
+        for (int i = 0; i < blocks; ++i, now += 10'000'000) engine.render(buffer.data(), 480, now);
+    };
+    run(10);
+    const int64_t start = now;
+    CHECK(engine.post({EventType::Metronome, 4, 120.0f}));
+    run(150);
+    CHECK_MSG(std::llabs(engine.barNanos() - start) < 200'000, "%lld", static_cast<long long>(engine.barNanos() - start));
+    run(100);
+    CHECK_MSG(std::llabs(engine.barNanos() - start - 2'000'000'000) < 200'000, "%lld",
+              static_cast<long long>(engine.barNanos() - start));
 }
 
 TEST(everyEffectStaysStableAtItsLimits) {

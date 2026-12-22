@@ -4,6 +4,7 @@ import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import tm.perde.core.audio.AudioReport
 import tm.perde.core.audio.AudioState
+import tm.perde.core.audio.Groove
 import tm.perde.core.audio.InstrumentId
 import tm.perde.core.audio.Pedal
 import tm.perde.core.audio.PianoAudio
@@ -53,6 +54,8 @@ class FakeAudio : PianoAudio {
     override fun setSound(settings: SoundSettings) = Unit
     override fun setMetronome(bpm: Int, beatsPerBar: Int) = Unit
     override fun metronomeBeat() = -1
+    override fun setGroove(groove: Groove, level: Float) = Unit
+    override fun barNanos() = 0L
     override fun loudness() = 0f
     override fun schedulePedal(down: Boolean, dueNanos: Long) = Unit
     override suspend fun renderWav(song: Song, file: File) = false

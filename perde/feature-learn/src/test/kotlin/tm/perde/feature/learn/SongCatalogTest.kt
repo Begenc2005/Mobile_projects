@@ -1,6 +1,7 @@
 package tm.perde.feature.learn
 
 import java.io.File
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -116,5 +117,26 @@ class SongCatalogTest {
                 ?.name(NoteNaming.Letters)
         }
         assertEquals(listOf("C", "Dm7/C", "G7/B", "C"), names)
+    }
+
+    @Test
+    fun `every piece has a name in every language`() {
+        fun names(language: String) = SongNames.parse(File("src/main/assets/names/$language.tsv").readText())
+        val names = SongNames(names("ru"), names("tk"))
+        val all = File("src/main/assets/songs").listFiles()!!.map { SongCatalog.parse(it.name, it.readText(), names) } +
+            SongCatalog.parseIndex(File(folder, "index.tsv").readText(), names) { error("not needed") }
+        assertEquals(121, all.size)
+        val ids = all.map { it.id }.toSet()
+        assertEquals(ids, names.russian.keys.filterNot { it.startsWith("@") }.toSet())
+        assertEquals(ids, names.turkmen.keys)
+        val cyrillic = Regex("[а-яА-ЯёЁ]")
+        for (song in all) {
+            assertTrue(song.id, cyrillic.containsMatchIn(song.title(Locale.forLanguageTag("ru"))))
+            assertTrue(song.id, cyrillic.containsMatchIn(song.composer(Locale.forLanguageTag("ru"))))
+            assertTrue(song.id, !cyrillic.containsMatchIn(song.title(Locale.forLanguageTag("tk"))))
+        }
+        val swan = all.first { it.id == "swan_lake" }
+        assertEquals("Лебединое озеро (тема)", swan.title(Locale.forLanguageTag("ru-RU")))
+        assertTrue("Kuğu" in swan.searchable && "Чайковский" in swan.searchable && "Swan" in swan.searchable)
     }
 }

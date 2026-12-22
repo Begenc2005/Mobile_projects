@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(oboe REQUIRED CONFIG)
 
 add_library(perde_audio SHARED
+        drums.cpp
         instrument.cpp
         instrument_loader.cpp
         jni_bridge.cpp

@@ -26,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import tm.perde.core.audio.AudioReport
 import tm.perde.core.audio.AudioState
+import tm.perde.core.audio.Groove
 import tm.perde.core.ui.theme.ThemeId
 
 /** The whole path on a device: finger, canvas, JNI, queue, engine, audio stream. */
@@ -209,6 +210,84 @@ class PlayingTest {
             }
             run(900)
         }
+    }
+
+    /** The activity starts again for every language, and all of its words have to follow. */
+    @Test
+    fun theLanguageCanBeChanged() {
+        waitFor("sound") { audio.state.value == AudioState.Running }
+        compose.onNodeWithContentDescription("Settings").performClick()
+        waitForText("Русский")
+        for ((name, title) in listOf("Русский" to "Настройки", "Türkmençe" to "Sazlamalar", "Türkçe" to "Ayarlar", "English" to "Settings")) {
+            run(500)
+            compose.onNodeWithText(name).performClick()
+            waitForText(title)
+            run(900)
+            screenshot("language-$title")
+        }
+        compose.onNodeWithText("Same as the phone").performClick()
+        run(1_500)
+        waitForText("Settings")
+        compose.onNodeWithContentDescription("Back").performClick()
+        waitFor("sound again") { audio.state.value == AudioState.Running && report().running }
+    }
+
+    @Test
+    fun drumsALoopAndAnExercise() {
+        waitFor("the grand") { audio.state.value == AudioState.Running && audio.loading.value == 1f }
+        waitFor("focus") { compose.activity.hasWindowFocus() }
+        compose.onNodeWithContentDescription("Rhythm").performClick()
+        waitForText("Rock")
+        run(600)
+        compose.onNodeWithText("Rock").performClick()
+        waitFor("the first bar") { audio.barNanos() > 0 }
+        val bar = audio.barNanos()
+        waitFor("the next bar") { audio.barNanos() > bar }
+        screenshot("rhythm")
+        compose.onNodeWithContentDescription("Close").performClick()
+        run(900)
+
+        compose.onNodeWithContentDescription("Playing aids").performClick()
+        waitForText("Open the looper")
+        run(600)
+        compose.onNodeWithText("Open the looper").performClick()
+        run(1_200)
+        compose.onNodeWithContentDescription("Record a loop").performClick()
+        run(200)
+        val keyboard = compose.onNodeWithContentDescription("Piano keyboard", substring = true).fetchSemanticsNode().boundsInWindow
+        val down = SystemClock.uptimeMillis()
+        val x = keyboard.left + keyboard.width * 0.3f
+        val y = keyboard.top + keyboard.height * 0.8f
+        assertTrue(inject(MotionEvent.ACTION_DOWN, down, x, y))
+        run(300)
+        inject(MotionEvent.ACTION_UP, down, x, y)
+        run(1_200)
+        compose.onNodeWithContentDescription("End the loop here and repeat it").performClick()
+        // By now the note itself has died away; what sounds is the loop.
+        run(9_000)
+        waitFor("the loop") { report().activeVoices > 0 }
+        waitForText("1 layer")
+        screenshot("looper")
+        compose.onNodeWithContentDescription("Close the looper").performClick()
+        run(500)
+
+        compose.onNodeWithContentDescription("Practice").performClick()
+        waitForText("Chords by ear")
+        run(900)
+        screenshot("practice")
+        compose.onNodeWithText("Chords by ear").performClick()
+        waitForText("Start")
+        run(700)
+        compose.onNodeWithText("Start").performClick()
+        waitForText("Which chord?")
+        waitFor("the chord") { report().activeVoices >= 3 }
+        run(600)
+        screenshot("exercise")
+        compose.onNodeWithText("Major").performClick()
+        waitFor("a verdict") {
+            listOf("Correct!", "Not quite").any { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }
+        }
+        runBlocking { preferences.update { it.copy(groove = Groove.Click) } }
     }
 
     @Test

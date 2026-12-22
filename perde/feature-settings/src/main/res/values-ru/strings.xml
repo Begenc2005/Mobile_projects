@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Настройки</string>
+    <string name="back">Назад</string>
+    <string name="theme">Тема</string>
+    <string name="reduce_motion">Меньше движения</string>
+    <string name="reduce_motion_hint">Клавиши всё так же светятся, но ничего не летает и не искрится.</string>
+    <string name="credits">Благодарности</string>
+    <string name="credits_text">Концертный рояль: Salamander Grand Piano V3, Alexander Holm, CC BY 3.0 (creativecommons.org/licenses/by/3.0), сокращено и преобразовано. Золотой рояль, Бархатный рояль, Пианино и Пианино с фетром: Versilian Community Sample Library, Versilian Studios и Ivy Audio, CC0. Салунное пианино: Old Piano FB, Piotr Barcz и FreePats, CC0. Другие инструменты: FluidR3 GM, Frank Wen, и MuseScore General, S. Christian Collins и другие, лицензия MIT. Марки фортепиано лишь указывают, какой инструмент записан. Ноты: все произведения находятся в общественном достоянии; полные классические партитуры набраны добровольцами Mutopia Project (mutopiaproject.org), некоторые под CC BY или CC BY-SA, список в исходном коде в licenses/SCORES.md. Шрифты: Instrument Sans, Bodoni Moda, Golos Text и Playfair Display; нотные знаки: Bravura; SIL Open Font License. Вывод звука: Oboe, Apache License 2.0. Декодер Vorbis: stb_vorbis, Sean Barrett, общественное достояние.</string>
+    <string name="pitch_of_a">Высота ля</string>
+    <string name="touch_response">Чувствительность клавиш</string>
+    <string name="touch_response_hint">Чем ближе к краю клавиши, тем громче. «Лёгкая» набирает громкость раньше, «тугая» позже.</string>
+    <string name="touch_light">Лёгкая</string>
+    <string name="touch_balanced">Средняя</string>
+    <string name="touch_firm">Тугая</string>
+    <string name="tuning">Строй</string>
+    <string name="tuning_hint">Высота ля первой октавы. Обычный стандарт: 440 Гц.</string>
+    <string name="hertz">%1$d Гц</string>
+    <string name="play_reference">Сыграть ля</string>
+    <string name="reset_tuning">Вернуть 440 Гц</string>
+    <string name="latency">Задержка звука</string>
+    <string name="latency_hint">Сыграйте несколько нот и вернитесь сюда. Время самого сенсорного экрана не учтено.</string>
+    <string name="audio_not_running">Вывод звука сейчас закрыт.</string>
+    <string name="not_measured">Ещё не измерено</string>
+    <string name="total_latency">От касания до выхода</string>
+    <string name="touch_to_engine">От касания до движка</string>
+    <string name="engine_to_output">От движка до выхода</string>
+    <string name="milliseconds">%1$.1f мс</string>
+    <string name="average_and_worst">%1$.1f мс, худшее %2$.1f</string>
+    <string name="underruns">Прерывания звука</string>
+    <string name="peak_load">Пиковая нагрузка движка</string>
+    <string name="percent">%1$d %%</string>
+    <string name="stream">Выход</string>
+    <string name="stream_value">%1$s, %2$s, %3$d Гц</string>
+    <string name="exclusive">монопольно</string>
+    <string name="shared">совместно</string>
+    <string name="buffer">Буфер</string>
+    <string name="buffer_value">%1$d кадров (пачка %2$d)</string>
+    <string name="reset_measurements">Сбросить измерения</string>
+    <string name="language">Язык</string>
+    <string name="language_of_phone">Как на телефоне</string>
+</resources>

@@ -199,6 +199,46 @@ class GameScreenTest {
         screenshot("game-heat")
     }
 
+    @Test
+    @Config(qualifiers = "ru-rRU-$PHONE")
+    fun favouritesAndRecentSongs() {
+        val names = SongNames(
+            SongNames.parse(File("src/main/assets/names/ru.tsv").readText()),
+            SongNames.parse(File("src/main/assets/names/tk.tsv").readText()),
+        )
+        val all = File("src/main/assets/songs").listFiles()!!.sorted().map { SongCatalog.parse(it.name, it.readText(), names) }
+        val hearts = mutableListOf<Pair<String, Boolean>>()
+        val opened = mutableListOf<String>()
+        compose.setContent {
+            PerdeTheme(colorsOf(ThemeId.Cosmic)) {
+                CompositionLocalProvider(LocalStillAt provides 2f) {
+                    SongsContent(
+                        all.mapIndexed { i, s ->
+                            SongRow(
+                                s.id, s.title(), s.composer(), s.level, 0, s.kind, s.seconds, s.motif,
+                                favorite = i % 5 == 0, openedAt = if (i in 3..5) 100L - i else 0, searchable = s.searchable,
+                            )
+                        },
+                        {}, { opened += it }, {}, onFavorite = { id, on -> hearts += id to on },
+                    )
+                }
+            }
+        }
+        screenshot("songs-ru")
+        compose.onNodeWithText("Избранное").performClick()
+        screenshot("songs-ru-loved")
+        compose.onNodeWithContentDescription("В избранное: Мерцай, мерцай, звёздочка").performClick()
+        assertEquals(listOf("twinkle" to false), hearts)
+        compose.onNodeWithText("Недавние").performClick()
+        compose.onNodeWithContentDescription("Случайная песня").performClick()
+        assertEquals(true, opened.single() in listOf("ode_to_joy", "happy_birthday", "jingle_bells"))
+        compose.onNodeWithText("Все").performClick()
+        // Found by its Turkish name although the app speaks Russian.
+        compose.onNodeWithText("Поиск песен").performClick()
+        compose.onNodeWithContentDescription("Поиск песен").performTextInput("kugu")
+        compose.onNodeWithText("Лебединое озеро (тема)").assertExists()
+    }
+
     private fun songs(moving: Boolean = false, open: (String) -> Unit = {}) = compose.setContent {
         PerdeTheme(colorsOf(ThemeId.ConcertHall)) {
             CompositionLocalProvider(LocalStillAt provides 2f) {

@@ -16,6 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import tm.perde.core.audio.AudioReport
+import tm.perde.core.ui.Language
 import tm.perde.core.ui.preferences.PlayerPreferences
 import tm.perde.core.ui.preferences.TouchCurve
 import tm.perde.core.ui.theme.PerdeTheme
@@ -103,5 +104,30 @@ class SettingsScreenTest {
     fun theSoundLibrariesAreCredited() {
         show(SettingsUiState())
         compose.onNodeWithText("Alexander Holm, CC BY 3.0", substring = true).performScrollTo().assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-rRU-$SCREEN")
+    fun russian() = language(Language.Turkmen, "Как на телефоне", "settings-ru")
+
+    @Test
+    @Config(qualifiers = "tk-rTM-$SCREEN")
+    fun turkmen() = language(Language.Russian, "Telefondaky ýaly", "settings-tk")
+
+    private fun language(other: Language, asPhone: String, name: String) {
+        val chosen = mutableListOf<Language?>()
+        compose.setContent {
+            PerdeTheme(colorsOf(ThemeId.Aurora)) {
+                SettingsContent(SettingsUiState(report = report), {}, {}, {}, {}, language = Language.English, onLanguage = { chosen += it })
+            }
+        }
+        screenshot(name)
+        compose.onNodeWithText(other.ownName).performClick()
+        compose.onNodeWithText(asPhone).performClick()
+        assertEquals(listOf(other, null), chosen)
+    }
+
+    private companion object {
+        const val SCREEN = "w891dp-h1250dp-xhdpi"
     }
 }

@@ -12,8 +12,8 @@ android {
     namespace = "tm.perde"
     defaultConfig {
         applicationId = "tm.perde"
-        versionCode = 3
-        versionName = "1.0.0"
+        versionCode = 4
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -37,7 +37,7 @@ android {
     buildFeatures { compose = true }
     androidResources {
         generateLocaleConfig = true
-        localeFilters += listOf("en", "tr")
+        localeFilters += listOf("en", "ru", "tr", "tk")
         noCompress += "sf3" // already compressed, and read in place without copying
     }
     lint {

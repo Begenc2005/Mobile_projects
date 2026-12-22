@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstdint>
 
+#include "drums.h"
 #include "effects.h"
 #include "engine_event.h"
 #include "limiter.h"
@@ -62,6 +63,8 @@ public:
     /** Smoothed loudness of the output, for visuals. */
     float loudness() const noexcept { return mLoudness.load(std::memory_order_relaxed); }
     int metronomeBeat() const noexcept { return mBeat.load(std::memory_order_relaxed); }
+    /** CLOCK_MONOTONIC time of the last bar line of the rhythm; 0 while there is none. */
+    int64_t barNanos() const noexcept { return mBarNanos.load(std::memory_order_relaxed); }
     const InputDelayStats& inputDelay() const noexcept { return mInputDelay; }
     void resetStats() noexcept;
 
@@ -122,7 +125,7 @@ private:
     Chorus mChorus;
     Echo mEcho;
     Equalizer mEqualizer;
-    Metronome mMetronome;
+    RhythmSection mRhythm;
     Limiter mLimiter;
     Smoothed mGain{1.0f, 1.0f}, mWet{0.22f, 0.22f}, mChorusDepth, mEchoWet;
 
@@ -140,6 +143,7 @@ private:
     std::atomic<int64_t> mCallbacks{0};
     std::atomic<float> mLoudness{0.0f};
     std::atomic<int> mBeat{-1};
+    std::atomic<int64_t> mBarNanos{0};
     InputDelayStats mInputDelay;
 };
 

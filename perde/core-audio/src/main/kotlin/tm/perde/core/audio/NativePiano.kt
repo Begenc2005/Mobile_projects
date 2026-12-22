@@ -32,6 +32,8 @@ internal object NativePiano {
     const val METRONOME = 16
     const val SUSTAIN_LEVEL = 17
     const val RESONANCE_AMOUNT = 18
+    const val GROOVE = 19
+    const val DRUM_LEVEL = 20
 
     const val PLAYER = 0
     const val SONG = 1
@@ -67,6 +69,7 @@ internal object NativePiano {
 
     external fun loudness(): Float
     external fun metronomeBeat(): Int
+    external fun barNanos(): Long
     external fun resetStats()
 
     /**

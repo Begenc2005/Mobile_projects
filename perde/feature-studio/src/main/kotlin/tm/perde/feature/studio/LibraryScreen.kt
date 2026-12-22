@@ -58,6 +58,7 @@ import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.File
+import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import tm.perde.core.midi.library.ItemKind
@@ -76,6 +77,8 @@ class LibraryActions(
     val back: () -> Unit = {},
     val open: (LibraryItem) -> Unit = {},
     val import: () -> Unit = {},
+    val backUp: () -> Unit = {},
+    val restore: () -> Unit = {},
     val rename: (LibraryItem, String) -> Unit = { _, _ -> },
     val delete: (LibraryItem) -> Unit = {},
     val share: (LibraryItem, ShareFormat) -> Unit = { _, _ -> },
@@ -94,6 +97,12 @@ fun LibraryScreen(
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) viewModel.import(uris)
     }
+    val backUpTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) viewModel.backUp(uri)
+    }
+    val restoreFrom = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.restore(uri)
+    }
     LaunchedEffect(state.toShare) {
         state.toShare?.let { file ->
             share(context, file)
@@ -109,6 +118,8 @@ fun LibraryScreen(
                 open = onOpen,
                 // Many file managers do not know the MIDI type, so everything is offered.
                 import = { pick.launch(arrayOf("audio/midi", "audio/x-midi", "application/octet-stream", "*/*")) },
+                backUp = { backUpTo.launch("Perde ${LocalDate.now()}.zip") },
+                restore = { restoreFrom.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                 rename = viewModel::rename,
                 delete = viewModel::delete,
                 share = viewModel::share,
@@ -165,6 +176,26 @@ internal fun LibraryContent(items: List<LibraryItem>, state: LibraryUiState, act
                         icon = CoreR.drawable.ic_import,
                         strong = true,
                     )
+                    Box {
+                        var menu by remember { mutableStateOf(false) }
+                        RailIcon(CoreR.drawable.ic_more, stringResource(R.string.backup), { menu = true })
+                        DropdownMenu(menu, onDismissRequest = { menu = false }, containerColor = colors.panel) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.back_up)) },
+                                onClick = {
+                                    menu = false
+                                    actions.backUp()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.restore)) },
+                                onClick = {
+                                    menu = false
+                                    actions.restore()
+                                },
+                            )
+                        }
+                    }
                 }
             }
             if (items.isEmpty()) {
@@ -306,6 +337,9 @@ private fun Status(state: LibraryUiState, actions: LibraryActions, modifier: Mod
                 when {
                     state.rendering -> R.string.rendering
                     state.message == LibraryMessage.ImportFailed -> R.string.import_failed
+                    state.message == LibraryMessage.BackedUp -> R.string.backed_up
+                    state.message == LibraryMessage.Restored -> R.string.restored
+                    state.message == LibraryMessage.RestoreFailed -> R.string.restore_failed
                     else -> R.string.export_failed
                 },
             ),

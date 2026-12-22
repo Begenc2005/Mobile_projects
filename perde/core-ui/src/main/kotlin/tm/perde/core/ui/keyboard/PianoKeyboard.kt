@@ -17,7 +17,7 @@ import tm.perde.core.midi.NoteNaming
 import tm.perde.core.midi.NoteSink
 import tm.perde.core.ui.preferences.TouchCurve
 import tm.perde.core.ui.stage.StageState
-import tm.perde.core.ui.theme.InstrumentSans
+import tm.perde.core.ui.theme.TextFace
 import tm.perde.core.ui.theme.LocalPerdeColors
 
 /** The keys, all on one canvas. What lights up is up to [stage]; what sounds, to [notes]. */
@@ -55,7 +55,7 @@ fun PianoKeyboard(
             .systemGestureExclusion()
             .keyboardTouch(tracker, viewport)
             .drawWithCache {
-                val painter = KeyboardPainter(size, colors, naming, textMeasurer, InstrumentSans, this)
+                val painter = KeyboardPainter(size, colors, naming, textMeasurer, TextFace, this)
                 onDrawBehind {
                     stage.frame // redraw whenever something moves
                     val keys = KeyboardGeometry(

@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import tm.perde.core.audio.SoundSettings
 import tm.perde.core.midi.NoteNaming
+import tm.perde.core.midi.OneFingerChord
+import tm.perde.core.midi.Scale
 
 @Singleton
 class PreferencesRepository @Inject constructor(private val store: DataStore<Preferences>) {
@@ -26,8 +28,10 @@ class PreferencesRepository @Inject constructor(private val store: DataStore<Pre
 
     suspend fun update(change: (PlayerPreferences) -> PlayerPreferences) {
         store.edit { stored ->
-            val next = change(read(stored))
-            stored[NAMING] = next.naming.name
+            val before = read(stored)
+            val next = change(before)
+            // Until the player chooses one, the naming follows the language.
+            if (next.naming != before.naming) stored[NAMING] = next.naming.name
             stored[A4] = next.a4Hz
             stored[CURVE] = next.touchCurve.name
             stored[THEME] = next.theme.name
@@ -48,6 +52,14 @@ class PreferencesRepository @Inject constructor(private val store: DataStore<Pre
             stored[SUSTAIN] = next.sound.sustain
             stored[RESONANCE] = next.sound.resonance
             stored[SUSTAIN_ON] = next.sustainOn
+            stored[GROOVE] = next.groove.name
+            stored[DRUM_LEVEL] = next.drumLevel
+            stored[SCALE] = next.scale?.name ?: NONE
+            stored[SCALE_ROOT] = next.scaleRoot
+            stored[SCALE_ONLY] = next.scaleOnly
+            stored[CHORD] = next.chord?.name ?: NONE
+            stored[VIBRATE] = next.vibrate
+            stored[GOAL] = next.dailyGoal
         }
     }
 
@@ -79,12 +91,20 @@ class PreferencesRepository @Inject constructor(private val store: DataStore<Pre
             reduceMotion = p[CALM] ?: false,
             bpm = (p[BPM] ?: default.bpm).coerceIn(30, 260),
             beatsPerBar = (p[BEATS] ?: default.beatsPerBar).coerceIn(1, 7),
+            groove = enumOr(p[GROOVE], default.groove),
+            drumLevel = (p[DRUM_LEVEL] ?: default.drumLevel).coerceIn(0f, 1f),
+            scale = Scale.entries.firstOrNull { it.name == p[SCALE] },
+            scaleRoot = (p[SCALE_ROOT] ?: 0).coerceIn(0, 11),
+            scaleOnly = p[SCALE_ONLY] ?: false,
+            chord = OneFingerChord.entries.firstOrNull { it.name == p[CHORD] },
+            vibrate = p[VIBRATE] ?: false,
+            dailyGoal = (p[GOAL] ?: default.dailyGoal).coerceIn(PlayerPreferences.MIN_GOAL, PlayerPreferences.MAX_GOAL),
         )
     }
 
-    /** Do-Re-Mi is what most Turkish players learn first. */
+    /** Do-Re-Mi is what most Turkish, Turkmen and Russian players learn first. */
     private fun defaultNaming(): NoteNaming =
-        if (Locale.getDefault().language == "tr") NoteNaming.Solfege else NoteNaming.Letters
+        if (Locale.getDefault().language in setOf("tr", "tk", "ru")) NoteNaming.Solfege else NoteNaming.Letters
 
     private inline fun <reified T : Enum<T>> enumOr(name: String?, fallback: T): T =
         enumValues<T>().firstOrNull { it.name == name } ?: fallback
@@ -110,6 +130,15 @@ class PreferencesRepository @Inject constructor(private val store: DataStore<Pre
         val TREBLE = floatPreferencesKey("treble")
         val SUSTAIN = floatPreferencesKey("sustain_level")
         val RESONANCE = floatPreferencesKey("resonance")
+        const val NONE = "none"
+        val GROOVE = stringPreferencesKey("groove")
+        val DRUM_LEVEL = floatPreferencesKey("drum_level")
+        val SCALE = stringPreferencesKey("scale")
+        val SCALE_ROOT = intPreferencesKey("scale_root")
+        val SCALE_ONLY = booleanPreferencesKey("scale_only")
+        val CHORD = stringPreferencesKey("one_finger_chord")
+        val VIBRATE = booleanPreferencesKey("vibrate")
+        val GOAL = intPreferencesKey("daily_goal")
         val SUSTAIN_ON = booleanPreferencesKey("sustain_on")
     }
 }

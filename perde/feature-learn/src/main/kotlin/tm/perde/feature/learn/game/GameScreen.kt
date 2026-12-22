@@ -90,7 +90,7 @@ import tm.perde.core.ui.preferences.PlayerPreferences
 import tm.perde.core.ui.stage.Stage
 import tm.perde.core.ui.stage.StageLoop
 import tm.perde.core.ui.stage.StageState
-import tm.perde.core.ui.theme.BodoniModa
+import tm.perde.core.ui.theme.TitleFace
 import tm.perde.core.ui.theme.LocalPerdeColors
 import tm.perde.feature.learn.R
 
@@ -229,7 +229,7 @@ private fun TopBar(ui: GameUiState, stage: StageState, player: SongPlayer?, acti
         if (ui.setup.mode != GameMode.Watch) {
             Text(
                 "%,d".format(ui.score),
-                style = TextStyle(fontFamily = BodoniModa, fontSize = 26.sp, color = colors.text),
+                style = TextStyle(fontFamily = TitleFace, fontSize = 26.sp, color = colors.text),
                 textAlign = TextAlign.End,
                 modifier = Modifier.widthIn(min = 84.dp).padding(horizontal = 10.dp),
             )
@@ -284,7 +284,7 @@ private fun FeedbackText(feedback: Feedback?, modifier: Modifier) {
     }
     Text(
         stringResource(text),
-        style = TextStyle(fontFamily = BodoniModa, fontSize = 34.sp, color = color),
+        style = TextStyle(fontFamily = TitleFace, fontSize = 34.sp, color = color),
         modifier = modifier.graphicsLayer {
             alpha = (2.2f * (1f - rise.value)).coerceIn(0f, 1f)
             translationY = -26.dp.toPx() * rise.value
@@ -313,7 +313,7 @@ private fun Combo(ui: GameUiState, modifier: Modifier) {
     ) {
         Text(
             stringResource(R.string.combo, ui.combo),
-            style = TextStyle(fontFamily = BodoniModa, fontSize = 24.sp, color = colors.text),
+            style = TextStyle(fontFamily = TitleFace, fontSize = 24.sp, color = colors.text),
         )
         if (ui.multiplier > 1) {
             Text("×${ui.multiplier}", style = MaterialTheme.typography.titleMedium, color = colors.accent)
@@ -503,7 +503,7 @@ private fun Result(ui: GameUiState, result: GameResult, actions: GameActions, mo
     ) { for (i in 0 until 3) BigStar(i, i < result.stars) }
     Text(
         "%,d".format((result.score * count.value).roundToInt()),
-        style = TextStyle(fontFamily = BodoniModa, fontSize = 42.sp, color = colors.text),
+        style = TextStyle(fontFamily = TitleFace, fontSize = 42.sp, color = colors.text),
     )
     Text(
         if (ui.newBest) stringResource(R.string.new_best) else ui.title,

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Моя музыка</string>
+    <string name="back">Назад</string>
+    <string name="import_midi">Добавить MIDI</string>
+    <string name="library_empty">Здесь появятся ваши записи. Ещё можно добавить любой MIDI-файл и учить его, как встроенные песни.</string>
+    <string name="recording">Запись</string>
+    <string name="imported">Добавленная песня</string>
+    <string name="open">Открыть</string>
+    <string name="item_details">%1$s · нот: %2$d</string>
+    <string name="more">Действия: %1$s</string>
+    <string name="rename">Переименовать</string>
+    <string name="share_wav">Поделиться звуком (WAV)</string>
+    <string name="share_midi">Поделиться MIDI</string>
+    <string name="delete">Удалить</string>
+    <string name="delete_question">Удалить «%1$s»?</string>
+    <string name="delete_warning">Отменить это нельзя.</string>
+    <string name="keep">Оставить</string>
+    <string name="save">Сохранить</string>
+    <string name="cancel">Отмена</string>
+    <string name="rendering">Файл готовится…</string>
+    <string name="import_failed">Это не MIDI-файл с нотами для фортепиано.</string>
+    <string name="export_failed">Не удалось создать файл. Проверьте свободное место.</string>
+    <string name="backup">Копия и восстановление</string>
+    <string name="back_up">Сохранить всё в файл</string>
+    <string name="restore">Восстановить из файла</string>
+    <string name="backed_up">Копия сохранена: музыка, звёзды, избранное и дневник занятий</string>
+    <string name="restored">Всё из копии восстановлено</string>
+    <string name="restore_failed">Это не копия из Perde.</string>
+</resources>

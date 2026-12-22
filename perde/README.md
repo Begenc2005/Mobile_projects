@@ -4,8 +4,11 @@ Android için piyano. Kotlin + Jetpack Compose arayüz, C++ (Oboe) ses motoru. �
 
 - **Ses:** altı gerçek piyano (Yamaha C5, Steinway B, Kawai, Knight duvar piyanosu, keçe piyano, antika saloon) ve 9 enstrüman daha; katmanlar arası yumuşak geçiş, susturucu sesi, tel rezonansı, ayarlanabilir uzatma seviyesi, SF2 açma, yankı, koro, eko, ekolayzer
 - **Şarkılar:** kamu malı 121 parça (34 düzenleme, 87 tam nota), her birinin kolay sürümü; bekleyen öğrenme modu, puanlı çalma, dinleme, tek el, %25-150 hız, döngü
+- **Diller:** English, Русский, Türkçe, Türkmençe; uygulama içinden veya Android 13+ sistem ayarlarından seçilir
+- **Çalma yardımcıları:** 14 davul ritmi, katmanlı döngü kaydedici (davulun ölçüsüne uyar), tuşlarda 9 dizi, tek parmakla akor
+- **Çalışma:** günlük süre, hedef ve üst üste gün sayacı; müzik hafızası, nota okuma, nota bulma, aralık ve akor tanıma alıştırmaları
 - **MIDI:** başka uygulamadan veya dosya yöneticisinden tek dokunuşla açma; grup için yazılmış dosyalar iki ele düzenlenir
-- **Müziklerim:** kayıt, WAV ve MIDI paylaşma
+- **Müziklerim:** kayıt, WAV ve MIDI paylaşma, her şeyi tek dosyaya yedekleme ve geri yükleme
 - **Klavye:** 88 tuş, kaydırma, yakınlaştırma, mini harita, tek/çift/karşılıklı düzen, USB MIDI
 - **Görünüm:** notalara tepki veren 9 canlı sahne (Android 13+ gölgelendirici, eskilerde boyanmış sürüm), temaya özel parçacıklar, şarkı kapakları, akor adları, metronom
 
@@ -38,7 +41,7 @@ Güncellemelerin eski sürümün üstüne kurulabilmesi için depo gizli değiş
 | `core-ui` | Klavye, sahne ve efektler, temalar, tercihler |
 | `feature-piano` | Serbest çalma ekranı |
 | `feature-settings` | Ayarlar ve gecikme raporu |
-| `feature-learn` | Şarkı listesi ve oyun |
+| `feature-learn` | Şarkı listesi, oyun, çalışma günlüğü ve alıştırmalar |
 | `feature-studio` | Müziklerim: kayıtlar, içe ve dışa aktarma |
 
 ## Ses motorunun kuralları
@@ -53,4 +56,4 @@ Konser piyanosu: Salamander Grand Piano V3, Alexander Holm, [CC BY 3.0](https://
 
 Notalar: [Mutopia Project](https://www.mutopiaproject.org) dizgileri, parça parça kaynak ve lisans için bkz. `licenses/SCORES.md`. `tools/songs/perform.py` düz notayı ses yüksekliği, pedal ve tempo ile yoruma çevirir. Telifli şarkılar bilerek eklenmemiştir.
 
-Yazı tipleri: Instrument Sans ve Bodoni Moda (SIL OFL 1.1, bkz. `licenses/`). Oboe: Apache 2.0. stb_vorbis: kamu malı.
+Yazı tipleri: Instrument Sans, Bodoni Moda, Kiril harfleri için Golos Text ve Playfair Display; anahtar ve diyez çizimleri Bravura (hepsi SIL OFL 1.1, bkz. `licenses/`). Oboe: Apache 2.0. stb_vorbis: kamu malı.

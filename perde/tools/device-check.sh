@@ -85,13 +85,26 @@ adb shell am force-stop tm.perde
 adb shell am start -W -n tm.perde/.MainActivity >/dev/null
 sleep 6
 adb exec-out screencap -p > "$out/release-open.png"
-adb shell input tap $((width * 65 / 100)) $((height * 6 / 100))
+# The palette is the ninth icon from the right: 9 * 48 dp and the margin.
+dpi=$(adb shell wm density | sed -n 's/.*: *//p' | tail -1 | tr -d '\r')
+adb shell input tap $((width - 418 * dpi / 160)) $((height * 6 / 100))
 sleep 4
 for shot in 1 2 3; do
   adb exec-out screencap -p > "$out/release-gallery-$shot.png"
   adb shell input swipe $((width * 82 / 100)) $((height * 85 / 100)) $((width * 82 / 100)) $((height * 20 / 100)) 500
   sleep 2
 done
+# Every language of the release build, where unused texts have been removed. Android 13 and newer.
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
+  for language in ru tk tr; do
+    adb shell am force-stop tm.perde
+    adb shell cmd locale set-app-locales tm.perde --locales "$language"
+    adb shell am start -W -n tm.perde/.MainActivity >/dev/null
+    sleep 6
+    adb exec-out screencap -p > "$out/release-$language.png"
+  done
+  adb shell cmd locale set-app-locales tm.perde --locales ""
+fi
 adb shell pidof tm.perde || { echo "release build is not running"; status=1; }
 
 adb logcat -d > "$out/logcat.txt"

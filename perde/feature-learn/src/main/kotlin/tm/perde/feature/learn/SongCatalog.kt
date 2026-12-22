@@ -24,6 +24,7 @@ class CatalogSong(
     private val title: String,
     private val titleTr: String,
     private val composer: String,
+    private val names: SongNames,
     val level: Int,
     val kind: SongKind,
     val seconds: Int,
@@ -31,10 +32,28 @@ class CatalogSong(
 ) {
     val motif: Motif? get() = MOTIFS[id]
 
-    fun title(locale: Locale = Locale.getDefault()) = if (locale.language == "tr") titleTr else title
+    fun title(locale: Locale = Locale.getDefault()) = when (locale.language) {
+        "tr" -> titleTr
+        "ru" -> names.russian[id] ?: title
+        "tk" -> names.turkmen[id] ?: title
+        else -> title
+    }
 
-    fun composer(locale: Locale = Locale.getDefault()) =
-        if (locale.language == "tr" && composer.startsWith("Traditional")) "Halk ezgisi" else composer
+    fun composer(locale: Locale = Locale.getDefault()): String {
+        val folk = composer.startsWith("Traditional")
+        return when (locale.language) {
+            "tr" -> if (folk) "Halk ezgisi" else composer
+            "ru" -> if (folk) "Народная мелодия" else names.russian["@$composer"] ?: composer
+            "tk" -> if (folk) "Halk sazy" else composer
+            else -> composer
+        }
+    }
+
+    /** Everything a search may ask for: the piece is found by its name in any of the languages. */
+    val searchable: String
+        get() = listOfNotNull(
+            title, titleTr, names.russian[id], names.turkmen[id], composer, names.russian["@$composer"],
+        ).joinToString("\n")
 
     /** Reads the notes. Takes a moment for the long pieces, so not on the main thread. */
     fun load(): Song = notes()
@@ -58,6 +77,15 @@ class CatalogSong(
     }
 }
 
+/** Titles, and composers after an "@", in the languages that the songs themselves do not know. */
+class SongNames(val russian: Map<String, String> = emptyMap(), val turkmen: Map<String, String> = emptyMap()) {
+    companion object {
+        /** One name per line: id, tab, name. */
+        fun parse(text: String): Map<String, String> =
+            text.lines().filter { '\t' in it }.associate { it.substringBefore('\t') to it.substringAfter('\t').trim() }
+    }
+}
+
 /** The public-domain pieces that ship with the app, arranged or performed for it. */
 @Singleton
 class SongCatalog @Inject constructor(
@@ -70,10 +98,13 @@ class SongCatalog @Inject constructor(
     suspend fun songs(): List<CatalogSong> = mutex.withLock {
         cached ?: withContext(Dispatchers.Default) {
             val assets = context.assets
+            fun names(language: String) =
+                SongNames.parse(assets.open("names/$language.tsv").bufferedReader().use { it.readText() })
+            val names = SongNames(names("ru"), names("tk"))
             val tunes = assets.list("songs").orEmpty().sorted().map { file ->
-                parse(file, assets.open("songs/$file").bufferedReader().use { it.readText() })
+                parse(file, assets.open("songs/$file").bufferedReader().use { it.readText() }, names)
             }
-            val classics = parseIndex(assets.open("classics/index.tsv").bufferedReader().use { it.readText() }) { id ->
+            val classics = parseIndex(assets.open("classics/index.tsv").bufferedReader().use { it.readText() }, names) { id ->
                 assets.open("classics/$id.mid").use { it.readBytes() }
             }
             (tunes + classics).sortedBy { it.level }
@@ -90,7 +121,7 @@ class SongCatalog @Inject constructor(
     }
 
     companion object {
-        fun parse(file: String, text: String): CatalogSong {
+        fun parse(file: String, text: String, names: SongNames = SongNames()): CatalogSong {
             val entry = SongText.parse(text)
             val composer = entry.fields.getValue("composer")
             return CatalogSong(
@@ -98,6 +129,7 @@ class SongCatalog @Inject constructor(
                 title = entry.fields.getValue("title"),
                 titleTr = entry.fields.getValue("titleTr"),
                 composer = composer,
+                names = names,
                 level = entry.fields.getValue("level").toInt(),
                 kind = if (composer == "Scott Joplin") SongKind.Ragtime else SongKind.Favorites,
                 seconds = (entry.song.duration / 1_000_000).toInt(),
@@ -106,11 +138,11 @@ class SongCatalog @Inject constructor(
         }
 
         /** One piece per line: id, level, title, Turkish title, composer, seconds. */
-        fun parseIndex(text: String, file: (id: String) -> ByteArray): List<CatalogSong> =
+        fun parseIndex(text: String, names: SongNames = SongNames(), file: (id: String) -> ByteArray): List<CatalogSong> =
             text.lines().filter { it.isNotBlank() }.map { line ->
                 val (id, level, title, titleTr, composer) = line.split('\t')
                 CatalogSong(
-                    id, title, titleTr, composer, level.toInt(),
+                    id, title, titleTr, composer, names, level.toInt(),
                     kind = if (composer == "Scott Joplin" || composer == "John Philip Sousa") SongKind.Ragtime else SongKind.Classical,
                     seconds = line.substringAfterLast('\t').toInt(),
                     notes = { MidiFile.read(file(id), title) },

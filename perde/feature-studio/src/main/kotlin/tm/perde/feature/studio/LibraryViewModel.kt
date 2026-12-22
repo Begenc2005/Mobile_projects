@@ -24,7 +24,7 @@ import tm.perde.core.midi.library.LibraryItem
 import tm.perde.core.midi.library.MidiImporter
 import tm.perde.core.midi.library.MusicLibrary
 
-enum class LibraryMessage { ImportFailed, ExportFailed }
+enum class LibraryMessage { ImportFailed, ExportFailed, BackedUp, Restored, RestoreFailed }
 
 data class LibraryUiState(
     val rendering: Boolean = false,
@@ -89,6 +89,30 @@ class LibraryViewModel @Inject constructor(
                 ShareFormat.Wav -> audio.renderWav(song, file)
             }
             file.takeIf { done }
+        }
+    }
+
+    fun backUp(to: Uri) {
+        if (_state.value.rendering) return
+        _state.update { it.copy(rendering = true, message = null) }
+        viewModelScope.launch {
+            val done = runCatching {
+                val out = withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(to, "wt")!! }
+                library.backUp(out)
+            }.isSuccess
+            _state.value = LibraryUiState(message = if (done) LibraryMessage.BackedUp else LibraryMessage.ExportFailed)
+        }
+    }
+
+    fun restore(from: Uri) {
+        if (_state.value.rendering) return
+        _state.update { it.copy(rendering = true, message = null) }
+        viewModelScope.launch {
+            val added = runCatching {
+                val input = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(from)!! }
+                library.restore(input)
+            }.getOrNull()
+            _state.value = LibraryUiState(message = if (added == null) LibraryMessage.RestoreFailed else LibraryMessage.Restored)
         }
     }
 

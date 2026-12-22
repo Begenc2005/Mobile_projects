@@ -9,10 +9,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import tm.perde.core.audio.Groove
 import tm.perde.core.audio.InstrumentId
 import tm.perde.core.audio.ReverbSpace
 import tm.perde.core.audio.SoundSettings
 import tm.perde.core.midi.NoteNaming
+import tm.perde.core.midi.OneFingerChord
+import tm.perde.core.midi.Scale
 import tm.perde.core.ui.theme.ThemeId
 
 class PreferencesRepositoryTest {
@@ -38,6 +41,10 @@ class PreferencesRepositoryTest {
         assertEquals(NoteNaming.Solfege, repository.preferences.first().naming)
         Locale.setDefault(Locale.US)
         assertEquals(NoteNaming.Letters, repository.preferences.first().naming)
+        // Changing something else does not settle the question of names.
+        repository.update { it.copy(bpm = 77) }
+        Locale.setDefault(Locale.forLanguageTag("ru"))
+        assertEquals(NoteNaming.Solfege, repository.preferences.first().naming)
     }
 
     @Test
@@ -47,10 +54,15 @@ class PreferencesRepositoryTest {
             NoteNaming.Off, 442, TouchCurve.Firm, ThemeId.Cosmic, InstrumentId.Strings,
             SoundSettings(ReverbSpace.Room, 0.5f, 0.1f, 0.2f, 0.4f, 0.35f, 0.9f, 1f, -2f, 3f),
             KeyboardLayout.Duet, -5, sustainOn = false, reduceMotion = true, bpm = 120, beatsPerBar = 3,
+            groove = Groove.Bossa, drumLevel = 0.25f, scale = Scale.Hijaz, scaleRoot = 9, scaleOnly = true,
+            chord = OneFingerChord.Fitting, vibrate = true, dailyGoal = 40,
         )
         repository.update { wanted }
         assertEquals(wanted, repository.preferences.first())
         repository.update { it.copy(a4Hz = 900) }
         assertEquals(PlayerPreferences.MAX_A4, repository.preferences.first().a4Hz)
+        repository.update { it.copy(scale = null, chord = null) }
+        assertEquals(null, repository.preferences.first().tonality)
+        assertEquals(null, repository.preferences.first().chord)
     }
 }

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="not_midi">Это не MIDI-файл с нотами для фортепиано.</string>
+</resources>

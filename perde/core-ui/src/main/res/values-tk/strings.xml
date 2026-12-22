@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_concert_hall">Konsert zaly</string>
+    <string name="theme_aurora">Demirgazyk şapagy</string>
+    <string name="theme_cosmic">Çuň kosmos</string>
+    <string name="theme_ocean">Deňziň astynda</string>
+    <string name="theme_sakura">Ülje gülleri</string>
+    <string name="theme_ember">Oduň başynda</string>
+    <string name="theme_neon_night">Gijeki şäher</string>
+    <string name="theme_classic_wood">Şem yşygy</string>
+    <string name="theme_minimal_white">Akwarel</string>
+</resources>

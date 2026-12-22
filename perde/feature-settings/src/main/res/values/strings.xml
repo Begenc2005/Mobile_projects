@@ -6,7 +6,7 @@
     <string name="reduce_motion">Reduce motion</string>
     <string name="reduce_motion_hint">Keys still light up, but nothing drifts or sparkles.</string>
     <string name="credits">Credits</string>
-    <string name="credits_text">Concert Grand: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0 (creativecommons.org/licenses/by/3.0), shortened and converted. Golden Grand, Velvet Grand, Upright and Felt Piano: Versilian Community Sample Library by Versilian Studios and Ivy Audio, CC0. Saloon Piano: Old Piano FB by Piotr Barcz and FreePats, CC0. Other instruments: FluidR3 GM by Frank Wen and MuseScore General by S. Christian Collins and others, MIT license. The names of piano makers only say which piano was recorded. Scores: all pieces are in the public domain; the full classical scores were typeset by volunteers of the Mutopia Project (mutopiaproject.org), some under CC BY or CC BY-SA, listed in the source code under licenses/SCORES.md. Fonts: Instrument Sans and Bodoni Moda, SIL Open Font License. Audio output: Oboe, Apache License 2.0. Vorbis decoder: stb_vorbis by Sean Barrett, public domain.</string>
+    <string name="credits_text">Concert Grand: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0 (creativecommons.org/licenses/by/3.0), shortened and converted. Golden Grand, Velvet Grand, Upright and Felt Piano: Versilian Community Sample Library by Versilian Studios and Ivy Audio, CC0. Saloon Piano: Old Piano FB by Piotr Barcz and FreePats, CC0. Other instruments: FluidR3 GM by Frank Wen and MuseScore General by S. Christian Collins and others, MIT license. The names of piano makers only say which piano was recorded. Scores: all pieces are in the public domain; the full classical scores were typeset by volunteers of the Mutopia Project (mutopiaproject.org), some under CC BY or CC BY-SA, listed in the source code under licenses/SCORES.md. Fonts: Instrument Sans, Bodoni Moda, Golos Text and Playfair Display; music symbols: Bravura; SIL Open Font License. Audio output: Oboe, Apache License 2.0. Vorbis decoder: stb_vorbis by Sean Barrett, public domain.</string>
     <string name="pitch_of_a">Pitch of A</string>
     <string name="touch_response">Touch response</string>
     <string name="touch_response_hint">Touch lower on a key to play louder. Light gets loud sooner, firm later.</string>
@@ -37,4 +37,6 @@
     <string name="buffer">Buffer</string>
     <string name="buffer_value">%1$d frames (burst %2$d)</string>
     <string name="reset_measurements">Reset measurements</string>
+    <string name="language">Language</string>
+    <string name="language_of_phone">Same as the phone</string>
 </resources>

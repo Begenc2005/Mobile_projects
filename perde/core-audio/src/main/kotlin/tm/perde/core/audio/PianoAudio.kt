@@ -55,6 +55,33 @@ data class SoundSettings(
     val treble: Float = 0f,
 )
 
+/**
+ * What keeps the time: a click or a drummer. The order is that of the patterns in drums.cpp.
+ * [beatLength] is in quarter notes; the beats of 6/8 and 9/8 are eighths. [beats] of the click is
+ * up to the player.
+ */
+enum class Groove(val beats: Int = 4, val beatLength: Float = 1f) {
+    Click,
+    Pop,
+    Rock,
+    Ballad,
+    Disco,
+    HipHop,
+    Funk,
+    Shuffle,
+    Swing,
+    Bossa,
+    Reggae,
+    Waltz(3),
+    SixEight(6, 0.5f),
+    Maqsum,
+    NineEight(9, 0.5f);
+
+    /** Length of a bar at [bpm] quarter notes a minute. */
+    fun barNanos(bpm: Int, clickBeats: Int): Long =
+        ((if (this == Click) clickBeats else beats) * beatLength * 60e9 / bpm).toLong()
+}
+
 enum class Pedal { Sustain, Sostenuto, Soft }
 
 /** Hears everything the player plays, by touch or on a MIDI keyboard. Always on the main thread. */
@@ -99,6 +126,12 @@ interface PianoAudio : NoteSink {
 
     /** Beat of the bar that sounded last, from 0; -1 while the metronome is off. */
     fun metronomeBeat(): Int
+
+    /** A new groove starts with the next bar. [level] 0..1 is the loudness of click and drums. */
+    fun setGroove(groove: Groove, level: Float)
+
+    /** When the last bar of the metronome or the drums began (System.nanoTime()); 0 without one. */
+    fun barNanos(): Long
 
     /** Current loudness of the output, 0..1, for visuals. */
     fun loudness(): Float

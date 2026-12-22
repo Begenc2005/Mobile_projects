@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_concert_hall">Концертный зал</string>
+    <string name="theme_aurora">Северное сияние</string>
+    <string name="theme_cosmic">Глубокий космос</string>
+    <string name="theme_ocean">Под водой</string>
+    <string name="theme_sakura">Цветение вишни</string>
+    <string name="theme_ember">У костра</string>
+    <string name="theme_neon_night">Ночной город</string>
+    <string name="theme_classic_wood">При свечах</string>
+    <string name="theme_minimal_white">Акварель</string>
+</resources>

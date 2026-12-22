@@ -1,5 +1,6 @@
 package tm.perde.feature.settings
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -25,6 +26,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +48,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 import tm.perde.core.audio.AudioReport
+import tm.perde.core.ui.Language
+import tm.perde.core.ui.Languages
 import tm.perde.core.ui.R as CoreR
+import tm.perde.core.ui.components.Chips
 import tm.perde.core.ui.components.Choice
 import tm.perde.core.ui.components.LabeledSlider
 import tm.perde.core.ui.components.PanelSection
@@ -56,8 +63,8 @@ import tm.perde.core.ui.preferences.PlayerPreferences
 import tm.perde.core.ui.preferences.TouchCurve
 import tm.perde.core.ui.theme.LocalPerdeColors
 import tm.perde.core.ui.theme.ThemeId
-import tm.perde.core.ui.theme.label
 import tm.perde.core.ui.theme.colorsOf
+import tm.perde.core.ui.theme.label
 
 @Serializable
 data object SettingsRoute
@@ -65,7 +72,16 @@ data object SettingsRoute
 @Composable
 fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
+    var language by remember { mutableStateOf(activity?.let(Languages::chosen)) }
     SettingsContent(
+        language = language,
+        onLanguage = {
+            if (activity != null && it != language) {
+                language = it
+                Languages.choose(activity, it)
+            }
+        },
         state = state,
         onBack = onBack,
         onChange = viewModel::change,
@@ -81,6 +97,9 @@ internal fun SettingsContent(
     onChange: ((PlayerPreferences) -> PlayerPreferences) -> Unit,
     onReferenceTone: () -> Unit,
     onResetMeasurements: () -> Unit,
+    /** Null follows the phone. */
+    language: Language? = null,
+    onLanguage: (Language?) -> Unit = {},
 ) {
     val colors = LocalPerdeColors.current
     val preferences = state.preferences
@@ -102,6 +121,15 @@ internal fun SettingsContent(
             )
         }
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 6.dp)) {
+            PanelSection(stringResource(R.string.language)) {
+                Chips(
+                    listOf(null) + Language.entries,
+                    language,
+                    // Every language under its own name: whoever needs it can read it.
+                    label = { it?.ownName ?: stringResource(R.string.language_of_phone) },
+                    onSelect = onLanguage,
+                )
+            }
             PanelSection(stringResource(R.string.theme)) {
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),

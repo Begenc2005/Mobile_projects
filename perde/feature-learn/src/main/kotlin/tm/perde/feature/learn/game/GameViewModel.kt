@@ -117,6 +117,7 @@ class GameViewModel @Inject constructor(
                 ui = ui.copy(phase = Phase.Missing)
                 return@launch
             }
+            library.markOpened(route.songId, System.currentTimeMillis())
             val loaded = opened.song
             original = loaded
             val demanding = withContext(Dispatchers.Default) {

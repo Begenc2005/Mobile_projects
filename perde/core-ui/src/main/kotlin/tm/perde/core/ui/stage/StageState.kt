@@ -3,12 +3,14 @@ package tm.perde.core.ui.stage
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.util.Random
 import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sin
 import tm.perde.core.midi.PianoRange
+import tm.perde.core.midi.Tonality
 import tm.perde.core.ui.keyboard.KeyMotion
 import tm.perde.core.ui.keyboard.KeyboardGeometry
 import tm.perde.core.ui.theme.SparkStyle
@@ -88,6 +90,9 @@ class StageState {
 
     /** Keys to play next, as NoteColor.RIGHT or LEFT; 0 for none. Filled by the learning mode. */
     val hint = IntArray(PianoRange.KEY_COUNT)
+
+    /** A scale to mark on the keys. */
+    var guide by mutableStateOf<Tonality?>(null)
 
     // The last strikes, for rings and for the scene behind.
     val hitKey = IntArray(SceneInput.HITS) { -1 }

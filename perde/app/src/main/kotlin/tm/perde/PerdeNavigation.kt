@@ -27,6 +27,10 @@ import tm.perde.feature.learn.SongsRoute
 import tm.perde.feature.learn.SongsScreen
 import tm.perde.feature.learn.game.GameRoute
 import tm.perde.feature.learn.game.GameScreen
+import tm.perde.feature.learn.practice.ExerciseRoute
+import tm.perde.feature.learn.practice.ExerciseScreen
+import tm.perde.feature.learn.practice.PracticeRoute
+import tm.perde.feature.learn.practice.PracticeScreen
 import tm.perde.feature.piano.PlayRoute
 import tm.perde.feature.piano.PlayScreen
 import tm.perde.feature.settings.SettingsRoute
@@ -59,6 +63,7 @@ fun PerdeNavigation(arrivals: Flow<String> = emptyFlow()) {
             PlayScreen(
                 onOpenSongs = { open(SongsRoute) },
                 onOpenLibrary = { open(LibraryRoute) },
+                onOpenPractice = { open(PracticeRoute) },
                 onOpenSettings = { open(SettingsRoute) },
             )
         }
@@ -67,7 +72,15 @@ fun PerdeNavigation(arrivals: Flow<String> = emptyFlow()) {
                 onBack = ::back,
                 onOpen = { open(GameRoute(it)) },
                 onOpenLibrary = { open(LibraryRoute) },
+                onOpenPractice = { open(PracticeRoute) },
             )
+        }
+        composable<PracticeRoute> {
+            PracticeScreen(onBack = ::back, onOpen = { open(ExerciseRoute(it.name)) })
+        }
+        composable<ExerciseRoute> {
+            FullScreen()
+            ExerciseScreen(onLeave = ::back)
         }
         composable<LibraryRoute> {
             LibraryScreen(

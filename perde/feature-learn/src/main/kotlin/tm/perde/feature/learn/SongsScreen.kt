@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -64,6 +65,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -106,8 +108,8 @@ import tm.perde.core.ui.components.TogglePill
 import tm.perde.core.ui.components.sceneClock
 import tm.perde.core.ui.components.springy
 import tm.perde.core.ui.preferences.PreferencesRepository
-import tm.perde.core.ui.theme.BodoniModa
 import tm.perde.core.ui.theme.LocalPerdeColors
+import tm.perde.core.ui.theme.TitleFace
 import tm.perde.feature.learn.game.GameViewModel
 
 @Serializable
@@ -122,6 +124,10 @@ data class SongRow(
     val kind: SongKind = SongKind.Favorites,
     val seconds: Int = 0,
     val motif: Motif? = null,
+    val favorite: Boolean = false,
+    /** When it was last opened; 0 for never. */
+    val openedAt: Long = 0,
+    val searchable: String = "$title\n$composer",
 )
 
 data class ImportState(val busy: Boolean = false, val failed: Boolean = false, val opened: String? = null)
@@ -129,15 +135,19 @@ data class ImportState(val busy: Boolean = false, val failed: Boolean = false, v
 @HiltViewModel
 class SongsViewModel @Inject constructor(
     catalog: SongCatalog,
-    library: MusicLibrary,
+    private val library: MusicLibrary,
     private val importer: MidiImporter,
     preferences: PreferencesRepository,
 ) : ViewModel() {
     val rows: StateFlow<List<SongRow>> =
-        combine(flow { emit(catalog.songs()) }, library.scores) { songs, scores ->
+        combine(flow { emit(catalog.songs()) }, library.scores, library.marks) { songs, scores, marks ->
             songs.map {
                 val stars = maxOf(scores[it.id]?.stars ?: 0, scores[it.id + GameViewModel.EASY]?.stars ?: 0)
-                SongRow(it.id, it.title(), it.composer(), it.level, stars, it.kind, it.seconds, it.motif)
+                val mark = marks[it.id]
+                SongRow(
+                    it.id, it.title(), it.composer(), it.level, stars, it.kind, it.seconds, it.motif,
+                    mark?.favorite == true, mark?.openedAt ?: 0, it.searchable,
+                )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -155,6 +165,10 @@ class SongsViewModel @Inject constructor(
         }
     }
 
+    fun setFavorite(id: String, favorite: Boolean) {
+        viewModelScope.launch { library.setFavorite(id, favorite) }
+    }
+
     fun importHandled() = _import.update { ImportState() }
 }
 
@@ -163,6 +177,7 @@ fun SongsScreen(
     onBack: () -> Unit,
     onOpen: (id: String) -> Unit,
     onOpenLibrary: () -> Unit,
+    onOpenPractice: () -> Unit,
     viewModel: SongsViewModel = hiltViewModel(),
 ) {
     val rows by viewModel.rows.collectAsStateWithLifecycle()
@@ -188,6 +203,8 @@ fun SongsScreen(
         onOpenLibrary,
         // Many file managers do not know the MIDI type, so everything is offered.
         onOpenFile = { pick.launch(arrayOf("audio/midi", "audio/x-midi", "application/octet-stream", "*/*")) },
+        onOpenPractice = onOpenPractice,
+        onFavorite = viewModel::setFavorite,
         import = import,
         moving = !calm,
     )
@@ -195,6 +212,8 @@ fun SongsScreen(
 
 private enum class Shelf(val label: Int, val holds: (SongRow) -> Boolean) {
     All(R.string.shelf_all, { true }),
+    Loved(R.string.shelf_loved, { it.favorite }),
+    Recent(R.string.shelf_recent, { it.openedAt > 0 }),
     Favorites(R.string.shelf_favorites, { it.kind == SongKind.Favorites }),
     Classical(R.string.shelf_classical, { it.kind == SongKind.Classical }),
     Ragtime(R.string.shelf_ragtime, { it.kind == SongKind.Ragtime }),
@@ -218,6 +237,8 @@ internal fun SongsContent(
     onOpen: (String) -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenFile: () -> Unit = {},
+    onOpenPractice: () -> Unit = {},
+    onFavorite: (String, Boolean) -> Unit = { _, _ -> },
     import: ImportState = ImportState(),
     moving: Boolean = false,
 ) {
@@ -230,7 +251,8 @@ internal fun SongsContent(
     var query by rememberSaveable { mutableStateOf("") }
     val wanted = query.trim().plain()
     val found = remember(rows, shelf, wanted) {
-        rows.filter { shelf.holds(it) && (wanted.isEmpty() || wanted in it.title.plain() || wanted in it.composer.plain()) }
+        rows.filter { shelf.holds(it) && (wanted.isEmpty() || wanted in it.searchable.plain()) }
+            .let { all -> if (shelf == Shelf.Recent) all.sortedByDescending { it.openedAt } else all }
     }
     val posters = remember(rows, shelf, wanted) {
         if (shelf != Shelf.All || wanted.isNotEmpty()) emptyList() else FEATURED.mapNotNull { id -> rows.firstOrNull { it.id == id } }
@@ -253,7 +275,17 @@ internal fun SongsContent(
                         modifier = Modifier.semantics { heading() },
                     )
                     Search(query, { query = it }, Modifier.weight(1f))
-                    Pill(stringResource(R.string.open_midi), onOpenFile, icon = CoreR.drawable.ic_import, strong = true)
+                    if (LocalWindowInfo.current.containerDpSize.width >= 760.dp) {
+                        Pill(stringResource(R.string.open_midi), onOpenFile, icon = CoreR.drawable.ic_import, strong = true)
+                    } else {
+                        RailIcon(CoreR.drawable.ic_import, stringResource(R.string.open_midi), onOpenFile, active = true)
+                    }
+                    RailIcon(
+                        CoreR.drawable.ic_dice,
+                        stringResource(R.string.surprise),
+                        { found.randomOrNull()?.let { onOpen(it.id) } },
+                    )
+                    RailIcon(CoreR.drawable.ic_practice, stringResource(R.string.practice_title), onOpenPractice)
                     RailIcon(CoreR.drawable.ic_library, stringResource(R.string.my_music), onOpenLibrary)
                 }
             }
@@ -268,19 +300,25 @@ internal fun SongsContent(
                 item(key = "posters", span = { GridItemSpan(maxLineSpan) }) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         items(posters, key = { it.id }) { row ->
-                            Entrance(posters.indexOf(row), moving) { Poster(row, clock) { onOpen(row.id) } }
+                            Entrance(posters.indexOf(row), moving) { Poster(row, clock, onFavorite) { onOpen(row.id) } }
                         }
                     }
                 }
             }
             val rest = found - posters.toSet()
             items(rest, key = { it.id }) { row ->
-                Entrance(rest.indexOf(row) % 6, moving, Modifier.animateItem()) { Piece(row) { onOpen(row.id) } }
+                Entrance(rest.indexOf(row) % 6, moving, Modifier.animateItem()) { Piece(row, onFavorite) { onOpen(row.id) } }
             }
             if (rows.isNotEmpty() && found.isEmpty()) {
                 item(key = "nothing", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
-                        stringResource(R.string.nothing_found),
+                        stringResource(
+                            when {
+                                wanted.isNotEmpty() -> R.string.nothing_found
+                                shelf == Shelf.Loved -> R.string.nothing_loved
+                                else -> R.string.nothing_recent
+                            },
+                        ),
                         style = MaterialTheme.typography.bodyLarge,
                         color = colors.textMuted,
                         modifier = Modifier.padding(vertical = 32.dp, horizontal = 8.dp),
@@ -393,7 +431,7 @@ private fun Search(query: String, onChange: (String) -> Unit, modifier: Modifier
 
 /** A big, moving cover with the title on it. */
 @Composable
-private fun Poster(row: SongRow, clock: () -> Float, onOpen: () -> Unit) {
+private fun Poster(row: SongRow, clock: () -> Float, onFavorite: (String, Boolean) -> Unit, onOpen: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val shadow = Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 2f), 12f)
     Box(
@@ -412,7 +450,7 @@ private fun Poster(row: SongRow, clock: () -> Float, onOpen: () -> Unit) {
         Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
             Text(
                 row.title,
-                style = TextStyle(fontFamily = BodoniModa, fontSize = 21.sp, lineHeight = 24.sp, color = Color.White, shadow = shadow),
+                style = TextStyle(fontFamily = TitleFace, fontSize = 21.sp, lineHeight = 24.sp, color = Color.White, shadow = shadow),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -424,6 +462,41 @@ private fun Poster(row: SongRow, clock: () -> Float, onOpen: () -> Unit) {
             )
         }
         if (row.stars > 0) Badge(row.stars, Modifier.align(Alignment.TopEnd))
+        Heart(row, onFavorite, Modifier.align(Alignment.TopStart))
+    }
+}
+
+/** Marks a song as a favourite. Sits on covers of any color, so it brings its own shade. */
+@Composable
+private fun Heart(row: SongRow, onFavorite: (String, Boolean) -> Unit, modifier: Modifier) {
+    val source = remember { MutableInteractionSource() }
+    val label = stringResource(R.string.favorite, row.title)
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(row.favorite) {
+        if (!row.favorite) return@LaunchedEffect
+        pop.snapTo(0.6f)
+        pop.animateTo(1f, spring(0.32f, Spring.StiffnessMedium))
+    }
+    Box(
+        modifier
+            .size(44.dp)
+            .toggleable(row.favorite, source, null, role = Role.Checkbox) { onFavorite(row.id, it) }
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painterResource(if (row.favorite) CoreR.drawable.ic_heart_full else CoreR.drawable.ic_heart),
+            contentDescription = null,
+            tint = if (row.favorite) Color(0xFFFF6B81) else Color.White,
+            modifier = Modifier
+                .graphicsLayer {
+                    scaleX = pop.value
+                    scaleY = pop.value
+                }
+                .background(Color.Black.copy(alpha = 0.42f), RoundedCornerShape(50))
+                .padding(6.dp)
+                .size(17.dp),
+        )
     }
 }
 
@@ -436,7 +509,7 @@ private fun Badge(stars: Int, modifier: Modifier) = Stars(
 )
 
 @Composable
-private fun Piece(row: SongRow, onOpen: () -> Unit) {
+private fun Piece(row: SongRow, onFavorite: (String, Boolean) -> Unit, onOpen: () -> Unit) {
     val colors = LocalPerdeColors.current
     val source = remember { MutableInteractionSource() }
     Column(
@@ -448,6 +521,7 @@ private fun Piece(row: SongRow, onOpen: () -> Unit) {
         Box(Modifier.fillMaxWidth().aspectRatio(1.55f).clip(RoundedCornerShape(14.dp))) {
             CoverArt(row.id, row.motif, Modifier.fillMaxSize())
             if (row.stars > 0) Badge(row.stars, Modifier.align(Alignment.TopEnd))
+            Heart(row, onFavorite, Modifier.align(Alignment.TopStart))
         }
         Text(
             row.title,

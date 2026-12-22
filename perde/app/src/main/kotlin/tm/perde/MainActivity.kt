@@ -1,5 +1,6 @@
 package tm.perde
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.media.AudioManager
@@ -27,6 +28,8 @@ import kotlinx.coroutines.launch
 import tm.perde.core.midi.library.MidiImporter
 import tm.perde.core.midi.library.MusicLibrary
 import tm.perde.core.audio.PianoAudio
+import tm.perde.core.audio.PracticeDiary
+import tm.perde.core.ui.Languages
 import tm.perde.core.ui.preferences.PreferencesRepository
 import tm.perde.core.ui.theme.PerdeTheme
 import tm.perde.core.ui.theme.ThemeId
@@ -44,8 +47,16 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var importer: MidiImporter
 
+    @Inject
+    lateinit var diary: PracticeDiary
+
     /** Songs that another app asked us to open, waiting to be shown. */
     private val arrivals = Channel<String>(Channel.CONFLATED)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        Languages.configurationFor(newBase)?.let(::applyOverrideConfiguration)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,6 +114,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         audio.pause()
+        diary.flush()
         super.onStop()
     }
 }

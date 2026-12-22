@@ -21,4 +21,10 @@
     <string name="rendering">Dosya hazırlanıyor…</string>
     <string name="import_failed">Bu dosya, piyano notaları içeren bir MIDI dosyası değil.</string>
     <string name="export_failed">Dosya oluşturulamadı. Boş depolama alanını denetle.</string>
+    <string name="backup">Yedekle veya geri yükle</string>
+    <string name="back_up">Her şeyi dosyaya yedekle</string>
+    <string name="restore">Yedekten geri yükle</string>
+    <string name="backed_up">Yedek kaydedildi: müzikler, yıldızlar, beğeniler ve çalışma günlüğü</string>
+    <string name="restored">Yedekteki her şey geri geldi</string>
+    <string name="restore_failed">Bu dosya bir Perde yedeği değil.</string>
 </resources>

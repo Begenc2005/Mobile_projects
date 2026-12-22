@@ -1,5 +1,6 @@
 package tm.perde.core.midi
 
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -32,5 +33,19 @@ class PitchTest {
         assertEquals("Sol♯", pitchName(68, NoteNaming.Solfege))
         assertEquals("A", pitchName(69, NoteNaming.Letters))
         assertEquals("", pitchName(69, NoteNaming.Off))
+    }
+
+    @Test
+    fun `syllables are written in the language of the app`() {
+        val before = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("ru"))
+            assertEquals("Соль♯", pitchName(68, NoteNaming.Solfege))
+            assertEquals("A", pitchName(69, NoteNaming.Letters))
+            Locale.setDefault(Locale.forLanguageTag("tk"))
+            assertEquals("Lýa♯", pitchName(70, NoteNaming.Solfege))
+        } finally {
+            Locale.setDefault(before)
+        }
     }
 }

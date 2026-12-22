@@ -11,8 +11,11 @@ import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -54,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import tm.perde.core.ui.theme.LocalPerdeColors
 
@@ -159,6 +164,44 @@ fun TogglePill(text: String, on: Boolean, onToggle: (Boolean) -> Unit, modifier:
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) { Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+    }
+}
+
+/** One of many short options, as many to a line as fit. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun <T> Chips(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    minWidth: Dp = 0.dp,
+) {
+    val colors = LocalPerdeColors.current
+    FlowRow(
+        Modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for (option in options) {
+            val on = option == selected
+            val source = remember { MutableInteractionSource() }
+            val fill by animateColorAsState(if (on) colors.accent else colors.lacquer.copy(alpha = 0.35f), label = "chip")
+            Surface(
+                modifier = Modifier
+                    .springy(source)
+                    .selectable(on, source, LocalIndication.current, role = Role.RadioButton, onClick = { onSelect(option) }),
+                shape = PillShape,
+                color = fill,
+                contentColor = if (on) colors.onAccent else colors.text,
+                border = BorderStroke(1.dp, if (on) colors.accent else colors.panelLine),
+            ) {
+                Box(
+                    Modifier.defaultMinSize(minWidth = minWidth, minHeight = 40.dp).padding(horizontal = 13.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(label(option), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+            }
+        }
     }
 }
 

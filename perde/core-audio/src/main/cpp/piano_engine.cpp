@@ -31,7 +31,7 @@ void PianoEngine::prepare(float sampleRate) {
     mChorus.prepare(sampleRate);
     mEcho.prepare(sampleRate);
     mEqualizer.prepare(sampleRate);
-    mMetronome.prepare(sampleRate);
+    mRhythm.prepare(sampleRate);
     mLimiter.prepare(sampleRate);
     mResidueCoef = std::exp(-1.0f / (0.0015f * sampleRate));
     mResidueL = mResidueR = 0.0f;
@@ -182,7 +182,13 @@ void PianoEngine::handle(const EngineEvent& event, int64_t nowNanos) noexcept {
             mEqualizer.set(event.note, event.value);
             break;
         case EventType::Metronome:
-            mMetronome.set(event.value, event.note);
+            mRhythm.set(event.value, event.note);
+            break;
+        case EventType::Groove:
+            mRhythm.setGroove(event.note);
+            break;
+        case EventType::DrumLevel:
+            mRhythm.setLevel(event.value);
             break;
         case EventType::SustainLevel:
             mSustainLevel = std::clamp(event.value, 0.0f, 1.0f);
@@ -383,7 +389,7 @@ void PianoEngine::renderBlock(float* out, int n) noexcept {
     }
     mPower += (power / static_cast<float>(2 * n) - mPower) *
               std::min(1.0f, static_cast<float>(n) / (0.06f * mSampleRate));
-    mMetronome.process(left, right, n);
+    mRhythm.process(left, right, n);
     mLimiter.process(left, right, n);
     for (int i = 0; i < n; ++i) {
         out[2 * i] = left[i];
@@ -436,7 +442,10 @@ void PianoEngine::render(float* interleaved, int frames, int64_t nowNanos) noexc
     }
     mActiveVoices.store(active, std::memory_order_relaxed);
     mLoudness.store(std::sqrt(mPower), std::memory_order_relaxed);
-    mBeat.store(mMetronome.beat(), std::memory_order_relaxed);
+    mBeat.store(mRhythm.beat(), std::memory_order_relaxed);
+    const int64_t sinceBar = mRhythm.framesSinceBar();
+    mBarNanos.store(sinceBar < 0 ? 0 : static_cast<int64_t>(mBlockNanos - static_cast<double>(sinceBar) * nanosPerFrame),
+                    std::memory_order_relaxed);
     mCallbacks.fetch_add(1, std::memory_order_release);
 }
 

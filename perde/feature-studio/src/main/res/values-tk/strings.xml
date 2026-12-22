@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Sazlarym</string>
+    <string name="back">Yza</string>
+    <string name="import_midi">MIDI goş</string>
+    <string name="library_empty">Ýazgylaryňyz şu ýerde görüner. Islendik MIDI faýlyny goşup, taýýar aýdymlar ýaly öwrenip bilersiňiz.</string>
+    <string name="recording">Ýazgy</string>
+    <string name="imported">Goşulan aýdym</string>
+    <string name="open">Aç</string>
+    <string name="item_details">%1$s · %2$d nota</string>
+    <string name="more">%1$s üçin hereketler</string>
+    <string name="rename">Adyny üýtget</string>
+    <string name="share_wav">Ses görnüşinde paýlaş (WAV)</string>
+    <string name="share_midi">MIDI görnüşinde paýlaş</string>
+    <string name="delete">Poz</string>
+    <string name="delete_question">«%1$s» pozulsynmy?</string>
+    <string name="delete_warning">Muny yzyna gaýtaryp bolmaýar.</string>
+    <string name="keep">Galdyr</string>
+    <string name="save">Ýatda sakla</string>
+    <string name="cancel">Ýatyr</string>
+    <string name="rendering">Faýl taýýarlanýar…</string>
+    <string name="import_failed">Bu pianino notalary bolan MIDI faýly däl.</string>
+    <string name="export_failed">Faýl döredilmedi. Boş ýeri barlaň.</string>
+    <string name="backup">Ätiýaçlyk nusga</string>
+    <string name="back_up">Hemmesini faýla sakla</string>
+    <string name="restore">Ätiýaçlyk nusgadan dikelt</string>
+    <string name="backed_up">Ätiýaçlyk nusga saklandy: sazlar, ýyldyzlar, halanlaryňyz we gündelik</string>
+    <string name="restored">Nusgadaky hemme zat dikeldildi</string>
+    <string name="restore_failed">Bu Perde-niň ätiýaçlyk nusgasy däl.</string>
+</resources>

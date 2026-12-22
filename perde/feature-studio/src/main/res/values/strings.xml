@@ -21,4 +21,10 @@
     <string name="rendering">Preparing the file…</string>
     <string name="import_failed">This file isn’t a MIDI file with piano notes.</string>
     <string name="export_failed">The file couldn’t be created. Check the free storage.</string>
+    <string name="backup">Back up or restore</string>
+    <string name="back_up">Back up everything to a file</string>
+    <string name="restore">Restore from a backup</string>
+    <string name="backed_up">Backup saved: music, stars, favourites and practice diary</string>
+    <string name="restored">Everything from the backup is back</string>
+    <string name="restore_failed">This file isn’t a Perde backup.</string>
 </resources>

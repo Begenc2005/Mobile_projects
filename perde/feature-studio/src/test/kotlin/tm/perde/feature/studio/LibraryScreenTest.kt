@@ -38,6 +38,8 @@ class LibraryScreenTest {
                 items, state,
                 LibraryActions(
                     open = { log += "open ${it.id}" },
+                    backUp = { log += "back up" },
+                    restore = { log += "restore" },
                     delete = { log += "delete ${it.id}" },
                     share = { item, format -> log += "$format ${item.id}" },
                 ),
@@ -56,6 +58,17 @@ class LibraryScreenTest {
         assertEquals(listOf("open 2", "Wav 1"), log)
         compose.onNodeWithText("Sil").performClick()
         assertEquals("delete 1", log.last())
+    }
+
+    @Test
+    fun backsUpAndRestores() {
+        show(items, LibraryUiState(message = LibraryMessage.Restored))
+        compose.onNodeWithText("Yedekteki her şey geri geldi").assertExists()
+        compose.onNodeWithContentDescription("Yedekle veya geri yükle").performClick()
+        compose.onNodeWithText("Her şeyi dosyaya yedekle").performClick()
+        compose.onNodeWithContentDescription("Yedekle veya geri yükle").performClick()
+        compose.onNodeWithText("Yedekten geri yükle").performClick()
+        assertEquals(listOf("back up", "restore"), log)
     }
 
     @Test

@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.sin
-import tm.perde.core.ui.theme.BodoniModa
+import tm.perde.core.ui.theme.TitleFace
 
 private const val FOLDS = 9
 
@@ -88,7 +88,7 @@ fun Opening(calm: Boolean) {
         )
         Text(
             stringResource(R.string.app_name),
-            style = TextStyle(fontFamily = BodoniModa, fontSize = 72.sp, color = Color(0xFFFFE7B8)),
+            style = TextStyle(fontFamily = TitleFace, fontSize = 72.sp, color = Color(0xFFFFE7B8)),
             modifier = Modifier.graphicsLayer {
                 alpha = name.value * (1f - apart.value * 3.2f).coerceIn(0f, 1f)
                 val scale = 0.94f + 0.06f * name.value + 0.25f * apart.value

@@ -16,12 +16,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import tm.perde.core.audio.Groove
 import tm.perde.core.audio.InstrumentId
 import tm.perde.core.audio.Pedal
 import tm.perde.core.audio.ReverbSpace
 import tm.perde.core.audio.SoundSettings
 import tm.perde.core.midi.NoteNaming
+import tm.perde.core.midi.OneFingerChord
+import tm.perde.core.midi.Scale
+import tm.perde.core.midi.pitchName
 import tm.perde.core.ui.R as CoreR
+import tm.perde.core.ui.components.Chips
 import tm.perde.core.ui.components.Choice
 import tm.perde.core.ui.components.LabeledSlider
 import tm.perde.core.ui.components.OptionRow
@@ -88,7 +93,8 @@ internal fun PlayPanel(
         Panel.Themes -> R.string.themes
         Panel.Sound -> R.string.sound
         Panel.Keyboard -> R.string.keyboard
-        Panel.Metronome -> R.string.metronome
+        Panel.Rhythm -> R.string.rhythm
+        Panel.Helpers -> R.string.helpers
     }
     SidePanel(panel != null, stringResource(title), stringResource(R.string.close), onClose) {
         when (shown) {
@@ -96,7 +102,8 @@ internal fun PlayPanel(
             Panel.Themes -> ThemesPanel(state.preferences, actions)
             Panel.Sound -> SoundPanel(state.preferences.sound, actions)
             Panel.Keyboard -> KeyboardPanel(state, actions)
-            Panel.Metronome -> MetronomePanel(state, actions)
+            Panel.Rhythm -> RhythmPanel(state, actions)
+            Panel.Helpers -> HelpersPanel(state, actions, onClose)
         }
     }
 }
@@ -269,6 +276,12 @@ private fun KeyboardPanel(state: PlayUiState, actions: PlayActions) {
             )
         }
     }
+    SwitchRow(
+        stringResource(R.string.vibrate),
+        preferences.vibrate,
+        { on -> actions.change { it.copy(vibrate = on) } },
+        hint = stringResource(R.string.vibrate_hint),
+    )
     PanelSection(stringResource(R.string.midi_keyboard)) {
         Text(
             if (state.midiDevices.isEmpty()) {
@@ -283,7 +296,7 @@ private fun KeyboardPanel(state: PlayUiState, actions: PlayActions) {
 }
 
 @Composable
-private fun MetronomePanel(state: PlayUiState, actions: PlayActions) {
+private fun RhythmPanel(state: PlayUiState, actions: PlayActions) {
     val preferences = state.preferences
     val taps = remember { mutableStateListOf<Long>() }
     Spacer(Modifier.height(8.dp))
@@ -321,12 +334,134 @@ private fun MetronomePanel(state: PlayUiState, actions: PlayActions) {
         onChange = { },
         onDone = { bpm -> actions.change { it.copy(bpm = bpm.roundToInt()) } },
     )
-    PanelSection(stringResource(R.string.beats_per_bar)) {
-        Choice(
-            (1..7).toList(),
-            preferences.beatsPerBar,
-            label = { it.toString() },
-            onSelect = { beats -> actions.change { it.copy(beatsPerBar = beats) } },
+    PanelSection(stringResource(R.string.groove), stringResource(R.string.groove_hint)) {
+        Chips(
+            Groove.entries,
+            preferences.groove,
+            label = { stringResource(it.label) },
+            onSelect = { groove ->
+                actions.change { it.copy(groove = groove) }
+                if (!state.metronome) actions.toggleMetronome()
+            },
         )
     }
+    LabeledSlider(
+        title = stringResource(R.string.rhythm_level),
+        value = preferences.drumLevel,
+        range = 0f..1f,
+        format = { stringResource(R.string.percent, (it * 100).roundToInt()) },
+        onChange = { },
+        onDone = { level -> actions.change { it.copy(drumLevel = level) } },
+    )
+    if (preferences.groove == Groove.Click) {
+        PanelSection(stringResource(R.string.beats_per_bar)) {
+            Choice(
+                (1..7).toList(),
+                preferences.beatsPerBar,
+                label = { it.toString() },
+                onSelect = { beats -> actions.change { it.copy(beatsPerBar = beats) } },
+            )
+        }
+    }
+}
+
+private val Groove.label: Int
+    get() = when (this) {
+        Groove.Click -> R.string.groove_click
+        Groove.Pop -> R.string.groove_pop
+        Groove.Rock -> R.string.groove_rock
+        Groove.Ballad -> R.string.groove_ballad
+        Groove.Disco -> R.string.groove_disco
+        Groove.HipHop -> R.string.groove_hiphop
+        Groove.Funk -> R.string.groove_funk
+        Groove.Shuffle -> R.string.groove_shuffle
+        Groove.Swing -> R.string.groove_swing
+        Groove.Bossa -> R.string.groove_bossa
+        Groove.Reggae -> R.string.groove_reggae
+        Groove.Waltz -> R.string.groove_waltz
+        Groove.SixEight -> R.string.groove_six_eight
+        Groove.Maqsum -> R.string.groove_maqsum
+        Groove.NineEight -> R.string.groove_nine_eight
+    }
+
+private val Scale.label: Int
+    get() = when (this) {
+        Scale.Major -> R.string.scale_major
+        Scale.Minor -> R.string.scale_minor
+        Scale.HarmonicMinor -> R.string.scale_harmonic_minor
+        Scale.MajorPentatonic -> R.string.scale_major_pentatonic
+        Scale.MinorPentatonic -> R.string.scale_minor_pentatonic
+        Scale.Blues -> R.string.scale_blues
+        Scale.Dorian -> R.string.scale_dorian
+        Scale.Mixolydian -> R.string.scale_mixolydian
+        Scale.Hijaz -> R.string.scale_hijaz
+    }
+
+private val OneFingerChord.label: Int
+    get() = when (this) {
+        OneFingerChord.Fitting -> R.string.chord_fitting
+        OneFingerChord.Major -> R.string.chord_major
+        OneFingerChord.Minor -> R.string.chord_minor
+        OneFingerChord.Seventh -> R.string.chord_seventh
+        OneFingerChord.MajorSeventh -> R.string.chord_major_seventh
+        OneFingerChord.MinorSeventh -> R.string.chord_minor_seventh
+        OneFingerChord.Fourth -> R.string.chord_fourth
+        OneFingerChord.Diminished -> R.string.chord_diminished
+        OneFingerChord.Octave -> R.string.chord_octave
+    }
+
+/** Things that make playing easier or fuller. */
+@Composable
+private fun HelpersPanel(state: PlayUiState, actions: PlayActions, onClose: () -> Unit) {
+    val preferences = state.preferences
+    PanelSection(stringResource(R.string.looper), stringResource(R.string.looper_hint)) {
+        Pill(
+            stringResource(if (state.loop == null) R.string.loop_open else R.string.loop_off),
+            {
+                actions.openLooper(state.loop == null)
+                if (state.loop == null) onClose()
+            },
+            icon = CoreR.drawable.ic_loop,
+            strong = state.loop == null,
+        )
+    }
+    PanelSection(stringResource(R.string.scale), stringResource(R.string.scale_hint)) {
+        Chips(
+            listOf(null) + Scale.entries,
+            preferences.scale,
+            label = { stringResource(it?.label ?: R.string.none) },
+            onSelect = { scale -> actions.change { it.copy(scale = scale) } },
+        )
+        if (preferences.scale != null) {
+            Text(
+                stringResource(R.string.scale_root),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
+            )
+            val naming = if (preferences.naming == NoteNaming.Off) NoteNaming.Letters else preferences.naming
+            Chips(
+                (0..11).toList(),
+                preferences.scaleRoot,
+                label = { pitchName(it, naming) },
+                onSelect = { root -> actions.change { it.copy(scaleRoot = root) } },
+                minWidth = 52.dp,
+            )
+            SwitchRow(
+                stringResource(R.string.scale_only),
+                preferences.scaleOnly,
+                { on -> actions.change { it.copy(scaleOnly = on) } },
+                hint = stringResource(R.string.scale_only_hint),
+            )
+            Pill(stringResource(R.string.hear_scale), actions.hearScale, icon = CoreR.drawable.ic_play)
+        }
+    }
+    PanelSection(stringResource(R.string.one_finger), stringResource(R.string.one_finger_hint)) {
+        Chips(
+            listOf(null) + OneFingerChord.entries,
+            preferences.chord,
+            label = { stringResource(it?.label ?: R.string.off) },
+            onSelect = { chord -> actions.change { it.copy(chord = chord) } },
+        )
+    }
+    Spacer(Modifier.height(16.dp))
 }

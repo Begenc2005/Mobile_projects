@@ -24,6 +24,8 @@ enum class EventType : int32_t {
     Metronome,        // value: beats per minute, 0 = off; note: beats per bar
     SustainLevel,     // value: 0..1, how long the sustain pedal lets notes ring; 1 = their full life
     ResonanceAmount,  // value: 0..1, how much the undamped strings answer
+    Groove,           // note: 0 = the metronome's click, 1.. = a drum pattern
+    DrumLevel,        // value: 0..1, loudness of the click and the drums
 };
 
 struct EngineEvent {

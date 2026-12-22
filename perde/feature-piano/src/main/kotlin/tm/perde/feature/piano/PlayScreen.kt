@@ -1,5 +1,7 @@
 package tm.perde.feature.piano
 
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -8,8 +10,12 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,6 +41,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -45,13 +52,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -64,6 +80,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import tm.perde.core.audio.AudioState
@@ -78,6 +95,7 @@ import tm.perde.core.ui.components.CompactSlider
 import tm.perde.core.ui.components.Pill
 import tm.perde.core.ui.components.RailIcon
 import tm.perde.core.ui.components.TogglePill
+import tm.perde.core.ui.components.springy
 import tm.perde.core.ui.keyboard.KeyboardGeometry
 import tm.perde.core.ui.keyboard.KeyboardViewport
 import tm.perde.core.ui.keyboard.MiniMap
@@ -87,8 +105,8 @@ import tm.perde.core.ui.preferences.PlayerPreferences
 import tm.perde.core.ui.stage.Stage
 import tm.perde.core.ui.stage.StageLoop
 import tm.perde.core.ui.stage.StageState
-import tm.perde.core.ui.theme.BodoniModa
 import tm.perde.core.ui.theme.LocalPerdeColors
+import tm.perde.core.ui.theme.TitleFace
 
 @Serializable
 data object PlayRoute
@@ -99,6 +117,7 @@ private val WHITE_KEY_WIDTH = 50.dp
 fun PlayScreen(
     onOpenSongs: () -> Unit,
     onOpenLibrary: () -> Unit,
+    onOpenPractice: () -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: PlayViewModel = hiltViewModel(),
 ) {
@@ -110,17 +129,28 @@ fun PlayScreen(
     val pickSoundFont = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.importSoundFont(uri)
     }
-    StageLoop(viewModel.stage, viewModel::loudness, onFrame = { state.metronome })
+    val view = LocalView.current
+    DisposableEffect(view, viewModel) {
+        viewModel.tick = {
+            view.performHapticFeedback(
+                if (Build.VERSION.SDK_INT >= 27) HapticFeedbackConstants.KEYBOARD_PRESS else HapticFeedbackConstants.KEYBOARD_TAP,
+            )
+        }
+        onDispose { viewModel.tick = {} }
+    }
+    StageLoop(viewModel.stage, viewModel::loudness, viewModel::frame)
     LaunchedEffect(state.metronome) { viewModel.stage.wake() }
     PlayContent(
         state = state,
         stage = viewModel.stage,
         notes = viewModel.notes,
         beat = viewModel::beat,
-        actions = remember(viewModel, onOpenSongs, onOpenLibrary, onOpenSettings) {
+        loopProgress = viewModel::loopProgress,
+        actions = remember(viewModel, onOpenSongs, onOpenLibrary, onOpenPractice, onOpenSettings) {
             PlayActions(
                 openSongs = onOpenSongs,
                 openLibrary = onOpenLibrary,
+                openPractice = onOpenPractice,
                 openSettings = onOpenSettings,
                 setPedal = viewModel::setPedal,
                 toggleRecording = viewModel::toggleRecording,
@@ -129,6 +159,11 @@ fun PlayScreen(
                 preview = viewModel::preview,
                 pickSoundFont = { pickSoundFont.launch(arrayOf("*/*")) },
                 messageShown = viewModel::messageShown,
+                openLooper = viewModel::openLooper,
+                loopButton = viewModel::loopButton,
+                undoLoop = viewModel::undoLoop,
+                saveLoop = viewModel::saveLoop,
+                hearScale = viewModel::hearScale,
             )
         },
     )
@@ -137,6 +172,7 @@ fun PlayScreen(
 class PlayActions(
     val openSongs: () -> Unit = {},
     val openLibrary: () -> Unit = {},
+    val openPractice: () -> Unit = {},
     val openSettings: () -> Unit = {},
     val setPedal: (Pedal, Boolean) -> Unit = { _, _ -> },
     val toggleRecording: () -> Unit = {},
@@ -145,9 +181,14 @@ class PlayActions(
     val preview: (SoundSettings) -> Unit = {},
     val pickSoundFont: () -> Unit = {},
     val messageShown: () -> Unit = {},
+    val openLooper: (Boolean) -> Unit = {},
+    val loopButton: () -> Unit = {},
+    val undoLoop: () -> Unit = {},
+    val saveLoop: () -> Unit = {},
+    val hearScale: () -> Unit = {},
 )
 
-internal enum class Panel { Instruments, Themes, Sound, Keyboard, Metronome }
+internal enum class Panel { Instruments, Themes, Helpers, Sound, Keyboard, Rhythm }
 
 @Composable
 internal fun PlayContent(
@@ -157,6 +198,7 @@ internal fun PlayContent(
     beat: () -> Int,
     actions: PlayActions,
     initialPanel: Panel? = null,
+    loopProgress: () -> Float = { -1f },
 ) {
     val colors = LocalPerdeColors.current
     val preferences = state.preferences
@@ -202,8 +244,9 @@ internal fun PlayContent(
                         },
                     )
                     if (single) {
-                        StageCenter(state, Modifier.align(Alignment.Center).padding(top = 40.dp))
+                        StageCenter(state, Modifier.align(Alignment.Center).padding(top = if (state.loop == null) 40.dp else 0.dp))
                     }
+                    LoopBar(state, stage, loopProgress, actions, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
                 }
                 if (preferences.layout == KeyboardLayout.Double) {
                     Keys(notes, stage, second, preferences, Modifier.fillMaxWidth().height(keyLength))
@@ -261,6 +304,7 @@ private fun Rail(
     onPanel: (Panel) -> Unit,
 ) {
     val colors = LocalPerdeColors.current
+    val width = LocalWindowInfo.current.containerDpSize.width
     Row(
         Modifier
             .fillMaxWidth()
@@ -272,23 +316,37 @@ private fun Rail(
     ) {
         Pill(stringResource(R.string.songs), actions.openSongs, icon = CoreR.drawable.ic_songs, strong = true)
         Spacer(Modifier.width(8.dp))
-        Pill(
-            stringResource(state.preferences.instrument.label),
-            { onPanel(Panel.Instruments) },
-            Modifier.widthIn(max = 190.dp),
-        )
-        if (state.loading < 1f) {
-            CircularProgressIndicator(
-                progress = { state.loading },
-                color = colors.accent,
-                trackColor = colors.panelLine,
-                strokeWidth = 2.5.dp,
-                modifier = Modifier.padding(start = 10.dp).size(20.dp),
+        // Takes what the icons leave, so that nothing is pushed off a small screen.
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Pill(
+                stringResource(state.preferences.instrument.label),
+                { onPanel(Panel.Instruments) },
+                Modifier.weight(1f, fill = false).widthIn(max = 190.dp),
             )
+            if (state.loading < 1f) {
+                CircularProgressIndicator(
+                    progress = { state.loading },
+                    color = colors.accent,
+                    trackColor = colors.panelLine,
+                    strokeWidth = 2.5.dp,
+                    modifier = Modifier.padding(start = 10.dp).size(20.dp),
+                )
+            }
         }
-        Spacer(Modifier.weight(1f))
-        RailIcon(CoreR.drawable.ic_palette, stringResource(R.string.themes), { onPanel(Panel.Themes) }, tint = colors.accent)
-        RailIcon(CoreR.drawable.ic_library, stringResource(R.string.my_music), actions.openLibrary)
+        // On a small screen these two are found under Settings and Songs instead.
+        if (width >= 700.dp) {
+            RailIcon(CoreR.drawable.ic_palette, stringResource(R.string.themes), { onPanel(Panel.Themes) }, tint = colors.accent)
+        }
+        if (width >= 760.dp) {
+            RailIcon(CoreR.drawable.ic_library, stringResource(R.string.my_music), actions.openLibrary)
+        }
+        RailIcon(CoreR.drawable.ic_practice, stringResource(R.string.practice), actions.openPractice)
+        RailIcon(
+            CoreR.drawable.ic_magic,
+            stringResource(R.string.helpers),
+            { onPanel(Panel.Helpers) },
+            active = state.preferences.scale != null || state.preferences.chord != null,
+        )
         RailIcon(
             if (state.recording) CoreR.drawable.ic_stop else CoreR.drawable.ic_record,
             stringResource(if (state.recording) R.string.stop_recording else R.string.record),
@@ -298,11 +356,11 @@ private fun Rail(
         Box(contentAlignment = Alignment.Center) {
             RailIcon(
                 CoreR.drawable.ic_metronome,
-                stringResource(R.string.metronome),
-                { onPanel(Panel.Metronome) },
+                stringResource(R.string.rhythm),
+                { onPanel(Panel.Rhythm) },
                 active = state.metronome,
             )
-            if (state.metronome) BeatDots(state.preferences.beatsPerBar, beat, stage, Modifier.align(Alignment.BottomCenter))
+            if (state.metronome) BeatDots(state.beats, beat, stage, Modifier.align(Alignment.BottomCenter))
         }
         RailIcon(CoreR.drawable.ic_keyboard, stringResource(R.string.keyboard), { onPanel(Panel.Keyboard) })
         RailIcon(CoreR.drawable.ic_sound, stringResource(R.string.sound), { onPanel(Panel.Sound) })
@@ -362,7 +420,7 @@ private fun StageCenter(state: PlayUiState, modifier: Modifier) {
         Text(
             name.orEmpty(),
             style = TextStyle(
-                fontFamily = BodoniModa,
+                fontFamily = TitleFace,
                 fontSize = 46.sp,
                 color = colors.text,
                 shadow = Shadow(colors.lacquer.copy(alpha = 0.7f), blurRadius = 18f),
@@ -434,6 +492,109 @@ private fun SustainLevel(state: PlayUiState, actions: PlayActions, modifier: Mod
     }
 }
 
+/** The looper: one big button that shows where the loop is, and what can be done with it. */
+@Composable
+private fun LoopBar(
+    state: PlayUiState,
+    stage: StageState,
+    progress: () -> Float,
+    actions: PlayActions,
+    modifier: Modifier,
+) {
+    val colors = LocalPerdeColors.current
+    var last by remember { mutableStateOf(LoopState()) }
+    state.loop?.let { last = it }
+    AnimatedVisibility(
+        state.loop != null,
+        modifier,
+        enter = fadeIn() + slideInVertically { it },
+        exit = fadeOut() + slideOutVertically { it },
+    ) {
+        val loop = last
+        val recording = loop.phase == LoopPhase.Recording || loop.phase == LoopPhase.Overdubbing
+        val running = loop.phase == LoopPhase.Playing || loop.phase == LoopPhase.Overdubbing
+        val live = Color(0xFFFF5A4F)
+        Row(
+            Modifier
+                .shadow(14.dp, RoundedCornerShape(50))
+                .background(colors.panel.copy(alpha = 0.94f), RoundedCornerShape(50))
+                .padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val action = stringResource(
+                when (loop.phase) {
+                    LoopPhase.Empty -> R.string.loop_record
+                    LoopPhase.Armed -> R.string.cancel
+                    LoopPhase.Recording -> R.string.loop_close
+                    LoopPhase.Playing -> R.string.loop_add
+                    LoopPhase.Overdubbing -> R.string.loop_added
+                },
+            )
+            val source = remember { MutableInteractionSource() }
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .springy(source)
+                    .clickable(source, null, role = Role.Button, onClick = actions.loopButton)
+                    .semantics { contentDescription = action }
+                    .drawBehind {
+                        stage.frame
+                        val stroke = 4.dp.toPx()
+                        val ring = Size(size.width - stroke, size.height - stroke)
+                        val corner = Offset(stroke / 2, stroke / 2)
+                        drawArc(colors.panelLine, 0f, 360f, false, corner, ring, style = Stroke(stroke))
+                        val at = progress()
+                        if (at >= 0f) {
+                            drawArc(
+                                if (recording) live else colors.accent, -90f, 360f * at, false, corner, ring,
+                                style = Stroke(stroke, cap = StrokeCap.Round),
+                            )
+                        }
+                        val beat = if (recording) 0.5f + 0.5f * sin(stage.time * 7f) else 0f
+                        if (running && !recording) {
+                            // A plus: the next press adds a layer.
+                            val r = 8.dp.toPx()
+                            drawLine(colors.accent, center - Offset(r, 0f), center + Offset(r, 0f), stroke * 0.8f, StrokeCap.Round)
+                            drawLine(colors.accent, center - Offset(0f, r), center + Offset(0f, r), stroke * 0.8f, StrokeCap.Round)
+                        } else {
+                            drawCircle(live, (9.dp.toPx()) * (1f + 0.22f * beat), alpha = if (loop.phase == LoopPhase.Armed) 0.45f else 1f)
+                        }
+                    },
+            )
+            Column(Modifier.padding(horizontal = 12.dp).widthIn(min = 120.dp, max = 250.dp)) {
+                Text(
+                    stringResource(
+                        when (loop.phase) {
+                            LoopPhase.Empty -> R.string.loop_empty
+                            LoopPhase.Armed -> R.string.loop_armed
+                            LoopPhase.Recording -> R.string.loop_recording
+                            LoopPhase.Playing -> R.string.loop_playing
+                            LoopPhase.Overdubbing -> R.string.loop_overdubbing
+                        },
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.text,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                if (loop.layers > 0) {
+                    Text(
+                        pluralStringResource(R.plurals.loop_layers, loop.layers, loop.layers),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textMuted,
+                    )
+                }
+            }
+            if (running) {
+                RailIcon(CoreR.drawable.ic_undo, stringResource(R.string.loop_undo), actions.undoLoop)
+                RailIcon(CoreR.drawable.ic_import, stringResource(R.string.loop_save), actions.saveLoop)
+            }
+            RailIcon(CoreR.drawable.ic_close, stringResource(R.string.loop_off), { actions.openLooper(false) })
+        }
+    }
+}
+
 @Composable
 private fun Message(message: PlayMessage?, actions: PlayActions, modifier: Modifier) {
     val colors = LocalPerdeColors.current
@@ -454,10 +615,11 @@ private fun Message(message: PlayMessage?, actions: PlayActions, modifier: Modif
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val saved = last is PlayMessage.Saved
+            val saved = last is PlayMessage.Saved || last == PlayMessage.LoopSaved
             Text(
                 when (last) {
                     is PlayMessage.Saved -> stringResource(R.string.recording_saved)
+                    PlayMessage.LoopSaved -> stringResource(R.string.loop_saved)
                     PlayMessage.NothingRecorded -> stringResource(R.string.nothing_recorded)
                     PlayMessage.SoundFontLoaded -> stringResource(R.string.soundfont_loaded)
                     PlayMessage.SoundFontFailed, null -> stringResource(R.string.soundfont_failed)

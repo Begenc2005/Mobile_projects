@@ -23,11 +23,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import tm.perde.core.audio.AudioState
+import tm.perde.core.audio.Groove
 import tm.perde.core.audio.InstrumentId
 import tm.perde.core.audio.Pedal
 import tm.perde.core.midi.Chord
 import tm.perde.core.midi.NoteNaming
 import tm.perde.core.midi.NoteSink
+import tm.perde.core.midi.OneFingerChord
+import tm.perde.core.midi.Scale
+import tm.perde.core.midi.Tonality
 import tm.perde.core.midi.isBlackKey
 import tm.perde.core.ui.components.LocalStillAt
 import tm.perde.core.ui.preferences.KeyboardLayout
@@ -353,9 +357,9 @@ class PlayScreenTest {
 
     @Test
     @Config(qualifiers = "tr-rTR-$PHONE")
-    fun metronomePanel() {
-        show(running.copy(metronome = true), panel = Panel.Metronome)
-        screenshot("panel-metronome")
+    fun rhythmPanel() {
+        show(running.copy(metronome = true, preferences = turkish.copy(groove = Groove.Bossa)), panel = Panel.Rhythm)
+        screenshot("panel-rhythm")
     }
 
     @Test
@@ -363,5 +367,63 @@ class PlayScreenTest {
     fun keyboardPanel() {
         show(running, panel = Panel.Keyboard)
         screenshot("panel-keyboard")
+    }
+
+    @Test
+    @Config(qualifiers = "ru-rRU-$PHONE")
+    fun helpersInRussian() {
+        var saved = turkish
+        show(
+            running.copy(preferences = turkish.copy(scale = Scale.Major, scaleRoot = 7)),
+            PlayActions(change = { saved = it(saved) }),
+            Panel.Helpers,
+        )
+        screenshot("panel-helpers-ru")
+        compose.onNodeWithText("Хиджаз").performScrollTo().performClick()
+        assertEquals(Scale.Hijaz, saved.scale)
+        compose.onNodeWithText("По гамме").performScrollTo().performClick()
+        assertEquals(OneFingerChord.Fitting, saved.chord)
+        screenshot("panel-helpers-ru-2")
+    }
+
+    @Test
+    @Config(qualifiers = "tk-rTM-$PHONE")
+    fun theScaleIsMarkedOnTheKeysAndTheLooperRuns() {
+        val log = mutableListOf<String>()
+        stage.guide = Tonality(9, Scale.Hijaz)
+        val state = running.copy(
+            preferences = turkish.copy(scale = Scale.Hijaz, scaleRoot = 9, theme = ThemeId.NeonNight),
+            loop = LoopState(LoopPhase.Playing, 3),
+            metronome = true,
+        )
+        compose.setContent {
+            PerdeTheme(colorsOf(state.preferences.theme)) {
+                PlayContent(
+                    state, stage, sink, { 2 },
+                    PlayActions(loopButton = { log += "button" }, undoLoop = { log += "undo" }, openLooper = { log += "open $it" }),
+                    loopProgress = { 0.62f },
+                )
+            }
+        }
+        arpeggio()
+        screenshot("play-looper-tk")
+        compose.onNodeWithContentDescription("Täze gat goş").performClick()
+        compose.onNodeWithContentDescription("Soňky gaty aýyr").performClick()
+        compose.onNodeWithContentDescription("Gaýtalaýjyny ýap").performClick()
+        assertEquals(listOf("button", "undo", "open false"), log)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-rRU-w640dp-h360dp-xhdpi")
+    fun nothingFallsOffASmallScreenInRussian() {
+        val log = mutableListOf<String>()
+        show(
+            running.copy(loop = LoopState(LoopPhase.Overdubbing, 2), loading = 0.5f),
+            PlayActions(openSettings = { log += "settings" }, openPractice = { log += "practice" }),
+        )
+        compose.onNodeWithContentDescription("Настройки").performClick()
+        compose.onNodeWithContentDescription("Занятия").performClick()
+        assertEquals(listOf("settings", "practice"), log)
+        screenshot("play-small-ru")
     }
 }

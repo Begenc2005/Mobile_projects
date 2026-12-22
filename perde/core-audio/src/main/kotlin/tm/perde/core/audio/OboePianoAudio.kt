@@ -273,6 +273,13 @@ internal class OboePianoAudio @Inject constructor(
 
     override fun metronomeBeat(): Int = NativePiano.metronomeBeat()
 
+    override fun setGroove(groove: Groove, level: Float) {
+        post(NativePiano.GROOVE, groove.ordinal)
+        post(NativePiano.DRUM_LEVEL, value = level)
+    }
+
+    override fun barNanos(): Long = NativePiano.barNanos()
+
     override fun loudness(): Float = NativePiano.loudness()
 
     override fun scheduleNoteOn(note: Int, velocity: Float, dueNanos: Long) {

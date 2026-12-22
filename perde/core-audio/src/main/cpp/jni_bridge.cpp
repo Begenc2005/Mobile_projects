@@ -125,6 +125,10 @@ JNIEXPORT jint JNICALL Java_tm_perde_core_audio_NativePiano_metronomeBeat(JNIEnv
     return synth().engine.metronomeBeat();
 }
 
+JNIEXPORT jlong JNICALL Java_tm_perde_core_audio_NativePiano_barNanos(JNIEnv*, jobject) {
+    return synth().engine.barNanos();
+}
+
 JNIEXPORT void JNICALL Java_tm_perde_core_audio_NativePiano_resetStats(JNIEnv*, jobject) {
     synth().engine.resetStats();
 }

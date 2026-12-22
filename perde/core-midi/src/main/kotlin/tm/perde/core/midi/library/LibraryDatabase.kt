@@ -1,5 +1,6 @@
 package tm.perde.core.midi.library
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -8,6 +9,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 enum class ItemKind { Recording, Import }
@@ -31,6 +34,21 @@ data class BestScore(
     val score: Int,
     val stars: Int,
     val accuracy: Int,
+)
+
+/** What the player thinks of a song and when it was last opened. */
+@Entity(tableName = "marks")
+data class SongMark(
+    @PrimaryKey val songId: String,
+    @ColumnInfo(defaultValue = "0") val favorite: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val openedAt: Long = 0,
+)
+
+/** Time spent playing on one day, counted in days since 1970 in the player's own time zone. */
+@Entity(tableName = "practice")
+data class PracticeDay(
+    @PrimaryKey val day: Long,
+    val seconds: Long,
 )
 
 @Dao
@@ -61,9 +79,45 @@ internal interface LibraryDao {
 
     @Query("DELETE FROM scores WHERE songId = :songId")
     suspend fun deleteScore(songId: String)
+
+    @Query("SELECT * FROM marks")
+    fun marks(): Flow<List<SongMark>>
+
+    @Query("SELECT * FROM marks WHERE songId = :songId")
+    suspend fun mark(songId: String): SongMark?
+
+    @Upsert
+    suspend fun upsert(mark: SongMark)
+
+    @Query("DELETE FROM marks WHERE songId = :songId")
+    suspend fun deleteMark(songId: String)
+
+    @Query("SELECT * FROM practice ORDER BY day")
+    fun practice(): Flow<List<PracticeDay>>
+
+    @Query("SELECT * FROM practice WHERE day = :day")
+    suspend fun practiceOn(day: Long): PracticeDay?
+
+    @Upsert
+    suspend fun upsert(day: PracticeDay)
 }
 
-@Database(entities = [LibraryItem::class, BestScore::class], version = 1, exportSchema = false)
+/** Version 2 added favourites and the practice diary. */
+internal val ADD_MARKS_AND_PRACTICE = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `marks` (`songId` TEXT NOT NULL, `favorite` INTEGER NOT NULL DEFAULT 0, " +
+                "`openedAt` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`songId`))",
+        )
+        db.execSQL("CREATE TABLE IF NOT EXISTS `practice` (`day` INTEGER NOT NULL, `seconds` INTEGER NOT NULL, PRIMARY KEY(`day`))")
+    }
+}
+
+@Database(
+    entities = [LibraryItem::class, BestScore::class, SongMark::class, PracticeDay::class],
+    version = 2,
+    exportSchema = false,
+)
 internal abstract class LibraryDatabase : RoomDatabase() {
     abstract fun dao(): LibraryDao
 }

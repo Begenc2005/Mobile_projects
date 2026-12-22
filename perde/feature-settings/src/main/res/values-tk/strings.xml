@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Sazlamalar</string>
+    <string name="back">Yza</string>
+    <string name="theme">Tema</string>
+    <string name="reduce_motion">Hereketi azalt</string>
+    <string name="reduce_motion_hint">Klawişlar ýagtylýar, ýöne hiç zat uçmaýar we ýylpyldamaýar.</string>
+    <string name="credits">Minnetdarlyk</string>
+    <string name="credits_text">Konsert roýaly: Salamander Grand Piano V3, Alexander Holm, CC BY 3.0 (creativecommons.org/licenses/by/3.0), gysgaldyldy we öwrüldi. Altyn roýal, Mahmal roýal, Pianino we Keçeli pianino: Versilian Community Sample Library, Versilian Studios we Ivy Audio, CC0. Salun pianinosy: Old Piano FB, Piotr Barcz we FreePats, CC0. Beýleki saz gurallary: FluidR3 GM, Frank Wen, we MuseScore General, S. Christian Collins we beýlekiler, MIT ygtyýarnamasy. Pianino kysymlary diňe haýsy guralyň ýazylandygyny görkezýär. Notalar: ähli eserler jemgyýetçilik eýeçiligindedir; doly klassyky notalary Mutopia Project (mutopiaproject.org) meýletinçileri taýýarlady, käbiri CC BY ýa-da CC BY-SA, sanawy başlangyç kodda licenses/SCORES.md faýlynda. Şriftler: Instrument Sans, Bodoni Moda, Golos Text we Playfair Display; nota belgileri: Bravura; SIL Open Font License. Ses çykyşy: Oboe, Apache License 2.0. Vorbis dekoderi: stb_vorbis, Sean Barrett, jemgyýetçilik eýeçiligi.</string>
+    <string name="pitch_of_a">Lýa sesiniň belentligi</string>
+    <string name="touch_response">Klawişlaryň duýgurlygy</string>
+    <string name="touch_response_hint">Klawişyň aşak ujuna golaý bassaňyz, ses güýçlenýär. «Ýeňilde» ir, «gatyda» giç güýçlenýär.</string>
+    <string name="touch_light">Ýeňil</string>
+    <string name="touch_balanced">Orta</string>
+    <string name="touch_firm">Gaty</string>
+    <string name="tuning">Sazlanyş</string>
+    <string name="tuning_hint">Birinji oktawanyň lýa sesi. Adaty ölçeg 440 Hz.</string>
+    <string name="hertz">%1$d Hz</string>
+    <string name="play_reference">Lýa sesini çal</string>
+    <string name="reset_tuning">440 Hz-e gaýtar</string>
+    <string name="latency">Sesiň gijikmesi</string>
+    <string name="latency_hint">Birnäçe nota çalyp, şu ýere gaýdyp geliň. Ekranyň öz wagty hasaba alynmaýar.</string>
+    <string name="audio_not_running">Ses çykyşy häzir ýapyk.</string>
+    <string name="not_measured">Heniz ölçelmedi</string>
+    <string name="total_latency">Basyşdan çykyşa çenli</string>
+    <string name="touch_to_engine">Basyşdan hereketlendirijä çenli</string>
+    <string name="engine_to_output">Hereketlendirijiden çykyşa çenli</string>
+    <string name="milliseconds">%1$.1f ms</string>
+    <string name="average_and_worst">%1$.1f ms, iň erbedi %2$.1f</string>
+    <string name="underruns">Ses kesilmeleri</string>
+    <string name="peak_load">Hereketlendirijiniň iň ýokary ýüki</string>
+    <string name="percent">%1$d%%</string>
+    <string name="stream">Çykyş</string>
+    <string name="stream_value">%1$s, %2$s, %3$d Hz</string>
+    <string name="exclusive">aýratyn</string>
+    <string name="shared">umumy</string>
+    <string name="buffer">Bufer</string>
+    <string name="buffer_value">%1$d kadr (bölek %2$d)</string>
+    <string name="reset_measurements">Ölçegleri arassala</string>
+    <string name="language">Dil</string>
+    <string name="language_of_phone">Telefondaky ýaly</string>
+</resources>

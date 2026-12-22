@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.sin
 import tm.perde.core.midi.NoteNaming
 import tm.perde.core.midi.PianoRange
+import tm.perde.core.midi.Tonality
 import tm.perde.core.midi.isBlackKey
 import tm.perde.core.midi.octaveOf
 import tm.perde.core.midi.pitchName
@@ -211,7 +212,23 @@ internal class KeyboardPainter(
         if (label != null && label.size.width <= width) {
             drawText(label, topLeft = Offset(left + (width - label.size.width) / 2, labelTop))
         }
-        if (stage.hint[key] != 0) drawHint(stage, key, left + width / 2, labelTop - hintRadius * 1.6f, width)
+        val guide = stage.guide
+        when {
+            stage.hint[key] != 0 -> drawHint(stage, key, left + width / 2, labelTop - hintRadius * 1.6f, width)
+            guide == null -> Unit
+            note in guide -> drawGuide(note, guide, left + width / 2, labelTop - hintRadius * 1.6f, width)
+            // Notes that do not belong step back into the shade.
+            else -> drawRoundRect(colors.keyBed, faceTop, faceSize, whiteCorner, alpha = 0.42f * (1f - alpha))
+        }
+    }
+
+    /** A full dot on the root of the scale, a lighter one on its other notes. */
+    private fun DrawScope.drawGuide(note: Int, guide: Tonality, x: Float, y: Float, width: Float) {
+        val root = Math.floorMod(note - guide.root, 12) == 0
+        val radius = minOf(hintRadius * 0.82f, width * 0.27f) * if (root) 1f else 0.66f
+        drawCircle(colors.keyBed, radius + gap * 1.6f, Offset(x, y), alpha = 0.55f)
+        drawCircle(colors.pitchColor(note), radius, Offset(x, y))
+        if (root) drawCircle(Color.White, radius * 0.38f, Offset(x, y))
     }
 
     private fun DrawScope.drawBlack(keys: KeyboardGeometry, note: Int, stage: StageState) {
@@ -253,8 +270,11 @@ internal class KeyboardPainter(
                 pressBrush(key, stage.color[key]), topLeft, topSize, blackTopCorner, alpha = pressed,
             )
         }
+        val guide = stage.guide
         if (stage.hint[key] != 0) {
             drawHint(stage, key, left + width / 2, blackHeight - bevel - hintRadius * 1.5f, width)
+        } else if (guide != null && note in guide) {
+            drawGuide(note, guide, left + width / 2, blackHeight - bevel - hintRadius * 1.5f, width)
         }
     }
 

@@ -10,6 +10,7 @@ set(ENGINE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../main/cpp)
 find_package(Threads REQUIRED)
 
 add_library(perde_engine STATIC
+        ${ENGINE_DIR}/drums.cpp
         ${ENGINE_DIR}/instrument.cpp
         ${ENGINE_DIR}/offline_renderer.cpp
         ${ENGINE_DIR}/piano_engine.cpp
