@@ -197,8 +197,11 @@ TEST(theQuickestTapIsStillHeard) {
         float peak = 0.0f;
         for (float s : audio) peak = std::max(peak, std::fabs(s));
         CHECK_MSG(peak > 0.03f, "%s peaks at %f", name, peak);
-        rig.run(3.0f);
-        CHECK(rig.engine->activeVoices() == 0);
+        // A music box has no dampers and rings for a while, but nothing may ring forever.
+        float seconds = 0.0f;
+        for (; rig.engine->activeVoices() > 0 && seconds < 30.0f; seconds += 0.5f) rig.run(0.5f);
+        std::printf("    %-15s silent after %.1f s\n", name, seconds);
+        CHECK_MSG(seconds < 15.0f, "%s never ends", name);
     }
 }
 
