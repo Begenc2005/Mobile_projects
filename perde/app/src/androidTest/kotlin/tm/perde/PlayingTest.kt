@@ -15,6 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -66,26 +67,34 @@ class PlayingTest {
 
     /**
      * The other test's touches carry the test clock's time stamps. This one sends events through
-     * the system's input pipeline with real ones, which is what the latency report is about.
+     * the system's input pipeline with real ones, which is what the latency report is about, and
+     * checks that not a single tap gets lost on the way to the engine.
      */
     @Test
-    fun latencyReportIsPlausibleForSystemTouches() {
+    fun everySystemTouchIsPlayedAndTimed() {
         waitFor { audio.state.value == AudioState.Running }
+        // Until then the system's splash window is still on top and takes the touches.
+        waitFor { compose.activity.hasWindowFocus() }
+        compose.waitForIdle()
         val keyboard = compose.onNodeWithContentDescription("Piano keyboard", substring = true)
             .fetchSemanticsNode().boundsInWindow
         compose.runOnUiThread { audio.resetMeasurements() }
-        repeat(5) { tap ->
-            val x = keyboard.left + keyboard.width * (tap + 0.5f) / 5.2f
+        for (tap in 1..TAPS) {
+            val x = keyboard.left + keyboard.width * (tap % 5 + 0.5f) / 5.2f
             val y = keyboard.top + keyboard.height * 0.8f
             val downTime = SystemClock.uptimeMillis()
             inject(MotionEvent.ACTION_DOWN, downTime, x, y)
-            SystemClock.sleep(80)
+            SystemClock.sleep(40)
             inject(MotionEvent.ACTION_UP, downTime, x, y)
-            SystemClock.sleep(80)
+            val deadline = SystemClock.uptimeMillis() + 3_000
+            while (report().measuredNotes < tap) {
+                assertTrue("tap $tap was lost: ${report()}", SystemClock.uptimeMillis() < deadline)
+                SystemClock.sleep(10)
+            }
         }
-        waitFor { report().measuredNotes == 5L }
         val report = report()
-        Log.i("PerdeTest", "report after system touches: $report")
+        Log.i("PerdeTest", "report after $TAPS system touches: $report")
+        assertEquals("$report", TAPS.toLong(), report.measuredNotes)
         assertTrue("$report", report.averageInputDelayMs > 0.0 && report.maxInputDelayMs < 1_000.0)
     }
 
@@ -106,5 +115,9 @@ class PlayingTest {
         compose.waitUntil(5_000) { !runBlocking { audio.report() }.running }
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         waitFor { audio.state.value == AudioState.Running && report().running }
+    }
+
+    private companion object {
+        const val TAPS = 40
     }
 }
