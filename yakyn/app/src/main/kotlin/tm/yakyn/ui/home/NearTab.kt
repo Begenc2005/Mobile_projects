@@ -170,7 +170,7 @@ private class Ring(val reach: Float, val room: Int, val size: Dp)
 
 /** A few people get one roomy circle. The more there are, the closer they stand. */
 private fun rings(people: Int): List<Ring> = when {
-    people <= 6 -> listOf(Ring(0.70f, 6, 64.dp))
+    people <= 6 -> listOf(Ring(0.82f, 6, 64.dp))
     people <= 14 -> listOf(Ring(0.51f, 5, 52.dp), Ring(0.95f, 9, 50.dp))
     else -> listOf(Ring(0.45f, 5, 44.dp), Ring(0.74f, 8, 42.dp), Ring(1.02f, 11, 42.dp))
 }

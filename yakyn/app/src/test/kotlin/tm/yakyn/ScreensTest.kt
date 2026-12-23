@@ -146,6 +146,20 @@ class ScreensTest {
         compose.onNodeWithText("Sohbetler").assertExists()
     }
 
+    /** Somebody comes and goes: the light has to go out as well as on. */
+    @Test fun lightsGoOnAndOff() {
+        val demo = Demo(context)
+        show(demo) { Navigation(null) {} }
+        val everybody = demo.present.value
+        repeat(3) {
+            demo.present.value = emptyMap()
+            run(1_200)
+            demo.present.value = everybody
+            run(1_200)
+        }
+        compose.onNodeWithText("Sohbetler").assertExists()
+    }
+
     @Test fun group() {
         val demo = Demo(context)
         show(demo) { Navigation(Wish.OpenChat(demo.group)) {} }

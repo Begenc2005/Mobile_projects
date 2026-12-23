@@ -154,7 +154,8 @@ class TwoPeopleTest {
         find(By.desc("Hang up"), 25)
         picture("6-ana-calls")
         // Bek's phone rings: a notification with an answer button on top of everything.
-        val answer = Pattern.compile("answer", Pattern.CASE_INSENSITIVE)
+        // The system wraps the word in invisible characters.
+        val answer = Pattern.compile("(?is).*\\banswer\\b.*")
         if (device.wait(Until.findObject(By.text(answer)), 12_000) == null) {
             device.openNotification()
             find(By.text(answer), 12)

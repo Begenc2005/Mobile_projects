@@ -62,7 +62,9 @@ fun Avatar(
     glow: Float = 1f,
 ) {
     val light = Light.of(accent)
-    val on by animateFloatAsState(if (lit) 1f else 0f, Motion.settle(), label = "light")
+    val spring by animateFloatAsState(if (lit) 1f else 0f, Motion.settle(), label = "light")
+    // The spring swings a little past its goal, but there is no such thing as less than no light.
+    val on = spring.coerceIn(0f, 1f)
     val ring = (size * 0.045f).coerceIn(1.5.dp, 4.dp)
     val file = rememberBlob(picture)
     Box(
