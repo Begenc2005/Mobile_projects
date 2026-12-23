@@ -48,6 +48,7 @@ class TwoPeopleTest {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (fresh) shell("pm clear $app")
         if (fresh) for (permission in listOf("RECORD_AUDIO", "CAMERA", "POST_NOTIFICATIONS")) shell("pm grant $app android.permission.$permission")
+        shell("cmd statusbar collapse")
         context.startActivity(intent)
         assertTrue("$app does not open", device.wait(Until.hasObject(By.pkg(app).depth(0)), 30_000))
         SystemClock.sleep(700)
@@ -155,7 +156,7 @@ class TwoPeopleTest {
         picture("6-ana-calls")
         // Bek's phone rings: a notification with an answer button on top of everything.
         // The system wraps the word in invisible characters.
-        val answer = Pattern.compile("(?is).*\\banswer\\b.*")
+        val answer = Pattern.compile("(?is).*answer.*")
         if (device.wait(Until.findObject(By.text(answer)), 12_000) == null) {
             device.openNotification()
             find(By.text(answer), 12)
