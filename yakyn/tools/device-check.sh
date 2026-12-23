@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the released app twice, as two people on one phone, and lets the device test use both.
+# Installs the released app three times, as three people on one phone, and lets the device test use it.
 # Everything it learns ends up in build/device.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -17,6 +17,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed || true
 
 adb install -r -t app/build/outputs/apk/release/app-release.apk || status=1
 adb install -r -t app/build/outputs/apk/twin/app-twin.apk || status=1
+adb install -r -t app/build/outputs/apk/third/app-third.apk || status=1
 adb install -r -t device-test/build/outputs/apk/debug/device-test-debug.apk || status=1
 
 timeout 1500 adb shell am instrument -w tm.yakyn.devicetest/androidx.test.runner.AndroidJUnitRunner | tee "$out/result.txt"

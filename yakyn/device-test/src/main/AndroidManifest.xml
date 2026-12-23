@@ -3,5 +3,6 @@
     <queries>
         <package android:name="tm.yakyn" />
         <package android:name="tm.yakyn.twin" />
+        <package android:name="tm.yakyn.third" />
     </queries>
 </manifest>

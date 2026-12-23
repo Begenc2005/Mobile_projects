@@ -90,8 +90,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Build the app twice, for two people on one phone
-        run: ./gradlew :app:assembleRelease :app:assembleTwin :device-test:assembleDebug -Pyakyn.abis=x86_64
+      - name: Build the app three times, for three people on one phone
+        run: ./gradlew :app:assembleRelease :app:assembleTwin :app:assembleThird :device-test:assembleDebug -Pyakyn.abis=x86_64
 
       - name: Run on an emulator
         uses: reactivecircus/android-emulator-runner@v2

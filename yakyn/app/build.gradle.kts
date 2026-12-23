@@ -39,11 +39,13 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName(if (keystorePath != null) "stable" else "debug")
         }
-        // The released app a second time under another name: two people on one phone, for the device test.
-        create("twin") {
-            initWith(getByName("release"))
-            applicationIdSuffix = ".twin"
-            matchingFallbacks += "release"
+        // The released app again under other names: several people on one phone, for the device test.
+        for (person in listOf("twin", "third")) {
+            create(person) {
+                initWith(getByName("release"))
+                applicationIdSuffix = ".$person"
+                matchingFallbacks += "release"
+            }
         }
     }
     compileOptions {

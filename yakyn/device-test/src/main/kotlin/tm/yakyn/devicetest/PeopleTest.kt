@@ -24,12 +24,12 @@ import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 
 /**
- * Two people on one phone: Ana uses the app, Bek a second copy of it. They find each other over the
- * real network of the device, write, call and block each other, with nothing but their fingers.
+ * Several people on one phone: Ana uses the app, Bek and Jan copies of it. They find each other over
+ * the real network of the device, write, call and block each other, with nothing but their fingers.
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
-class TwoPeopleTest {
+class PeopleTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device = UiDevice.getInstance(instrumentation)
 
@@ -189,13 +189,13 @@ class TwoPeopleTest {
     }
 
     /** While one is watching, the buttons hide after a moment and come back at a touch. */
-    private fun hangUp() {
-        val button = By.pkg(ANA).desc("Hang up")
+    private fun hangUp(app: String = ANA) {
+        val button = By.pkg(app).desc("Hang up")
         repeat(8) {
             val shown = device.findObject(button)
             if (shown == null) device.click(device.displayWidth / 2, device.displayHeight / 2) else runCatching { shown.click() }
             SystemClock.sleep(900)
-            if (shown != null && device.wait(Until.gone(By.pkg(ANA).desc("Minimise")), 4_000) && device.findObject(button) == null) return
+            if (shown != null && device.wait(Until.gone(By.pkg(app).desc("Minimise")), 4_000) && device.findObject(button) == null) return
         }
         evidence()
         throw AssertionError("the call does not end")
@@ -230,6 +230,65 @@ class TwoPeopleTest {
         picture("13-bek-sees-ana-again")
     }
 
+    /** Takes the call that is ringing for [app], from its notification. */
+    private fun answer(app: String) {
+        val answer = Pattern.compile("(?is).*answer.*")
+        if (device.wait(Until.findObject(By.text(answer)), 6_000) == null) device.openNotification()
+        tap(By.text(answer))
+        shell("cmd statusbar collapse")
+        find(By.desc("Hang up"), 25)
+        Log.i("YakynTest", "$app has answered")
+    }
+
+    @Test
+    fun e_aGroupTalks() {
+        meet(JAN, "Jan")
+        tap(By.desc("Around you"))
+        find(By.text("Ana"), 40)
+        open(ANA)
+        home()
+        tap(By.desc("Chats"))
+        // Both have to be here before they can be asked.
+        find(By.text("Jan"), 40)
+        tap(By.desc("New chat"))
+        tap(By.text("New group"))
+        find(FIELD).text = "Team"
+        SystemClock.sleep(400)
+        tap(By.text("Bek"))
+        tap(By.text("Jan"))
+        picture("14-a-new-group")
+        tap(By.text("Create group of 3"))
+        write("Hello team")
+        find(By.desc("Delivered"), 20)
+        open(BEK)
+        home()
+        tap(By.desc("Chats"))
+        find(By.text("Ana: Hello team"), 20)
+        open(ANA)
+        tap(By.desc("Voice call"))
+        find(By.pkg(ANA).desc("Hang up"), 25)
+        answer("one of them")
+        answer("the other one")
+        open(ANA)
+        tap(By.text("Back to the call"))
+        // A tile only carries a name once the voices are connected.
+        find(By.pkg(ANA).text("Bek"), 30)
+        find(By.pkg(ANA).text("Jan"), 30)
+        SystemClock.sleep(1_500)
+        picture("15-three-people-talk")
+        hangUp(ANA)
+        SystemClock.sleep(2_000)
+        open(BEK)
+        tap(By.text("Back to the call"))
+        SystemClock.sleep(1_500)
+        picture("16-two-stay")
+        assertTrue("Ana is gone", device.findObjects(By.pkg(BEK).text("Ana")).isEmpty())
+        hangUp(BEK)
+        open(JAN)
+        gone(By.text("Back to the call"), 20)
+        picture("17-everybody-is-home")
+    }
+
     /** Back to the first screen of the app, wherever it was. */
     private fun home() {
         repeat(5) {
@@ -250,6 +309,7 @@ class TwoPeopleTest {
     private companion object {
         const val ANA = "tm.yakyn"
         const val BEK = "tm.yakyn.twin"
+        const val JAN = "tm.yakyn.third"
 
         /** The first text field on the screen: one's name in the beginning, the message in a chat. */
         val FIELD: BySelector = By.clazz("android.widget.EditText")

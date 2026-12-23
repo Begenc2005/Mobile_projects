@@ -18,8 +18,8 @@ Gerekenler: JDK 21 ve Android SDK. Platformlar ilk derlemede kendiliğinden iner
 ./gradlew :core:test               # ağ çekirdeği: aynı süreçte birkaç telefon
 ./gradlew :app:testDebugUnitTest   # mesajlaşma ve ekranlar (görüntüler: app/build/screenshots)
 
-# Emülatörde iki kişi: uygulama iki kez kurulur, birbirini bulur, yazışır, arar, engeller
-./gradlew :app:assembleRelease :app:assembleTwin :device-test:assembleDebug -Pyakyn.abis=x86_64
+# Emülatörde üç kişi: uygulama üç kez kurulur; birbirlerini bulur, yazışır, arar, engeller, grup kurar
+./gradlew :app:assembleRelease :app:assembleTwin :app:assembleThird :device-test:assembleDebug -Pyakyn.abis=x86_64
 bash tools/device-check.sh
 ```
 
