@@ -255,4 +255,14 @@ class ScreensTest {
         { demo, people -> state(demo, people[0], Phase.Talking).copy(isGroup = true, title = "Ofis çay ekibi", picture = null, people = people) },
         { mapOf(it[1].id to 0.3f) },
     )
+
+    @Test fun callGroupWithOneLeft() {
+        call("call-group-one-left", { demo, people ->
+            state(demo, people[0], Phase.Talking).copy(
+                isGroup = true, title = "Ofis çay ekibi", picture = null,
+                people = people.mapIndexed { i, person -> if (i == 1) person else person.copy(attendance = Attendance.Gone) },
+            )
+        })
+        compose.onNodeWithText("1 kişi: Kerem").assertExists()
+    }
 }

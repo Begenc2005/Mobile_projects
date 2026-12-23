@@ -292,9 +292,10 @@ class PeopleTest {
         SystemClock.sleep(2_000)
         open(BEK)
         tap(By.text("Back to the call"))
-        SystemClock.sleep(1_500)
+        find(By.pkg(BEK).text("1 person: Jan"))
+        // The system takes its time to colour the status bar.
+        SystemClock.sleep(4_000)
         picture("16-two-stay")
-        assertTrue("Ana is gone", device.findObjects(By.pkg(BEK).text("Ana")).isEmpty())
         hangUp(BEK)
         open(JAN)
         gone(By.text("Back to the call"), 20)

@@ -224,8 +224,10 @@ private fun Voices(state: CallState, small: Boolean) {
             Status(state, Yakyn.palette.soft)
         }
         if (state.isGroup) {
+            // Who is asked, and once people talk, who is still there.
+            val who = if (state.phase == Phase.Talking && state.present.isNotEmpty()) state.present else state.people
             Text(
-                pluralStringResource(R.plurals.people, state.people.size, state.people.size) + ": " + state.people.joinToString(", ") { it.name.substringBefore(' ') },
+                pluralStringResource(R.plurals.people, who.size, who.size) + ": " + who.joinToString(", ") { it.name.substringBefore(' ') },
                 Modifier.padding(horizontal = 40.dp, vertical = 10.dp), style = Type.small, color = Yakyn.palette.faint, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -259,7 +261,7 @@ private fun Blossom(name: String, picture: String?, accent: Int, size: Dp, level
 
 // ---- Group calls ----
 
-private class Tile(val id: String, val name: String, val picture: String?, val accent: Int, val video: org.webrtc.VideoTrack?, val muted: Boolean, val connecting: Boolean, val own: Boolean)
+private class Tile(val id: String, val name: String, val label: String, val picture: String?, val accent: Int, val video: org.webrtc.VideoTrack?, val muted: Boolean, val connecting: Boolean, val own: Boolean)
 
 @Composable
 private fun Crowd(state: CallState, small: Boolean) {
@@ -268,8 +270,8 @@ private fun Crowd(state: CallState, small: Boolean) {
     val levels by graph.calls.levels.collectAsState()
     val prefs by graph.settings.state.collectAsState()
     val me = prefs.profile
-    val tiles = state.present.map { Tile(it.id, it.name, it.picture, it.accent, videos[it.id].takeIf { _ -> it.camera }, !it.microphone, it.attendance == Attendance.Connecting, false) } +
-        Tile(graph.messenger.me, stringResource(R.string.you), me?.avatar, me?.accent ?: 0, graph.calls.ownVideo.takeIf { state.camera }, !state.microphone, false, true)
+    val tiles = state.present.map { Tile(it.id, it.name, it.name, it.picture, it.accent, videos[it.id].takeIf { _ -> it.camera }, !it.microphone, it.attendance == Attendance.Connecting, false) } +
+        Tile(graph.messenger.me, me?.name.orEmpty(), stringResource(R.string.you), me?.avatar, me?.accent ?: 0, graph.calls.ownVideo.takeIf { state.camera }, !state.microphone, false, true)
     val shown = if (small) tiles.sortedByDescending { levels[it.id] ?: 0f }.take(1) else tiles
     val columns = if (shown.size <= 2) 1 else 2
     Column(
@@ -306,7 +308,7 @@ private fun TileView(tile: Tile, level: Float, front: Boolean, modifier: Modifie
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             if (tile.muted) Glyph(R.drawable.ph_microphone_slash_fill, Color.White, size = 14.dp, description = stringResource(R.string.muted))
-            Text(if (tile.connecting) stringResource(R.string.connecting) else tile.name, style = Type.tiny, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (tile.connecting) stringResource(R.string.connecting) else tile.label, style = Type.tiny, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
