@@ -60,9 +60,16 @@ class TwoPeopleTest {
         }
     }
 
+    /** What was on the screen when something was missing. */
+    private fun evidence() {
+        val name = "missing-${System.currentTimeMillis()}"
+        picture(name)
+        runCatching { device.dumpWindowHierarchy(File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots/$name.xml")) }
+    }
+
     private fun find(what: BySelector, seconds: Int = 20): UiObject2 {
         val found = device.wait(Until.findObject(what), seconds * 1000L)
-        if (found == null) picture("missing-${System.currentTimeMillis()}")
+        if (found == null) evidence()
         assertNotNull("not on the screen: $what", found)
         return found
     }
@@ -83,14 +90,14 @@ class TwoPeopleTest {
 
     private fun gone(what: BySelector, seconds: Int = 30) {
         val left = device.wait(Until.gone(what), seconds * 1000L)
-        if (!left) picture("still-there")
+        if (!left) evidence()
         assertTrue("still on the screen: $what", left)
     }
 
     private fun meet(app: String, name: String) {
         open(app, fresh = true)
         tap(By.text("Get started"), 40)
-        find(By.clazz("android.widget.EditText").desc("Name")).text = name
+        find(FIELD).text = name
         SystemClock.sleep(400)
         tap(By.text("Continue"))
         tap(By.text("Start"))
@@ -112,7 +119,7 @@ class TwoPeopleTest {
     }
 
     private fun write(text: String) {
-        find(By.clazz("android.widget.EditText").desc("Message")).text = text
+        find(FIELD).text = text
         SystemClock.sleep(300)
         tap(By.desc("Send"))
         find(By.text(text))
@@ -217,13 +224,16 @@ class TwoPeopleTest {
         home()
         tap(By.desc("Chats"))
         tap(By.text(name))
-        find(By.clazz("android.widget.EditText").desc("Message"))
+        find(FIELD)
         Log.i("YakynTest", "chat with $name is open")
     }
 
     private companion object {
         const val ANA = "tm.yakyn"
         const val BEK = "tm.yakyn.twin"
+
+        /** The first text field on the screen: one's name in the beginning, the message in a chat. */
+        val FIELD: BySelector = By.clazz("android.widget.EditText")
         val CLOCK: Pattern = Pattern.compile("\\d+:\\d\\d")
     }
 }

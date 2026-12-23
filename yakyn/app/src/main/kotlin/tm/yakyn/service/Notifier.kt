@@ -225,7 +225,7 @@ class Notifier(private val graph: Graph) {
             )
             .setOngoing(true).setAutoCancel(false).build()
             .apply { flags = flags or Notification.FLAG_INSISTENT }
-        manager.notify(INCOMING, notification)
+        runCatching { manager.notify(INCOMING, notification) }
         // Somebody who is looking at the app gets the whole screen at once.
         if (context.yakyn.visible) {
             runCatching { context.startActivity(CallActivity.intent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -249,7 +249,8 @@ class Notifier(private val graph: Graph) {
 
     fun callChanged() {
         val state = graph.calls.state.value ?: return
-        manager.notify(CALL, ongoingCall(state))
+        // Android insists that this kind of notification belongs to a running service.
+        runCatching { manager.notify(CALL, ongoingCall(state)) }
     }
 
     fun missedCall(state: CallState) {

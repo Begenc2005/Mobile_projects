@@ -157,8 +157,11 @@ fun ChatScreen(id: String, go: Go) {
 
     val here = present[id] != null
     val isGroup = group != null
-    val names = remember(members, peer, prefs.profile) {
+    // Also those who have left the group: their messages are still here.
+    val everybody by remember { graph.database.peers().watchAll() }.collectAsState(emptyList())
+    val names = remember(members, peer, everybody) {
         val known = HashMap<PeerId, Author>()
+        everybody.forEach { known[it.id] = Author(it.name, it.accent) }
         members.forEach { known[it.member.peer] = Author(it.currentName ?: it.member.name, it.accent ?: 0) }
         peer?.let { known[it.id] = Author(it.name, it.accent) }
         known
@@ -257,7 +260,7 @@ fun ChatScreen(id: String, go: Go) {
         reply = {
             draft.editing = null
             draft.replyTo = it
-            draft.focus.requestFocus()
+            draft.focusNow()
         },
         open = { message ->
             when {
@@ -435,7 +438,7 @@ fun ChatScreen(id: String, go: Go) {
                     draft.replyTo = null
                     draft.editing = open
                     draft.text = TextFieldValue(open.text, TextRange(open.text.length))
-                    draft.focus.requestFocus()
+                    draft.focusNow()
                 })
                 if (open.mine && isGroup) add(LiftAction(R.drawable.ph_info, stringResource(R.string.who_read)) { inspecting = open })
             }

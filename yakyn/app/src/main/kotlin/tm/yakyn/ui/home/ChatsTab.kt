@@ -105,6 +105,8 @@ internal fun ChatsTab(go: Go, onFindPeople: () -> Unit) {
     val rows by remember { graph.database.chats().watchList() }.collectAsState(null)
     val present by graph.present.collectAsState()
     val activity by graph.messenger.activity.collectAsState()
+    val peers by remember { graph.database.peers().watchAll() }.collectAsState(emptyList())
+    val names = remember(peers) { peers.associate { it.id to it.name } }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var lifted by remember { mutableStateOf<Pair<ChatRow, Rect>?>(null) }
@@ -140,6 +142,7 @@ internal fun ChatsTab(go: Go, onFindPeople: () -> Unit) {
                 row,
                 lit = row.chat.id in present,
                 doing = activity[row.chat.id].orEmpty(),
+                names = names,
                 modifier = Modifier.animateItem(),
                 onClick = { go.chat(row.chat.id) },
                 onHold = { lifted = row to it },
@@ -178,7 +181,7 @@ internal fun ChatsTab(go: Go, onFindPeople: () -> Unit) {
     ) {
         held?.let {
             Box(Modifier.padding(horizontal = 8.dp).lifted(Shapes.card, 18.dp).clip(Shapes.card).background(Yakyn.palette.surface)) {
-                ChatLine(it, it.chat.id in present, emptyMap(), onClick = {}, onHold = {})
+                ChatLine(it, it.chat.id in present, emptyMap(), names, onClick = {}, onHold = {})
             }
         }
     }
@@ -216,6 +219,7 @@ private fun ChatLine(
     row: ChatRow,
     lit: Boolean,
     doing: Map<String, Activity>,
+    names: Map<String, String>,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onHold: (Rect) -> Unit,
@@ -249,7 +253,7 @@ private fun ChatLine(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Preview(row, doing) }
+                Box(Modifier.weight(1f)) { Preview(row, doing, names) }
                 if (row.chat.pinned) Glyph(R.drawable.ph_push_pin_fill, palette.faint, size = 15.dp)
                 if (row.unread > 0) Badge(row.unread, quiet = row.chat.muted)
             }
@@ -258,7 +262,7 @@ private fun ChatLine(
 }
 
 @Composable
-private fun Preview(row: ChatRow, doing: Map<String, Activity>) {
+private fun Preview(row: ChatRow, doing: Map<String, Activity>, names: Map<String, String>) {
     val context = LocalContext.current
     val graph = LocalGraph.current
     val palette = Yakyn.palette
@@ -282,7 +286,7 @@ private fun Preview(row: ChatRow, doing: Map<String, Activity>) {
             kindIcon(last)?.let { Glyph(it, if (last.callResult == CallResult.Missed) palette.danger else palette.soft, size = 16.dp) }
             val author = row.lastAuthor.takeIf { row.chat.isGroup && !last.mine && last.kind != MessageKind.Notice }
             val text = if (last.kind == MessageKind.Notice) {
-                context.notice(last.text, graph.messenger.me) { row.lastAuthor ?: "?" }
+                context.notice(last.text, graph.messenger.me) { names[it] ?: "?" }
             } else {
                 context.describe(last)
             }

@@ -70,7 +70,7 @@ class AndroidLan(context: Context) : Lan {
         return Lan.interfaces { it.name in byName || it.name !in far && FAR.none(it.name::startsWith) }
             .map { lane ->
                 val network = byName[lane.network.name] ?: return@map lane
-                Lane(lane.network, lane.address, lane.prefix, network::bindSocket, network::bindSocket)
+                Lane(lane.network, lane.address, lane.prefix, network.toString(), network::bindSocket, network::bindSocket)
             }
     }
 

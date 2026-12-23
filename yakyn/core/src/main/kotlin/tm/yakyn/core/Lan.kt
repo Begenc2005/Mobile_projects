@@ -16,10 +16,12 @@ class Lane(
     val network: NetworkInterface,
     val address: Inet4Address,
     val prefix: Int,
+    /** Changes when the sockets have to be bound differently from now on. */
+    val route: String = "",
     val bindSocket: (Socket) -> Unit = {},
     val bindDatagram: (DatagramSocket) -> Unit = {},
 ) {
-    val key: String get() = "${network.name}/${address.hostAddress}/$prefix"
+    val key: String get() = "${network.name}/${address.hostAddress}/$prefix/$route"
 
     private val mask = if (prefix == 0) 0 else -1 shl (32 - prefix)
     private val base = address.address.toInt() and mask

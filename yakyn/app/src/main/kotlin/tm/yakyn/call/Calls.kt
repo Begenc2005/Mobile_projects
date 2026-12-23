@@ -127,6 +127,7 @@ class Calls(private val graph: Graph) {
     suspend fun call(chat: String, video: Boolean): Boolean {
         if (_state.value != null) return false
         val group = graph.database.groups().get(chat)
+        if (group == null) messenger.introduce(chat)
         val members = if (group != null) graph.database.groups().members(chat).map { it.peer }.filter { it != me } else listOf(chat)
         val here = members.filter { messenger.mesh.link(it) != null }.take(MAX_PEOPLE)
         if (here.isEmpty()) return false

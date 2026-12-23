@@ -54,6 +54,7 @@ class NearService : Service() {
             },
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
+        yakyn.listen(getSystemService(PowerManager::class.java).isInteractive)
         val graph = yakyn.graph
         scope.launch {
             graph.present.map { it.size }.distinctUntilChanged().collectLatest {
@@ -67,7 +68,10 @@ class NearService : Service() {
         val call = graph.calls.state.value?.takeIf { it.phase == Phase.Calling || it.phase == Phase.Talking }
         try {
             if (call != null) {
-                ServiceCompat.startForeground(this, Notifier.CALL, graph.notifier.ongoingCall(call), callTypes())
+                val notification = graph.notifier.ongoingCall(call)
+                // Android only hands out the microphone while the app can be seen.
+                runCatching { ServiceCompat.startForeground(this, Notifier.CALL, notification, callTypes()) }
+                    .recoverCatching { ServiceCompat.startForeground(this, Notifier.CALL, notification, nearType()) }.getOrThrow()
                 // Two foreground notifications at once would be one too many.
                 graph.notifier.cancel(Notifier.NEAR)
             } else {

@@ -108,6 +108,11 @@ class Draft {
     var editing by mutableStateOf<Message?>(null)
     var files by mutableStateOf<List<Uri>>(emptyList())
     val focus = FocusRequester()
+
+    /** There may be nothing to focus, for example when the other person is blocked. */
+    fun focusNow() {
+        runCatching { focus.requestFocus() }
+    }
 }
 
 private val panel = RoundedCornerShape(29.dp)

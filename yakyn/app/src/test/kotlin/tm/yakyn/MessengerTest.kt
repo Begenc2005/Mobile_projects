@@ -14,6 +14,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -138,6 +139,26 @@ class MessengerTest {
         until("typing") { bek.messenger.activity.value[ana.id]?.get(ana.id) == Activity.Typing }
         ana.messenger.setActivity(bek.id, Activity.None)
         until("not typing") { bek.messenger.activity.value[ana.id].orEmpty().isEmpty() }
+    }
+
+    @Test
+    fun `a notification finds the message it is about`() = runBlocking {
+        val ana = Phone("Ana")
+        val bek = Phone("Bek")
+        val found = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
+        bek.scope.launch {
+            bek.messenger.arrivals.collect { message -> found += bek.database.messages().latestUnread(message.chat).any { it.id == message.id } }
+        }
+        meet(ana, bek)
+        repeat(20) { ana.messenger.send(bek.id, "number $it") }
+        until("twenty") { found.size == 20 }
+        assertTrue("announced before it was stored", found.all { it })
+        // Whoever is looking at the chat does not need to be told.
+        bek.messenger.openChat = ana.id
+        ana.messenger.send(bek.id, "one more")
+        until("one more") { "one more" in bek.texts(ana.id) }
+        delay(200)
+        assertEquals(20, found.size)
     }
 
     @Test

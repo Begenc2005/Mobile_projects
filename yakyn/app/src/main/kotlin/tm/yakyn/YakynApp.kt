@@ -31,6 +31,8 @@ class YakynApp : Application() {
     override fun onCreate() {
         super.onCreate()
         graph = Graph(this)
+        // Until somebody opens it. The process may as well have been started by the system.
+        graph.messenger.mesh.eager = false
         graph.lan.onChange = { graph.messenger.mesh.networkChanged() }
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {

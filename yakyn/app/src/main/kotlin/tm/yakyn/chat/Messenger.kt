@@ -108,6 +108,9 @@ class Messenger(
 
     /** Incoming messages worth a notification. */
     private val _arrivals = MutableSharedFlow<Message>(extraBufferCapacity = 64)
+
+    /** Received in the current transaction. Others only learn about them once they are really stored. */
+    private val fresh = ArrayList<Message>()
     val arrivals: SharedFlow<Message> = _arrivals
 
     /** Chats whose messages were read or removed, so their notifications can go. */
@@ -193,6 +196,18 @@ class Messenger(
     }
 
     // ---- Sending ----
+
+    /** Lets somebody see us whom we have only looked at so far, because we want something from them. */
+    suspend fun introduce(peer: PeerId): Boolean {
+        if (mesh.link(peer) != null) return true
+        if (isBlocked(peer) || peer !in mesh.present.value) return false
+        turn.withLock { befriend(peer) }
+        repeat(50) {
+            if (mesh.link(peer) != null) return true
+            delay(100)
+        }
+        return false
+    }
 
     private suspend fun befriend(peer: PeerId) {
         if (circle.contacts.containsKey(peer)) return
@@ -623,7 +638,7 @@ class Messenger(
         ensureChat(chat, group, at)
         fetchFile(message)
         _activity.update { all -> all[chat]?.let { all + (chat to it - author) } ?: all }
-        if (!open) _arrivals.emit(message)
+        if (!open) fresh += message
     }
 
     /** Big files wait until the user asks for them. */
@@ -773,12 +788,12 @@ class Messenger(
             }
             is Wire.Typing -> showActivity(link.id, wire)
             is Wire.Post -> {
-                val accepted = turn.withLock { database.withTransaction { onItem(link, wire.item) } }
+                val accepted = store { onItem(link, wire.item) }
                 link.send(if (accepted) Wire.Got(wire.id) else Wire.Refused(wire.id))
             }
             is Wire.Got -> turn.withLock { onGot(link.id, wire.id, refused = false) }
             is Wire.Refused -> turn.withLock { onGot(link.id, wire.id, refused = true) }
-            is Wire.Group -> turn.withLock { database.withTransaction { onGroupEvent(link, wire.event) } }
+            is Wire.Group -> store { onGroupEvent(link, wire.event) }
             is Wire.GroupHave -> turn.withLock { onHave(link, wire) }
             is Wire.BlobGet -> transfers.onGet(link, wire, allowed = true)
             is Wire.BlobMissing -> transfers.onMissing(link, wire.transfer)
@@ -786,6 +801,18 @@ class Messenger(
             is Wire.Call -> onSignal(link, wire.call, wire.signal)
             else -> Unit
         }
+    }
+
+    private suspend fun <T> store(work: suspend () -> T): T {
+        val arrived: List<Message>
+        val result = turn.withLock {
+            fresh.clear()
+            val result = database.withTransaction { work() }
+            arrived = fresh.toList()
+            result
+        }
+        arrived.forEach { _arrivals.emit(it) }
+        return result
     }
 
     override suspend fun onBulk(link: Link, transfer: Int, offset: Long, data: ByteArray) =
