@@ -97,7 +97,8 @@ fun Onboarding() {
     var name by rememberSaveable { mutableStateOf("") }
     var title by rememberSaveable { mutableStateOf("") }
     var avatar by rememberSaveable { mutableStateOf<String?>(null) }
-    var accent by rememberSaveable { mutableIntStateOf(0) }
+    // A light of one's own from the start, so that not everybody glows the same.
+    var accent by rememberSaveable { mutableIntStateOf(Light.all.indices.random()) }
     val light = Light.of(accent)
     BackHandler(step > 0) { step-- }
     Box(Modifier.fillMaxSize().backdrop(step + 1, light, 0.4f + step * 0.3f)) {

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Somebody who is here right now. */
@@ -227,8 +228,7 @@ class Mesh(
         var round = 0
         var sweptAt = 0L
         while (scope != null) {
-            if (discovery.refresh()) {
-                refreshLanes()
+            if (withContext(brain) { refreshLanes() }) {
                 round = 0
                 sweptAt = 0
             }
@@ -252,14 +252,18 @@ class Mesh(
         }
     }
 
-    private fun refreshLanes() {
-        discovery?.refresh()
-        val lanes = discovery?.lanes().orEmpty()
-        _lanes.value = lanes
+    /** Only called from [brain]. Returns whether we are part of other networks than before. */
+    private fun refreshLanes(): Boolean {
+        val discovery = discovery ?: return false
+        discovery.refresh()
+        val lanes = discovery.lanes()
+        val changed = lanes.map { it.key } != _lanes.value.map { it.key }
+        if (changed) _lanes.value = lanes
         // A line over a network we are no longer part of will never say goodbye by itself.
         for (link in _links.value.values) {
             if (lanes.none { it.address == link.localAddress }) link.close()
         }
+        return changed
     }
 
     private fun isOwn(token: Long) = synchronized(ownTokens) { token in ownTokens }

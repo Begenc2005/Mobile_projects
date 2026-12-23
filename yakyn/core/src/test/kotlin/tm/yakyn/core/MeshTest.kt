@@ -172,6 +172,13 @@ class MeshTest {
     }
 
     @Test
+    fun `every phone knows its networks right after the start`() {
+        repeat(12) { Phone("phone $it") }
+        until("the networks", 5) { phones.all { it.mesh.lanes.value.isNotEmpty() } }
+        always("they stay known", 2) { phones.all { it.mesh.lanes.value.isNotEmpty() } }
+    }
+
+    @Test
     fun `lanes know their neighbours`() {
         val address = InetAddress.getByName("192.168.1.20") as Inet4Address
         val lane = Lane(NetworkInterface.getByName("lo"), address, 24)

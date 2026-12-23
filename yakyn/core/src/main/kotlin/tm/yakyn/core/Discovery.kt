@@ -57,13 +57,12 @@ internal class Discovery(
         }
     }
 
-    /** Looks at which networks there are now. Returns whether anything changed. */
-    fun refresh(): Boolean {
+    /** Looks at which networks there are now. */
+    @Synchronized
+    fun refresh() {
         val lanes = lan.lanes().associateBy { it.key }
-        var changed = false
         for (gone in mouths.keys - lanes.keys) {
             mouths.remove(gone)?.second?.close()
-            changed = true
         }
         for ((key, lane) in lanes) {
             if (!mouths.containsKey(key)) {
@@ -76,7 +75,6 @@ internal class Discovery(
                     }
                 }.getOrNull() ?: continue
                 mouths[key] = lane to socket
-                changed = true
             }
         }
         synchronized(joined) {
@@ -91,10 +89,9 @@ internal class Discovery(
                 }
             }
         }
-        return changed
     }
 
-    fun lanes(): List<Lane> = mouths.values.map { it.first }
+    fun lanes(): List<Lane> = mouths.values.map { it.first }.sortedBy { it.key }
 
     fun laneTo(address: InetAddress): Lane? = lanes().firstOrNull { address in it }
 

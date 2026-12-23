@@ -145,6 +145,12 @@ class TwoPeopleTest {
         find(By.text("Hello Ana!"), 20)
         find(By.desc("Read"), 20)
         picture("5-the-chat")
+        shell("settings put secure show_ime_with_hard_keyboard 1")
+        find(FIELD).click()
+        SystemClock.sleep(2_500)
+        picture("5b-the-keyboard")
+        shell("settings put secure show_ime_with_hard_keyboard 0")
+        device.pressBack()
     }
 
     @Test
@@ -174,14 +180,25 @@ class TwoPeopleTest {
         tap(By.text("Back to the call"))
         SystemClock.sleep(4_000)
         picture("10-ana-sees-the-film")
-        // Buttons hide while one is watching.
-        if (!device.hasObject(By.desc("Hang up"))) device.click(device.displayWidth / 2, device.displayHeight / 2)
-        tap(By.desc("Hang up"))
+        hangUp()
         SystemClock.sleep(3_000)
         open(ANA)
         // The call has left its trace in the chat.
         find(By.pkg(ANA).text("Voice call"))
         picture("10b-the-call-in-the-chat")
+    }
+
+    /** While one is watching, the buttons hide after a moment and come back at a touch. */
+    private fun hangUp() {
+        val button = By.pkg(ANA).desc("Hang up")
+        repeat(8) {
+            val shown = device.findObject(button)
+            if (shown == null) device.click(device.displayWidth / 2, device.displayHeight / 2) else runCatching { shown.click() }
+            SystemClock.sleep(900)
+            if (shown != null && device.wait(Until.gone(By.pkg(ANA).desc("Minimise")), 4_000) && device.findObject(button) == null) return
+        }
+        evidence()
+        throw AssertionError("the call does not end")
     }
 
     @Test
