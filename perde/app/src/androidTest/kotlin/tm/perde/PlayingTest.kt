@@ -80,6 +80,12 @@ class PlayingTest {
     private fun waitForText(text: String) =
         waitFor(text) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
+    /** Focused, and turned: at first an emulator may lay the window out upright. */
+    private fun waitForTheWindow() = waitFor("the window") {
+        val root = compose.activity.window.decorView
+        compose.activity.hasWindowFocus() && root.width > root.height
+    }
+
     private fun screenshot(name: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val directory = File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots")
@@ -121,7 +127,7 @@ class PlayingTest {
     fun everySystemTouchIsPlayedAndTimed() {
         waitFor("sound") { audio.state.value == AudioState.Running }
         // Until then the system's splash window is still on top and takes the touches.
-        waitFor("focus") { compose.activity.hasWindowFocus() }
+        waitForTheWindow()
         run(500)
         val keyboard = compose.onNodeWithContentDescription("Piano keyboard", substring = true)
             .fetchSemanticsNode().boundsInWindow
@@ -248,7 +254,7 @@ class PlayingTest {
     @Test
     fun drumsALoopAndAnExercise() {
         waitFor("the grand") { audio.state.value == AudioState.Running && audio.loading.value == 1f }
-        waitFor("focus") { compose.activity.hasWindowFocus() }
+        waitForTheWindow()
         compose.onNodeWithContentDescription("Rhythm").performClick()
         waitForText("Rock")
         settle()

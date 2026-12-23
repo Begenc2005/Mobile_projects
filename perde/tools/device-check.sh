@@ -109,5 +109,7 @@ adb shell pidof tm.perde || { echo "release build is not running"; status=1; }
 
 adb logcat -d > "$out/logcat.txt"
 grep -E 'PerdeAudio|PerdeTest' "$out/logcat.txt" || true
-if grep -E 'FATAL EXCEPTION|Fatal signal' "$out/logcat.txt"; then status=1; fi
+# Other apps of the emulator crash now and then; only our own count.
+if grep -A1 'FATAL EXCEPTION' "$out/logcat.txt" | grep 'Process: tm\.perde'; then status=1; fi
+if grep -E 'Fatal signal.*(tm\.perde|\.perde)' "$out/logcat.txt"; then status=1; fi
 exit $status
