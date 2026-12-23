@@ -7,7 +7,6 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
@@ -73,7 +72,7 @@ fun YakynTheme(
             LocalLight provides light,
             LocalContentColor provides palette.ink,
             LocalTextStyle provides Type.body.copy(color = palette.ink),
-            LocalIndication provides ripple(color = palette.ink),
+            LocalIndication provides TouchLight(palette.ink),
             LocalDensity provides Density(density.density, density.fontScale * textScale),
             content = content,
         )

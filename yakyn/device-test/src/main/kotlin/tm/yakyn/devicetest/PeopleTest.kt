@@ -89,6 +89,21 @@ class PeopleTest {
         find(what, seconds).click()
     }
 
+    /** Types into the first field, which may still be sliding in. */
+    private fun fill(text: String) {
+        repeat(6) {
+            try {
+                find(FIELD).text = text
+                SystemClock.sleep(400)
+                if (device.hasObject(By.copy(FIELD).text(text))) return
+            } catch (_: StaleObjectException) {
+                SystemClock.sleep(300)
+            }
+        }
+        evidence()
+        throw AssertionError("cannot type: $text")
+    }
+
     private fun gone(what: BySelector, seconds: Int = 30) {
         val left = device.wait(Until.gone(what), seconds * 1000L)
         if (!left) evidence()
@@ -98,8 +113,7 @@ class PeopleTest {
     private fun meet(app: String, name: String) {
         open(app, fresh = true)
         tap(By.text("Get started"), 40)
-        find(FIELD).text = name
-        SystemClock.sleep(400)
+        fill(name)
         tap(By.text("Continue"))
         tap(By.text("Start"))
         find(By.desc("Around you"))
@@ -120,8 +134,7 @@ class PeopleTest {
     }
 
     private fun write(text: String) {
-        find(FIELD).text = text
-        SystemClock.sleep(300)
+        fill(text)
         tap(By.desc("Send"))
         find(By.text(text))
     }
@@ -252,8 +265,7 @@ class PeopleTest {
         find(By.text("Jan"), 40)
         tap(By.desc("New chat"))
         tap(By.text("New group"))
-        find(FIELD).text = "Team"
-        SystemClock.sleep(400)
+        fill("Team")
         tap(By.text("Bek"))
         tap(By.text("Jan"))
         picture("14-a-new-group")

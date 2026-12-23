@@ -20,6 +20,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,9 +69,10 @@ class ScreensTest {
         }
     }
 
-    private fun picture(name: String) {
+    private fun picture(name: String): Bitmap {
         val image = compose.onRoot().captureToImage().asAndroidBitmap()
         File(directory, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return image
     }
 
     private fun tap(text: String) {
@@ -127,6 +129,21 @@ class ScreensTest {
     @Test fun chatDark() = chat("dark", Appearance.Dark)
 
     @Test fun chatLight() = chat("light", Appearance.Light)
+
+    /** A finger stays on a chat: the light spreads under it, and leaves with the finger. */
+    private fun touch(name: String, appearance: Appearance) {
+        show(Demo(context, appearance = appearance)) { Navigation(null) {} }
+        compose.onNodeWithText("Kerem Yıldız").performTouchInput { down(center) }
+        run(300)
+        val pressed = picture("$name-touch")
+        compose.onNodeWithText("Kerem Yıldız").performTouchInput { cancel() }
+        run(700)
+        assertFalse("nothing is seen under the finger", pressed.sameAs(picture("$name-touch-over")))
+    }
+
+    @Test fun touchDark() = touch("dark", Appearance.Dark)
+
+    @Test fun touchLight() = touch("light", Appearance.Light)
 
     private fun back() {
         compose.activity.onBackPressedDispatcher.onBackPressed()
