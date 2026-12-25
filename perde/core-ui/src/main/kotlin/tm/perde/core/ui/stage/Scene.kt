@@ -135,6 +135,8 @@ internal class PaintedBackdrop(private val colors: PerdeColors) : Scene {
         val (dark, body, light) = Triple(colors.sceneDark, colors.sceneBody, colors.sceneLight)
         val stops = when (colors.id) {
             ThemeId.Sakura -> argb(listOf(dark, body, lerp(body, light, 0.8f)))
+            ThemeId.Karakum -> argb(listOf(dark, body, lerp(colors.glowLow, light, 0.5f)))
+            ThemeId.EnchantedForest -> argb(listOf(lerp(dark, body, 0.6f), lerp(body, light, 0.25f), dark))
             ThemeId.Ocean -> argb(listOf(lerp(body, light, 0.6f), body, dark))
             ThemeId.Ember -> argb(listOf(dark, lerp(dark, body, 0.8f), colors.glowLow))
             ThemeId.MinimalWhite -> argb(listOf(body, body, dark))
@@ -160,7 +162,14 @@ internal class PaintedBackdrop(private val colors: PerdeColors) : Scene {
                 val far = lerp(lerp(body, light, 0.25f), dark, 0.35f + 0.3f * i)
                 shapes += hills(width, height, 0.66f + 0.10f * i, 0.13f - 0.02f * i, i * 7f + 1f) to far.toArgb()
             }
-            ThemeId.NeonNight -> for (i in 0 until 2) {
+            ThemeId.Karakum -> for (i in 0 until 3) {
+                val sand = lerp(lerp(light, body, 0.45f), dark, 0.20f + 0.18f * i)
+                shapes += hills(width, height, 0.78f + 0.07f * i, 0.10f - 0.015f * i, i * 5f + 2f) to sand.toArgb()
+            }
+            ThemeId.EnchantedForest -> for (i in 0 until 2) {
+                shapes += trunks(width, height, i) to lerp(body, dark, 0.45f + 0.35f * i).toArgb()
+            }
+            ThemeId.NeonNight, ThemeId.RainyWindow -> for (i in 0 until 2) {
                 shapes += towers(width, height, i) to lerp(body, dark, 0.45f + 0.35f * i).toArgb()
             }
             else -> Unit
@@ -177,6 +186,26 @@ internal class PaintedBackdrop(private val colors: PerdeColors) : Scene {
         }
         lineTo(width, height)
         close()
+    }
+
+    private fun trunks(width: Float, height: Float, row: Int) = Path().apply {
+        val gap = height * (0.42f + 0.25f * row)
+        var x = gap * (0.3f + 0.4f * row)
+        var i = 0
+        while (x < width) {
+            val w = height * (0.022f + 0.02f * row) * (0.7f + 0.8f * noiseOf(i * 3 + row * 50))
+            val lean = height * 0.05f * (noiseOf(i * 5 + row) - 0.5f)
+            moveTo(x + lean - w * 0.7f, 0f)
+            lineTo(x - w, height * 0.8f)
+            lineTo(x - w * 1.9f, height)
+            lineTo(x + w * 1.9f, height)
+            lineTo(x + w, height * 0.8f)
+            lineTo(x + lean + w * 0.7f, 0f)
+            close()
+            x += gap * (0.6f + 0.8f * noiseOf(i * 7 + row * 13))
+            i++
+        }
+        addRect(0f, height * (0.93f + 0.02f * row), width, height, Path.Direction.CW)
     }
 
     private fun towers(width: Float, height: Float, row: Int) = Path().apply {
@@ -218,6 +247,12 @@ internal class PaintedBackdrop(private val colors: PerdeColors) : Scene {
                 light(canvas, width * 0.3f, height * 0.5f, height * 1.1f, 0, 0.30f)
                 light(canvas, width * 0.62f, height * 0.25f, height * 0.9f, 1, 0.18f)
             }
+            ThemeId.Karakum -> {
+                light(canvas, width * 0.36f, height * 0.72f, height * 0.8f, 2, 0.5f)
+                solid.color = lerp(Color.White, colors.glowHigh, 0.3f).toArgb()
+                canvas.drawCircle(width * 0.74f, height * 0.23f, height * 0.075f, solid)
+            }
+            ThemeId.EnchantedForest -> light(canvas, width * 0.42f, -height * 0.1f, height * 1.3f, 3, 0.55f)
             ThemeId.Ocean -> light(canvas, width * 0.42f, 0f, height * 1.2f, 3, 0.45f)
             ThemeId.Ember -> light(canvas, width * 0.5f, height * 1.1f, width * 0.6f, 1, 0.5f)
             else -> light(canvas, width * 0.5f, height * 0.6f, height * 1.1f, 3, 0.16f + 0.2f * input.energy)

@@ -4,10 +4,12 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 
-enum class ThemeId { ConcertHall, Aurora, Cosmic, Ocean, Sakura, Ember, NeonNight, ClassicWood, MinimalWhite }
+enum class ThemeId {
+    ConcertHall, Aurora, Karakum, Sakura, Ocean, EnchantedForest, RainyWindow, Cosmic, Ember, NeonNight, ClassicWood, MinimalWhite,
+}
 
 /** What flies up from a key and drifts through the scene. */
-enum class SparkStyle { Glitter, Snow, Star, Bubble, Petal, Flame, Neon, Dust, Ink }
+enum class SparkStyle { Glitter, Snow, Star, Bubble, Petal, Flame, Neon, Dust, Ink, Firefly, Drop, Sand }
 
 /** Everything a theme can change about the instrument and the screens around it. */
 @Immutable
@@ -303,6 +305,90 @@ val Ember = base.copy(
     spark = SparkStyle.Flame,
 )
 
+val RainyWindow = base.copy(
+    id = ThemeId.RainyWindow,
+    lacquer = Color(0xFF0B1219),
+    panel = Color(0xFF17232D),
+    panelLine = Color(0xFF3A4E5C),
+    text = Color(0xFFF2F6F8),
+    textMuted = Color(0xFFA9BCC8),
+    accent = Color(0xFFFFC072),
+    onAccent = Color(0xFF2A1803),
+    felt = Color(0xFFB4783C),
+    ivory = Color(0xFFF7F8F8),
+    ivoryShade = Color(0xFFD6DEE2),
+    ivoryLip = Color(0xFFAAB8C0),
+    ivoryLabel = Color(0xFF546570),
+    ebony = Color(0xFF080D12),
+    ebonyTop = Color(0xFF2A3843),
+    keyBed = Color(0xFF03060A),
+    sceneDark = Color(0xFF0A1420),
+    sceneBody = Color(0xFF1E3A50),
+    sceneLight = Color(0xFF8CC8E8),
+    glowLow = Color(0xFF5BA8FF),
+    glowMid = Color(0xFFFFB057),
+    glowHigh = Color(0xFFFFE08A),
+    rightHand = Color(0xFFFFB457),
+    leftHand = Color(0xFF6CBBFF),
+    spark = SparkStyle.Drop,
+)
+
+val Karakum = base.copy(
+    id = ThemeId.Karakum,
+    lacquer = Color(0xFF17100E),
+    panel = Color(0xFF2B1B17),
+    panelLine = Color(0xFF6B3F31),
+    text = Color(0xFFFFF2E0),
+    textMuted = Color(0xFFD6B79C),
+    accent = Color(0xFFF2B25C),
+    onAccent = Color(0xFF2B1503),
+    felt = Color(0xFF8E1B1B),
+    ivory = Color(0xFFFCF5E8),
+    ivoryShade = Color(0xFFE8D9C0),
+    ivoryLip = Color(0xFFC9B496),
+    ivoryLabel = Color(0xFF74604A),
+    ebony = Color(0xFF110A08),
+    ebonyTop = Color(0xFF443028),
+    keyBed = Color(0xFF080403),
+    sceneDark = Color(0xFF0B1A2E),
+    sceneBody = Color(0xFF23506A),
+    sceneLight = Color(0xFFFFB070),
+    glowLow = Color(0xFFFF6A3C),
+    glowMid = Color(0xFFFFB348),
+    glowHigh = Color(0xFFFFE6A0),
+    rightHand = Color(0xFFFFBE55),
+    leftHand = Color(0xFF66C1F2),
+    spark = SparkStyle.Sand,
+)
+
+val EnchantedForest = base.copy(
+    id = ThemeId.EnchantedForest,
+    lacquer = Color(0xFF08130E),
+    panel = Color(0xFF12241B),
+    panelLine = Color(0xFF33573F),
+    text = Color(0xFFF0F8EC),
+    textMuted = Color(0xFFA8C4AC),
+    accent = Color(0xFFC6E86E),
+    onAccent = Color(0xFF1A2603),
+    felt = Color(0xFF3E7A3C),
+    ivory = Color(0xFFF9FAF1),
+    ivoryShade = Color(0xFFDCE4CF),
+    ivoryLip = Color(0xFFB2BFA3),
+    ivoryLabel = Color(0xFF5B6B50),
+    ebony = Color(0xFF070E0A),
+    ebonyTop = Color(0xFF26392D),
+    keyBed = Color(0xFF020604),
+    sceneDark = Color(0xFF06140F),
+    sceneBody = Color(0xFF1C4A38),
+    sceneLight = Color(0xFFC8F5B0),
+    glowLow = Color(0xFF3FCF8E),
+    glowMid = Color(0xFFA6F06A),
+    glowHigh = Color(0xFFFFE58A),
+    rightHand = Color(0xFFFFC857),
+    leftHand = Color(0xFF66C9FF),
+    spark = SparkStyle.Firefly,
+)
+
 /** Light of a note. Most of the change happens in the middle octaves, where most is played. */
 fun PerdeColors.pitchColor(note: Int): Color {
     val t = ((note - 38) / 50f).coerceIn(0f, 1f)
@@ -319,4 +405,7 @@ fun colorsOf(id: ThemeId): PerdeColors = when (id) {
     ThemeId.Ocean -> Ocean
     ThemeId.Sakura -> Sakura
     ThemeId.Ember -> Ember
+    ThemeId.RainyWindow -> RainyWindow
+    ThemeId.Karakum -> Karakum
+    ThemeId.EnchantedForest -> EnchantedForest
 }

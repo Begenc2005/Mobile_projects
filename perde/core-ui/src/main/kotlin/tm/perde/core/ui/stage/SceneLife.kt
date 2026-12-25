@@ -66,7 +66,15 @@ internal class SceneLife(private val colors: PerdeColors, private val density: F
             }
             ThemeId.Ember -> embers(canvas, width, height, t, lively)
             ThemeId.NeonNight -> rain(canvas, width, height, t)
-            ThemeId.MinimalWhite -> Unit
+            ThemeId.Karakum -> {
+                shootingStars(canvas, width, height * 0.5f, t)
+                blownSand(canvas, width, height, t)
+            }
+            ThemeId.EnchantedForest -> {
+                motes(canvas, width, height, t, 30, 0.35f * lively, light)
+                fireflies(canvas, width, height, t, lively)
+            }
+            ThemeId.RainyWindow, ThemeId.MinimalWhite -> Unit
         }
     }
 
@@ -87,6 +95,35 @@ internal class SceneLife(private val colors: PerdeColors, private val density: F
             val y = wrap(noiseOf(i * 7 + 2) - t * 0.011f * depth) * h
             val twinkle = 0.45f + 0.55f * sin(t * (0.5f + depth) + i * 1.7f)
             sprite(canvas, Sprites.spark, x, y, (1.6f + 3.2f * depth) * density, alpha * depth * max(0f, twinkle), filter)
+        }
+    }
+
+    /** Grains that the wind carries low over the dunes. */
+    private fun blownSand(canvas: Canvas, w: Float, h: Float, t: Float) {
+        line.strokeWidth = 1f * density
+        for (i in 0 until 40) {
+            val pace = 0.05f + 0.07f * noiseOf(i * 3 + 1)
+            val x = wrap(noiseOf(i * 7) + t * pace) * 1.1f - 0.05f
+            val y = 0.70f + 0.21f * noiseOf(i * 5 + 2) + 0.010f * sin(t * 1.7f + i)
+            val gust = max(0f, sin(t * 0.5f - x * 5f + i % 3))
+            line.color = lerp(colors.glowHigh, colors.sceneLight, noiseOf(i)).copy(alpha = 0.34f * gust).toArgb()
+            canvas.drawLine(x * w, y * h, (x - 0.35f * pace) * w, (y + 0.004f) * h, line)
+        }
+    }
+
+    /** They wander, and each one lights up in its own time. */
+    private fun fireflies(canvas: Canvas, w: Float, h: Float, t: Float, lively: Float) {
+        for (i in 0 until 34) {
+            val a = noiseOf(i * 5) * 6.28f
+            val pace = 0.10f + 0.12f * noiseOf(i * 3 + 2)
+            val x = noiseOf(i * 7 + 1) + 0.045f * sin(t * pace + a) + 0.018f * sin(t * pace * 2.7f + a * 3f)
+            val y = 0.38f + 0.52f * noiseOf(i * 11 + 4) + 0.07f * cos(t * pace * 1.3f + a) + 0.02f * sin(t * pace * 3.1f + i)
+            val blink = max(0f, sin(t * (0.7f + 0.6f * noiseOf(i)) + a * 5f))
+            val bright = blink * blink * lively
+            if (bright < 0.02f) continue
+            val r = (5f + 6f * noiseOf(i * 13)) * density
+            sprite(canvas, Sprites.halo, x * w, y * h, r * 2.4f, 0.42f * bright, warm)
+            sprite(canvas, Sprites.spark, x * w, y * h, r, bright, if (i % 3 == 0) main else warm)
         }
     }
 

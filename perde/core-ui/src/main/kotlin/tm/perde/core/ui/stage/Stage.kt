@@ -2,14 +2,22 @@ package tm.perde.core.ui.stage
 
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -18,10 +26,17 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import tm.perde.core.midi.NoteNaming
 import tm.perde.core.ui.keyboard.KeyboardGeometry
 import tm.perde.core.ui.keyboard.KeyboardViewport
@@ -41,6 +56,7 @@ fun Stage(
 ) {
     val colors = LocalPerdeColors.current
     val density = LocalDensity.current.density
+    val scope = rememberCoroutineScope()
     val trusted = rememberRich(colors.id.name)
     val rich = remember(colors, trusted) { Scene.create(colors, density, trusted) }
     // Takes over on a phone that cannot keep up with the shader.
@@ -60,12 +76,7 @@ fun Stage(
     Spacer(
         modifier
             .clipToBounds()
-            .pointerInput(viewport) {
-                detectTransformGestures { centroid, pan, zoom, _ ->
-                    viewport.scrollBy(-pan.x / size.width * viewport.visibleWhites)
-                    if (zoom != 1f) viewport.zoomBy(zoom, centroid.x / size.width)
-                }
-            }
+            .pointerInput(viewport) { slide(viewport, scope) }
             .drawWithCache {
                 val painter = StagePainter(colors, size.width, size.height, density, naming)
                 onDrawBehind {
@@ -84,6 +95,50 @@ fun Stage(
                 }
             },
     )
+}
+
+/** Drags and pinches the keyboard. Let go in motion, it rolls on and comes to rest by itself. */
+private suspend fun PointerInputScope.slide(viewport: KeyboardViewport, scope: CoroutineScope) {
+    var rolling: Job? = null
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        rolling?.cancel()
+        val speed = VelocityTracker()
+        speed.addPosition(down.uptimeMillis, down.position)
+        var moving = false
+        var dragged = 0f
+        var pinched = 1f
+        do {
+            val event = awaitPointerEvent()
+            if (event.changes.any { it.isConsumed }) return@awaitEachGesture
+            val pan = event.calculatePan().x
+            val zoom = event.calculateZoom()
+            if (!moving) {
+                dragged += pan
+                pinched *= zoom
+                moving = abs(dragged) > viewConfiguration.touchSlop ||
+                    abs(1 - pinched) * size.width / 4 > viewConfiguration.touchSlop
+            }
+            if (moving) {
+                viewport.scrollBy(-pan / size.width * viewport.visibleWhites)
+                if (zoom != 1f) viewport.zoomBy(zoom, event.calculateCentroid(useCurrent = false).x / size.width)
+                for (change in event.changes) if (change.positionChanged()) change.consume()
+            }
+            val only = event.changes.singleOrNull()
+            if (only != null) speed.addPosition(only.uptimeMillis, only.position) else speed.resetTracking()
+        } while (event.changes.any { it.pressed })
+        val leaving = speed.calculateVelocity().x
+        if (!moving || abs(leaving) < 120 * density) return@awaitEachGesture
+        rolling = scope.launch {
+            var before = 0f
+            AnimationState(0f, initialVelocity = leaving).animateDecay(exponentialDecay(frictionMultiplier = 1.4f)) {
+                val from = viewport.firstWhite
+                viewport.scrollBy(-(value - before) / size.width * viewport.visibleWhites)
+                if (viewport.firstWhite == from && value != before) cancelAnimation() // the last key
+                before = value
+            }
+        }
+    }
 }
 
 private const val SIMPLE_BELOW = 0.5f

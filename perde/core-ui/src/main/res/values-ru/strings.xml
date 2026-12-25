@@ -9,4 +9,7 @@
     <string name="theme_neon_night">Ночной город</string>
     <string name="theme_classic_wood">При свечах</string>
     <string name="theme_minimal_white">Акварель</string>
+    <string name="theme_rainy_window">Дождь за окном</string>
+    <string name="theme_karakum">Ночь в Каракумах</string>
+    <string name="theme_enchanted_forest">Волшебный лес</string>
 </resources>

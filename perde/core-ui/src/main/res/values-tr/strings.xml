@@ -9,4 +9,7 @@
     <string name="theme_neon_night">Gece Şehri</string>
     <string name="theme_classic_wood">Mum Işığı</string>
     <string name="theme_minimal_white">Suluboya</string>
+    <string name="theme_rainy_window">Yağmurlu Pencere</string>
+    <string name="theme_karakum">Karakum Gecesi</string>
+    <string name="theme_enchanted_forest">Büyülü Orman</string>
 </resources>

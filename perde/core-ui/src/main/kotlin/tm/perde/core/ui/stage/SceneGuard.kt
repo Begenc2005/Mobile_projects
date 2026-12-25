@@ -39,7 +39,7 @@ internal class SceneGuard(private val store: SharedPreferences) {
         private const val MAX_STRIKES = 2
 
         /** Counts up whenever the shaders change, so that every scene gets a new chance. */
-        private const val EDITION = 1
+        private const val EDITION = 2
 
         @Volatile
         private var shared: SceneGuard? = null

@@ -100,6 +100,7 @@ class PlayScreenTest {
     private val running = PlayUiState(turkish, audio = AudioState.Running)
 
     private fun arpeggio() {
+        compose.onRoot().captureToImage() // the first picture tells the smoke where the keys are
         for ((i, note) in listOf(48, 55, 60, 64, 67, 72, 76, 79).withIndex()) {
             stage.noteOn(note, 0.5f + 0.06f * i)
             animate(0.16f)
@@ -146,6 +147,18 @@ class PlayScreenTest {
 
     @Test
     @Config(qualifiers = "tr-rTR-$PHONE")
+    fun rainyWindow() = theme(ThemeId.RainyWindow)
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun karakum() = theme(ThemeId.Karakum)
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun enchantedForest() = theme(ThemeId.EnchantedForest)
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
     fun minimalWhite() = theme(ThemeId.MinimalWhite)
 
     private fun theme(id: ThemeId, suffix: String = "") {
@@ -185,6 +198,18 @@ class PlayScreenTest {
     @Test
     @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")
     fun classicWoodWithoutShaders() = theme(ThemeId.ClassicWood, "-painted")
+
+    @Test
+    @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")
+    fun rainyWindowWithoutShaders() = theme(ThemeId.RainyWindow, "-painted")
+
+    @Test
+    @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")
+    fun karakumWithoutShaders() = theme(ThemeId.Karakum, "-painted")
+
+    @Test
+    @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")
+    fun enchantedForestWithoutShaders() = theme(ThemeId.EnchantedForest, "-painted")
 
     @Test
     @Config(sdk = [31], qualifiers = "en-rUS-$PHONE")

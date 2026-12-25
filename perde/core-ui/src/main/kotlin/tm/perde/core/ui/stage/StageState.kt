@@ -41,6 +41,14 @@ internal enum class SparkMotion(
     Neon(0.95f, 0.5f, 0.0f, 1.1f, 0f, 0.8f, 1.0f),
     Dust(0.34f, 1.5f, 0.10f, 0.9f, 0.3f, 1.7f, 0.9f),
     Ink(0.60f, 1.9f, 1.25f, 0.2f, 0f, 0.95f, 0.7f),
+    Firefly(0.24f, 1.5f, -0.03f, 0.7f, 1.3f, 2.3f, 0.7f),
+    Drop(0.72f, 1.7f, 1.70f, 0.1f, 0f, 0.85f, 1.0f),
+    Sand(0.52f, 1.6f, 0.75f, 0.7f, 0.7f, 1.3f, 1.4f),
+}
+
+/** Moves the smoke above the keys; returns whether there is any. The painter knows where it is. */
+internal fun interface Stirring {
+    fun step(stage: StageState, seconds: Float): Boolean
 }
 
 /**
@@ -78,6 +86,8 @@ class StageState {
     /** Ribbons rise from the keys in free play and are off while notes fall in a song. */
     var ribbonsRise = true
     var pedalDown = false
+
+    internal var stirring: Stirring? = null
 
     /** Called when something starts to move while the frame loop is idle. */
     var wake: () -> Unit = {}
@@ -122,8 +132,8 @@ class StageState {
     val particleSize = FloatArray(PARTICLES)
     /** A random phase, for turning and swaying. */
     val particleSpin = FloatArray(PARTICLES)
-    private val particleVx = FloatArray(PARTICLES)
-    private val particleVy = FloatArray(PARTICLES)
+    val particleVx = FloatArray(PARTICLES)
+    val particleVy = FloatArray(PARTICLES)
     private val particleAge = FloatArray(PARTICLES)
     private var nextParticle = 0
     private val random = Random(7)
@@ -264,6 +274,7 @@ class StageState {
             particleX[i] += (particleVx[i] + motion.sway * sin(time * 2.6f + particleSpin[i])) * dt
             particleY[i] += particleVy[i] * dt
         }
+        if (stirring?.step(this, dt) == true) alive = true
         frame++
         if (alive) lastTouch = time
         idle = !alive
@@ -284,6 +295,8 @@ class StageState {
             input.hits[i * 3 + 2] = if (live) hitStrength[i] else 0f
         }
     }
+
+    fun isHeld(key: Int): Boolean = holders[key] > 0
 
     fun strengthOf(key: Int): Float = strength[key]
 

@@ -9,4 +9,7 @@
     <string name="theme_neon_night">Night City</string>
     <string name="theme_classic_wood">Candlelight</string>
     <string name="theme_minimal_white">Watercolour</string>
+    <string name="theme_rainy_window">Rainy Window</string>
+    <string name="theme_karakum">Karakum Night</string>
+    <string name="theme_enchanted_forest">Enchanted Forest</string>
 </resources>
