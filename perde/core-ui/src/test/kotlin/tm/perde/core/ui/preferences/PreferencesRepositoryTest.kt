@@ -51,8 +51,8 @@ class PreferencesRepositoryTest {
     fun `choices are stored and tuning stays in range`() = runTest {
         val repository = repository()
         val wanted = PlayerPreferences(
-            NoteNaming.Off, 442, TouchCurve.Firm, ThemeId.Cosmic, InstrumentId.Strings,
-            SoundSettings(ReverbSpace.Room, 0.5f, 0.1f, 0.2f, 0.4f, 0.35f, 0.9f, 1f, -2f, 3f),
+            NoteNaming.Off, 442, TouchCurve.Firm, ThemeId.Cosmic, InstrumentId.Strings, InstrumentId.Harp,
+            SoundSettings(ReverbSpace.Room, 0.5f, 0.1f, 0.2f, 0.4f, 0.35f, 0.9f, 1f, -2f, 3f, 0.3f, 0.4f, 6f, 0.5f, 0.8f),
             KeyboardLayout.Duet, -5, sustainOn = false, reduceMotion = true, bpm = 120, beatsPerBar = 3,
             groove = Groove.Bossa, drumLevel = 0.25f, scale = Scale.Hijaz, scaleRoot = 9, scaleOnly = true,
             chord = OneFingerChord.Fitting, vibrate = true, dailyGoal = 40,

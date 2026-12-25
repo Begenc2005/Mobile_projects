@@ -68,11 +68,28 @@ def denoise(x, rate, depth_db=14):
     return out
 
 
+def out_of_tune(x, rate, key):
+    """How many cents a recording is sharp of its key, from the partial nearest to a fundamental."""
+    m = x.mean(axis=1)[int(0.05 * rate):][:rate]
+    n = 1 << 18
+    size = np.abs(np.fft.rfft(m * np.hanning(len(m)), n))
+    f = np.fft.rfftfreq(n, 1 / rate)
+    best = (0, 0)
+    for octave in (0, 1):  # deep notes hardly have a fundamental
+        want = 440 * 2 ** ((key + 12 * octave - 69) / 12)
+        near = np.nonzero((f > want * 2 ** (-0.95 / 12)) & (f < want * 2 ** (0.95 / 12)))[0]
+        i = near[np.argmax(size[near])]
+        best = max(best, (size[i], 1200 * np.log2(f[i] / want)))
+    return best[1]
+
+
 def prepare(job):
     """One recorded note, trimmed to its onset, with measurements to balance it by."""
     key, layer, path, o = job
     rate = rate_of(key)
     x = read(path, rate)
+    if o.get('loops'):
+        x = o['loops'](path, x, rate, key)
     if o.get('denoise'):
         x = denoise(x, rate)
     if o.get('felt'):
@@ -90,7 +107,7 @@ def prepare(job):
     middle, side = x.mean(axis=1), (x[:, 0] - x[:, 1]) * 0.5 * width
     x = np.stack([middle + side, middle - side], axis=1)
 
-    seconds = float(np.interp(key, *LENGTHS)) * (0.8 if layer == 0 else 1.0) * o.get('length', 1.0)
+    seconds = float(np.interp(key, *o.get('lengths', LENGTHS))) * (0.8 if layer == 0 else 1.0) * o.get('length', 1.0)
     window = int(0.1 * rate)
     level = np.sqrt((x[:len(x) // window * window] ** 2).reshape(-1, window * 2).mean(axis=1))
     faint = np.nonzero(level < level.max() * 10 ** (-60 / 20))[0]
@@ -105,7 +122,8 @@ def prepare(job):
     # Half the phones have one speaker: judge a note by how it sounds there as well.
     loud = np.sqrt((head ** 2).mean() * 0.4 + (head.mean(axis=1) ** 2).mean() * 0.6)
     high = sosfilt(butter(1, 1800, 'high', fs=rate, output='sos'), head, axis=0)
-    return key, layer, rate, x, loud, db(np.sqrt((high ** 2).mean())) - db(loud)
+    cents = -out_of_tune(x, rate, key) if o.get('tune') else o.get('cents', 0)
+    return key, layer, rate, x, loud, db(np.sqrt((high ** 2).mean())) - db(loud), int(round(cents))
 
 
 def damper(job):
@@ -139,7 +157,7 @@ def build(name, credit, notes, dampers, velocities, out, **o):
         released = list(pool.map(damper, [(k, p, o) for k, p in sorted(dampers)], chunksize=4))
     layers = sorted({n[1] for n in loaded})
     # Every key follows one smooth loudness curve; a little of its own character stays.
-    target = {id(n): float(np.interp(n[0], *CURVE)) for n in loaded}
+    target = {id(n): float(np.interp(n[0], *o.get('curve', CURVE))) for n in loaded}
     bright = {}
     for layer in layers:
         mine = [n for n in loaded if n[1] == layer]
@@ -159,7 +177,7 @@ def build(name, credit, notes, dampers, velocities, out, **o):
     scale = min(1.0, 0.97 / top)
     print(f'  headroom scale {scale:.2f}, {sum(len(n[3]) / n[2] for n in loaded):.0f} s of audio')
 
-    items = [(f'{n[0]}v{n[1]}', n[3] * g * scale, n[2], n[0], o.get('quality', 3.2), o.get('cents', 0))
+    items = [(f'{n[0]}v{n[1]}', n[3] * g * scale, n[2], n[0], o.get('quality', 3.2), n[6])
              for n, g in zip(loaded, gains)]
     for key, x in released:
         level = -22 + np.interp(key, [21, 60, 100], [-19, -25, -31]) + o.get('damper', 0)
@@ -181,7 +199,9 @@ def build(name, credit, notes, dampers, velocities, out, **o):
             k = min(max(key, 21), 108)
             dim = (bright[layer - 1, k] - here) / 2 if layer else -o.get('dim', SOFT_DECIBELS)
             shine = (bright[layer + 1, k] - here) / 2 if layer + 1 in layers else o.get('shine', 1.5)
-            for a, b, release in ((low, min(high, 89), 0.40 - 0.0020 * key), (max(low, 90), high, 3.0)):
+            damped = o.get('release')
+            for a, b, release in ([(low, high, damped)] if damped else
+                                  [(low, min(high, 89), 0.40 - 0.0020 * key), (max(low, 90), high, 3.0)]):
                 if a <= b:
                     zones.append([
                         (G['keyRange'], a | b << 8), (G['velRange'], lo | hi << 8),

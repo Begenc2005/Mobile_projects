@@ -6,3 +6,4 @@ build/
 local.properties
 *.iml
 *.jks
+__pycache__/

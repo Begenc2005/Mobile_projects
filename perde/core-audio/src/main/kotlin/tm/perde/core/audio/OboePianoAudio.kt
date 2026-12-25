@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,6 +51,11 @@ internal class OboePianoAudio @Inject constructor(
     private val _loading = MutableStateFlow(0f)
     override val loading: StateFlow<Float> = _loading.asStateFlow()
     private var wantedInstrument: InstrumentId? = null
+    private var wantedLayer: InstrumentId? = null
+    private var loads = 0
+    private val drums = scope.async(Dispatchers.IO) {
+        NativePiano.loadDrums(context.assets, "instruments/drums.sf3")
+    }
 
     private val listeners = CopyOnWriteArrayList<PlayerListener>()
     private val midi = MidiInput(context, scope, ::onMidi)
@@ -87,6 +93,7 @@ internal class OboePianoAudio @Inject constructor(
         _state.value = AudioState.Starting
         streamJob = scope.launch {
             withContext(control) { applyDeviceDefaults() }
+            drums.await()
             while (isActive) {
                 // tune() also reopens a stream that was lost to a device change.
                 val running = withContext(control) {
@@ -211,21 +218,31 @@ internal class OboePianoAudio @Inject constructor(
     override fun setInstrument(id: InstrumentId) {
         if (wantedInstrument == id) return
         wantedInstrument = id
+        load(id, layer = false) { wantedInstrument == id }
+    }
+
+    override fun setLayer(id: InstrumentId?) {
+        if (wantedLayer == id) return
+        wantedLayer = id
+        if (id == null) NativePiano.clearLayer() else load(id, layer = true) { wantedLayer == id }
+    }
+
+    /** Instruments can be played while they load; [_loading] follows whatever is still missing. */
+    private fun load(id: InstrumentId, layer: Boolean, wanted: () -> Boolean) {
         _loading.value = 0f
+        loads++
         scope.launch {
             val progress = launch {
                 while (isActive) {
                     delay(80)
-                    if (wantedInstrument == id) {
-                        _loading.value = NativePiano.loadProgress().coerceAtMost(0.99f)
-                    }
+                    if (wanted()) _loading.value = NativePiano.loadProgress().coerceAtMost(0.99f)
                 }
             }
             withContext(Dispatchers.IO) {
-                NativePiano.loadAsset(context.assets, "instruments/${id.file}.sf3", id.gain)
+                NativePiano.loadAsset(context.assets, "instruments/${id.file}.sf3", id.gain, layer)
             }
             progress.cancel()
-            if (wantedInstrument == id) _loading.value = 1f
+            if (--loads == 0) _loading.value = 1f
         }
     }
 
@@ -253,6 +270,11 @@ internal class OboePianoAudio @Inject constructor(
         Triple(NativePiano.EQ_BAND, 2, s.treble),
         Triple(NativePiano.SUSTAIN_LEVEL, 0, s.sustain),
         Triple(NativePiano.RESONANCE_AMOUNT, 0, s.resonance),
+        Triple(NativePiano.WARMTH, 0, s.warmth),
+        Triple(NativePiano.TREMOLO, 0, s.tremolo),
+        Triple(NativePiano.TREMOLO_RATE, 0, s.tremoloRate),
+        Triple(NativePiano.SHIMMER, 0, s.shimmer),
+        Triple(NativePiano.LAYER_LEVEL, 0, s.layerLevel),
     )
 
     override fun setSound(settings: SoundSettings) {

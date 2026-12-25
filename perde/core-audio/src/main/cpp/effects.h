@@ -306,6 +306,100 @@ private:
     std::array<DelayLine, 2> mLines;
 };
 
+/** Moves the sound from side to side and back, as the case of an old electric piano does. */
+class Tremolo {
+public:
+    void prepare(float rate) noexcept {
+        mRate = rate;
+        mPhase = 0.0f;
+    }
+    void setRate(float hz) noexcept { mHz = std::clamp(hz, 0.2f, 12.0f); }
+    void process(float* left, float* right, int frames, float depth) noexcept {
+        const float step = mHz / mRate;
+        for (int f = 0; f < frames; ++f) {
+            mPhase += step;
+            if (mPhase >= 1.0f) mPhase -= 1.0f;
+            const float x = mPhase < 0.5f ? 4.0f * mPhase - 1.0f : 3.0f - 4.0f * mPhase;
+            const float s = depth * 0.62f * x * (1.5f - 0.5f * x * x);
+            left[f] *= 1.0f + s - 0.18f * depth;
+            right[f] *= 1.0f - s - 0.18f * depth;
+        }
+    }
+
+private:
+    float mRate{48000.0f}, mHz{4.5f}, mPhase{0.0f};
+};
+
+/** Rounds the peaks, thickens what is below them and takes the edge off the top. */
+class Warmth {
+public:
+    void prepare(float rate) noexcept {
+        mCut = 1.0f - std::exp(-6.2831853f * 5200.0f / rate);
+        mBlock = 1.0f - std::exp(-6.2831853f * 12.0f / rate);
+        mLow[0] = mLow[1] = mStill[0] = mStill[1] = 0.0f;
+    }
+    void process(float* left, float* right, int frames, float amount) noexcept {
+        run(0, left, frames, amount);
+        run(1, right, frames, amount);
+    }
+
+private:
+    void run(size_t c, float* x, int frames, float amount) noexcept {
+        const float drive = 1.0f + 5.0f * amount;
+        const float back = 1.0f / (1.0f + 3.0f * amount);
+        for (int f = 0; f < frames; ++f) {
+            // Slightly lopsided, for the even overtones that make it sound warm and not harsh.
+            const float in = x[f] * drive + 0.12f * amount;
+            const float bent = in / (1.0f + std::fabs(in));
+            mStill[c] += (bent - mStill[c]) * mBlock;
+            const float y = (bent - mStill[c]) * back * 1.35f;
+            mLow[c] += (y - mLow[c]) * mCut;
+            const float soft = y + (mLow[c] - y) * 0.6f * amount;
+            x[f] += (soft - x[f]) * std::min(1.0f, amount * 4.0f);
+        }
+    }
+    float mCut{0.4f}, mBlock{0.001f};
+    float mLow[2]{}, mStill[2]{};
+};
+
+/**
+ * What goes into the reverberation an octave higher: two short windows run over the sound at
+ * double speed and take turns, so that neither is heard when it jumps back.
+ */
+class OctaveUp {
+public:
+    void prepare(float rate) {
+        mWindow = std::floor(0.085f * rate);
+        for (auto& line : mLines) line.allocate(static_cast<size_t>(mWindow) + 16);
+        mPhase = 0.0f;
+        mCut = 1.0f - std::exp(-6.2831853f * 420.0f / rate);
+        mLow[0] = mLow[1] = 0.0f;
+    }
+    /** Adds the octave of (inL, inR) to (outL, outR). */
+    void process(const float* inL, const float* inR, float* outL, float* outR, int frames, float amount) noexcept {
+        for (int f = 0; f < frames; ++f) {
+            const float in[2] = {inL[f], inR[f]};
+            mPhase += 1.0f / mWindow;
+            if (mPhase >= 1.0f) mPhase -= 1.0f;
+            const float other = mPhase < 0.5f ? mPhase + 0.5f : mPhase - 0.5f;
+            const float g = mPhase < 0.5f ? 2.0f * mPhase : 2.0f - 2.0f * mPhase;  // triangles that add up to one
+            float* out[2] = {outL, outR};
+            for (size_t c = 0; c < 2; ++c) {
+                mLow[c] += (in[c] - mLow[c]) * mCut;
+                mLines[c].write(in[c] - 0.8f * mLow[c]);
+                const float a = mLines[c].readBetween(1.0f + (1.0f - mPhase) * mWindow);
+                const float b = mLines[c].readBetween(1.0f + (1.0f - other) * mWindow);
+                out[1 - c][f] += amount * (a * g + b * (1.0f - g));
+            }
+        }
+    }
+
+private:
+    float mWindow{4000.0f}, mPhase{0.0f}, mCut{0.05f};
+    float mLow[2]{};
+    std::array<DelayLine, 2> mLines;
+};
+
 /** Ping-pong echo with a darkening feedback path. */
 class Echo {
 public:

@@ -3,7 +3,7 @@
 
     python3 build.py FluidR3_GM.sf2 MuseScore_General_Full.sf3 OUT_DIR
 
-The acoustic pianos are made by pianos.py. Needs numpy and ffmpeg.
+The acoustic pianos are made by pianos.py, plucked and struck instruments by world.py. Needs numpy and ffmpeg.
 """
 import os
 import subprocess
@@ -78,12 +78,12 @@ def main():
     f = 'FluidR3 GM, Frank Wen, MIT'
     m = 'MuseScore General, S. Christian Collins, Frank Wen and others, MIT'
     jobs = [
-        (muse, 0, 4, 'Electric Piano', m, 'electric_piano'),
         (muse, 0, 6, 'Harpsichord', m, 'harpsichord'),
         (muse, 0, 16, 'Jazz Organ', m, 'jazz_organ'), (muse, 0, 19, 'Church Organ', m, 'church_organ'),
-        (fluid, 0, 49, 'Strings', f, 'strings'), (muse, 0, 52, 'Choir', m, 'choir'),
+        (muse, 0, 52, 'Choir', m, 'choir'),
         (fluid, 0, 89, 'Warm Pad', f, 'warm_pad'), (muse, 0, 10, 'Music Box', m, 'music_box'),
-        (muse, 0, 11, 'Vibraphone', m, 'vibraphone'),
+        (muse, 0, 8, 'Celesta', m, 'celesta'), (muse, 0, 15, 'Dulcimer', m, 'dulcimer'),
+        (muse, 0, 21, 'Accordion', m, 'accordion'),
     ]
     for path, bank, program, name, credit, file in jobs:
         cut(path, bank, program, name, credit, os.path.join(out, file + '.sf3'), quality=3)

@@ -349,10 +349,24 @@ class PlayScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Keçe Piyano").performScrollTo().performClick()
         assertEquals(InstrumentId.Felt, chosen.instrument)
+        compose.onNodeWithText("Tuşlular").performScrollTo().performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("Klavsen").performScrollTo().performClick()
         assertEquals(InstrumentId.Harpsichord, chosen.instrument)
-        compose.onNodeWithText("Gerçek piyanolar").performScrollTo()
+        // The second place takes another instrument and leaves the first alone.
+        compose.onNodeWithText("İkinci ses").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Arp").performScrollTo().performClick()
+        assertEquals(InstrumentId.Harpsichord, chosen.instrument)
+        assertEquals(InstrumentId.Harp, chosen.layer)
+        compose.onNodeWithText("İkinci ses").performScrollTo()
         screenshot("panel-instruments")
+        compose.onNodeWithText("Hazır sesler").performScrollTo()
+        compose.onNodeWithText("Rüya").performScrollTo().performClick()
+        assertEquals(SoundPreset.Dream.instrument, chosen.instrument)
+        assertEquals(SoundPreset.Dream.layer, chosen.layer)
+        assertEquals(true, SoundPreset.Dream.matches(chosen))
+        screenshot("panel-presets")
     }
 
     @Test

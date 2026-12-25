@@ -53,6 +53,14 @@ public:
         mInstrument.store(instrument, std::memory_order_release);
     }
 
+    /** A second instrument that sounds with the first; null for none. */
+    void setLayer(const Instrument* instrument) noexcept {
+        mLayer.store(instrument, std::memory_order_release);
+    }
+
+    /** Replaces the synthesized drums. Only while no render() can run. */
+    void setDrums(const Instrument& kit) { mRhythm.setKit(kit); }
+
     /** Audio thread. Writes interleaved stereo. No allocation, locks, logging or system calls. */
     void render(float* interleaved, int frames, int64_t nowNanos) noexcept;
 
@@ -78,6 +86,7 @@ private:
         PianoVoice synth;
         SampleVoice sampled;
         bool active{false}, usesSamples{false};
+        bool layer{false};
         bool keyDown{false}, damped{false}, fading{false}, sostenuto{false};
         int note{0}, channel{0};
         uint32_t serial{0};
@@ -92,6 +101,8 @@ private:
     void accept(const EngineEvent& event, int64_t nowNanos) noexcept;
     void handle(const EngineEvent& event, int64_t nowNanos) noexcept;
     void noteOn(int note, float velocity, int channel) noexcept;
+    /** Without samples to play, a layer stays silent and the main instrument is synthesized. */
+    void strike(const Instrument* instrument, bool layer, int note, float velocity, int channel) noexcept;
     void noteOff(int note, int channel) noexcept;
     bool heldByPedal(const Voice& voice) const noexcept;
     void dampIfFree(Voice& voice) noexcept;
@@ -107,6 +118,9 @@ private:
     SpscQueue<EngineEvent, 1024> mMidiQueue;
     std::atomic<const Instrument*> mInstrument{nullptr};
     const Instrument* mCurrent{nullptr};
+    std::atomic<const Instrument*> mLayer{nullptr};
+    const Instrument* mCurrentLayer{nullptr};
+    float mLayerLevel{0.6f};
     std::array<Voice, kSlots> mVoices;
     std::array<Pedals, kChannels> mPedals;
     std::array<float, kChannels> mChannelGain{1.0f, 1.0f};
@@ -124,10 +138,13 @@ private:
     Reverb mReverb;
     Chorus mChorus;
     Echo mEcho;
+    Tremolo mTremolo;
+    Warmth mWarmth;
+    OctaveUp mOctave;
     Equalizer mEqualizer;
     RhythmSection mRhythm;
     Limiter mLimiter;
-    Smoothed mGain{1.0f, 1.0f}, mWet{0.22f, 0.22f}, mChorusDepth, mEchoWet;
+    Smoothed mGain{1.0f, 1.0f}, mWet{0.22f, 0.22f}, mChorusDepth, mEchoWet, mWarm, mSway, mGlow;
 
     float mSampleRate{48000.0f};
     float mA4{440.0f};

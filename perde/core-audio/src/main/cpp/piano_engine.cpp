@@ -30,6 +30,9 @@ void PianoEngine::prepare(float sampleRate) {
     mReverb.prepare(sampleRate);
     mChorus.prepare(sampleRate);
     mEcho.prepare(sampleRate);
+    mTremolo.prepare(sampleRate);
+    mWarmth.prepare(sampleRate);
+    mOctave.prepare(sampleRate);
     mEqualizer.prepare(sampleRate);
     mRhythm.prepare(sampleRate);
     mLimiter.prepare(sampleRate);
@@ -46,7 +49,7 @@ void PianoEngine::prepare(float sampleRate) {
     }
     while (mMidiQueue.tryPop(event)) {
     }
-    for (Smoothed* s : {&mGain, &mWet, &mChorusDepth, &mEchoWet}) s->now = s->target;
+    for (Smoothed* s : {&mGain, &mWet, &mChorusDepth, &mEchoWet, &mWarm, &mSway, &mGlow}) s->now = s->target;
     mRingCoef = ringCoef();
     updateResonance();
     mActiveVoices.store(0, std::memory_order_relaxed);
@@ -202,6 +205,21 @@ void PianoEngine::handle(const EngineEvent& event, int64_t nowNanos) noexcept {
             mResonanceAmount = std::clamp(event.value, 0.0f, 1.0f);
             updateResonance();
             break;
+        case EventType::LayerLevel:
+            mLayerLevel = std::clamp(event.value, 0.0f, 1.0f);
+            break;
+        case EventType::Warmth:
+            mWarm.target = std::clamp(event.value, 0.0f, 1.0f);
+            break;
+        case EventType::Tremolo:
+            mSway.target = std::clamp(event.value, 0.0f, 1.0f);
+            break;
+        case EventType::TremoloRate:
+            mTremolo.setRate(event.value);
+            break;
+        case EventType::Shimmer:
+            mGlow.target = std::clamp(event.value, 0.0f, 1.0f);
+            break;
     }
 }
 
@@ -294,15 +312,22 @@ void PianoEngine::noteOn(int note, float velocity, int channel) noexcept {
             ++sounding;
         }
     }
-    if (sounding >= kPolyphony) stealOne();
+    const bool layered = mCurrentLayer != nullptr && mLayerLevel > 0.005f;
+    for (int room = kPolyphony - (layered ? 1 : 0); sounding >= room; --sounding) stealOne();
 
     const bool soft = mPedals[static_cast<size_t>(channel)].soft;
     const float v = soft ? velocity * 0.62f : velocity;
+    strike(mCurrent, false, note, v, channel);
+    if (layered) strike(mCurrentLayer, true, note, v, channel);
+}
+
+void PianoEngine::strike(const Instrument* instrument, bool layer, int note, float v, int channel) noexcept {
     Voice& voice = claimSlot();
-    voice.usesSamples = mCurrent != nullptr &&
-                        voice.sampled.start(*mCurrent, note, v, mA4, mSampleRate);
+    voice.usesSamples = instrument != nullptr && voice.sampled.start(*instrument, note, v, mA4, mSampleRate);
+    if (!voice.usesSamples && layer) return;
     if (!voice.usesSamples) voice.synth.start(note, v, mA4, mSampleRate, mSerial + 1);
     voice.active = true;
+    voice.layer = layer;
     voice.keyDown = true;
     voice.damped = voice.fading = voice.sostenuto = false;
     voice.note = note;
@@ -311,7 +336,7 @@ void PianoEngine::noteOn(int note, float velocity, int channel) noexcept {
     voice.level = v;
     voice.fade = voice.ring = 1.0f;
     voice.fadeStep = 0.0f;
-    voice.gain = mChannelGain[static_cast<size_t>(channel)];
+    voice.gain = mChannelGain[static_cast<size_t>(channel)] * (layer ? mLayerLevel : 1.0f);
     voice.lastLeft = voice.lastRight = 0.0f;
 }
 
@@ -370,12 +395,27 @@ void PianoEngine::renderBlock(float* out, int n) noexcept {
 
     mStrings.process(left, right, n);
     const float glide = 1.0f - std::exp(-static_cast<float>(n) / (0.02f * mSampleRate));
+    const float warm = mWarm.next(glide);
+    if (warm > 0.001f) mWarmth.process(left, right, n, warm);
+    const float sway = mSway.next(glide);
+    if (sway > 0.001f) mTremolo.process(left, right, n, sway);
     const float chorus = mChorusDepth.next(glide);
     if (chorus > 0.001f) mChorus.process(left, right, n, chorus);
     const float echo = mEchoWet.next(glide);
     if (echo > 0.001f) mEcho.process(left, right, n, echo);
     const float wet = mWet.next(glide) * 0.62f;
-    if (wet > 0.001f) mReverb.process(left, right, left, right, n, wet);
+    const float glow = mGlow.next(glide);
+    if (glow > 0.001f) {
+        // The octave only ever reaches the room, never the direct sound.
+        alignas(32) float roomL[kMaxBlock];
+        alignas(32) float roomR[kMaxBlock];
+        std::copy(left, left + n, roomL);
+        std::copy(right, right + n, roomR);
+        mOctave.process(left, right, roomL, roomR, n, 1.5f * glow);
+        mReverb.process(roomL, roomR, left, right, n, std::max(wet, 0.28f * glow));
+    } else if (wet > 0.001f) {
+        mReverb.process(left, right, left, right, n, wet);
+    }
     mEqualizer.process(left, right, n);
 
     const float from = mGain.now;
@@ -400,6 +440,7 @@ void PianoEngine::renderBlock(float* out, int n) noexcept {
 void PianoEngine::render(float* interleaved, int frames, int64_t nowNanos) noexcept {
     const ScopedFlushDenormals flushDenormals;
     mCurrent = mInstrument.load(std::memory_order_acquire);
+    mCurrentLayer = mLayer.load(std::memory_order_acquire);
 
     // Callbacks arrive with jitter. Following their average keeps scheduled notes evenly spaced.
     const double nanosPerFrame = 1.0e9 / static_cast<double>(mSampleRate);

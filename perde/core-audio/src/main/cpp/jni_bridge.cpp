@@ -88,10 +88,20 @@ JNIEXPORT void JNICALL Java_tm_perde_core_audio_NativePiano_postMidi(JNIEnv*, jo
 }
 
 JNIEXPORT jstring JNICALL Java_tm_perde_core_audio_NativePiano_loadAsset(
-        JNIEnv* env, jobject, jobject assets, jstring path, jfloat gain) {
-    const std::string error =
-            synth().loader.loadAsset(AAssetManager_fromJava(env, assets), text(env, path), gain);
+        JNIEnv* env, jobject, jobject assets, jstring path, jfloat gain, jboolean layer) {
+    using Slot = perde::InstrumentLoader::Slot;
+    const std::string error = synth().loader.loadAsset(AAssetManager_fromJava(env, assets), text(env, path), gain,
+                                                       layer ? Slot::Layer : Slot::Main);
     return error.empty() ? nullptr : env->NewStringUTF(error.c_str());
+}
+
+JNIEXPORT void JNICALL Java_tm_perde_core_audio_NativePiano_clearLayer(JNIEnv*, jobject) {
+    synth().loader.clearLayer();
+}
+
+JNIEXPORT void JNICALL Java_tm_perde_core_audio_NativePiano_loadDrums(JNIEnv* env, jobject, jobject assets,
+                                                                      jstring path) {
+    synth().loader.loadDrums(AAssetManager_fromJava(env, assets), text(env, path));
 }
 
 JNIEXPORT jstring JNICALL Java_tm_perde_core_audio_NativePiano_loadFile(JNIEnv* env, jobject,
@@ -110,7 +120,8 @@ JNIEXPORT jboolean JNICALL Java_tm_perde_core_audio_NativePiano_renderWav(
         jfloatArray settingValues, jlongArray settingTimes, jintArray types, jintArray notes,
         jfloatArray values, jlongArray times) {
     const auto use = synth().loader.use();
-    return perde::renderToWav(text(env, path), use->instrument,
+    const auto layer = synth().loader.use(perde::InstrumentLoader::Slot::Layer);
+    return perde::renderToWav(text(env, path), use->instrument, layer->instrument,
                               events(env, settingTypes, settingNotes, settingValues, settingTimes),
                               events(env, types, notes, values, times))
                    ? JNI_TRUE

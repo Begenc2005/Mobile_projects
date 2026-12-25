@@ -4,22 +4,42 @@
 #include <cstdint>
 #include <vector>
 
+#include "instrument.h"
+
 namespace perde {
 
 enum class Drum { Kick, Snare, Closed, Open, Ride, Clap, Rim, Shaker, Dum, Tek, Count };
 
-/** The sounds of the rhythm section, synthesized once so that playing them is only a mix. */
+/**
+ * The sounds of the rhythm section: recordings when there are some, otherwise synthesized once so
+ * that playing them is only a mix.
+ */
 class DrumKit {
 public:
     /** Allocates; not for the audio thread. */
     void prepare(float sampleRate);
-    const std::vector<float>& sound(Drum drum) const noexcept {
-        return mSounds[static_cast<size_t>(drum)];
+    /** Takes over a decoded kit whose keys are drum * 4 + take. Allocates. */
+    void record(const Instrument& kit);
+    /** One of the takes of a drum, so that a run of strokes does not sound like a machine. */
+    const std::vector<float>& sound(Drum drum, uint32_t turn = 0) const noexcept {
+        const auto& takes = mSounds[static_cast<size_t>(drum)];
+        const auto count = static_cast<uint32_t>(mTakes[static_cast<size_t>(drum)]);
+        return takes[count > 1 ? turn % count : 0];
     }
 
 private:
     float mRate{0.0f};
-    std::array<std::vector<float>, static_cast<size_t>(Drum::Count)> mSounds;
+    static constexpr size_t kDrums = static_cast<size_t>(Drum::Count);
+    static constexpr size_t kTakes = 4;
+    struct Recording {
+        std::vector<float> data;
+        float rate{48000.0f};
+    };
+    void synthesize(float rate);
+
+    std::array<std::array<std::vector<float>, kTakes>, kDrums> mSounds;
+    std::array<int, kDrums> mTakes{};
+    std::array<std::array<Recording, kTakes>, kDrums> mRecordings;
 };
 
 struct GrooveLine {
@@ -45,6 +65,9 @@ class RhythmSection {
 public:
     /** Allocates; not for the audio thread. */
     void prepare(float rate);
+
+    /** Allocates; only while no process() can run. */
+    void setKit(const Instrument& kit) { mKit.record(kit); }
 
     /** bpm counts quarter notes, 0 stops. beatsPerBar only matters for the click. */
     void set(float bpm, int beatsPerBar) noexcept;
@@ -81,6 +104,7 @@ private:
     double mFramesPerQuarter{0.0}, mUntilNext{0.0};
     int mClickBeats{4}, mBeats{4}, mBeat{-1}, mStep{0}, mBar{0};
     int mGroove{0}, mWanted{0};
+    uint32_t mTurn{0};
     int64_t mSinceBar{0};
     float mLevel{0.7f};
     float mClick{0.0f}, mPhase{0.0f}, mPitch{0.0f};

@@ -18,23 +18,47 @@ enum class AudioState {
     Stopped,
 }
 
+/** How the instruments are grouped for choosing one. */
+enum class InstrumentFamily { Pianos, Keys, Strings, Plucked, Bells, Winds, Voices }
+
 /** The instruments that ship with the app. Gains even out how loud the recordings are. */
-enum class InstrumentId(val file: String, val gain: Float) {
-    ConcertGrand("concert_grand", 1.8f),
-    GoldenGrand("golden_grand", 1.8f),
-    VelvetGrand("velvet_grand", 1.8f),
-    Upright("upright", 1.85f),
-    Felt("felt", 1.9f),
-    Saloon("saloon", 1.75f),
-    ElectricPiano("electric_piano", 0.8f),
-    Harpsichord("harpsichord", 1.3f),
-    JazzOrgan("jazz_organ", 0.75f),
-    ChurchOrgan("church_organ", 0.65f),
-    Strings("strings", 0.5f),
-    Choir("choir", 0.95f),
-    WarmPad("warm_pad", 0.65f),
-    MusicBox("music_box", 0.95f),
-    Vibraphone("vibraphone", 1f),
+enum class InstrumentId(val file: String, val gain: Float, val family: InstrumentFamily) {
+    ConcertGrand("concert_grand", 1.8f, InstrumentFamily.Pianos),
+    GoldenGrand("golden_grand", 1.8f, InstrumentFamily.Pianos),
+    VelvetGrand("velvet_grand", 1.8f, InstrumentFamily.Pianos),
+    Upright("upright", 1.85f, InstrumentFamily.Pianos),
+    Felt("felt", 1.9f, InstrumentFamily.Pianos),
+    Saloon("saloon", 1.75f, InstrumentFamily.Pianos),
+    ElectricPiano("electric_piano", 1.85f, InstrumentFamily.Keys),
+    DigitalPiano("fm_piano", 2.05f, InstrumentFamily.Keys),
+    Harpsichord("harpsichord", 1.3f, InstrumentFamily.Keys),
+    Celesta("celesta", 1.85f, InstrumentFamily.Keys),
+    JazzOrgan("jazz_organ", 0.75f, InstrumentFamily.Keys),
+    ChurchOrgan("church_organ", 0.65f, InstrumentFamily.Keys),
+    Accordion("accordion", 1.2f, InstrumentFamily.Keys),
+    Strings("strings", 1.5f, InstrumentFamily.Strings),
+    Violin("violin", 1.25f, InstrumentFamily.Strings),
+    Cello("cello", 1.4f, InstrumentFamily.Strings),
+    Pizzicato("pizzicato", 1.85f, InstrumentFamily.Strings),
+    Harp("harp", 1.95f, InstrumentFamily.Strings),
+    NylonGuitar("nylon_guitar", 1.95f, InstrumentFamily.Plucked),
+    SteelGuitar("steel_guitar", 2f, InstrumentFamily.Plucked),
+    Strumstick("strumstick", 2.3f, InstrumentFamily.Plucked),
+    Zither("zither", 2.05f, InstrumentFamily.Plucked),
+    Dulcimer("dulcimer", 3f, InstrumentFamily.Plucked),
+    MusicBox("music_box", 0.95f, InstrumentFamily.Bells),
+    Kalimba("kalimba", 1.8f, InstrumentFamily.Bells),
+    Marimba("marimba", 1.75f, InstrumentFamily.Bells),
+    Vibraphone("vibraphone", 1.85f, InstrumentFamily.Bells),
+    Glockenspiel("glockenspiel", 1.35f, InstrumentFamily.Bells),
+    HandChimes("chimes", 1.6f, InstrumentFamily.Bells),
+    Flute("flute", 1.25f, InstrumentFamily.Winds),
+    Clarinet("clarinet", 1.2f, InstrumentFamily.Winds),
+    Horn("horn", 1.2f, InstrumentFamily.Winds),
+    Trumpet("trumpet", 0.95f, InstrumentFamily.Winds),
+    Choir("choir", 0.95f, InstrumentFamily.Voices),
+    WarmPad("warm_pad", 0.65f, InstrumentFamily.Voices),
+    Glass("glass", 1.7f, InstrumentFamily.Voices),
 }
 
 enum class ReverbSpace { Room, Hall, Cathedral, Plate }
@@ -53,6 +77,15 @@ data class SoundSettings(
     val bass: Float = 0f,
     val mid: Float = 0f,
     val treble: Float = 0f,
+    /** Soft saturation, as from tape and tubes. */
+    val warmth: Float = 0f,
+    /** How far the sound sways between left and right, and how often a second. */
+    val tremolo: Float = 0f,
+    val tremoloRate: Float = 4.5f,
+    /** An octave above that glows in the reverberation. */
+    val shimmer: Float = 0f,
+    /** How loud the second instrument is next to the first. */
+    val layerLevel: Float = 0.6f,
 )
 
 /**
@@ -116,6 +149,9 @@ interface PianoAudio : NoteSink {
     /** Shifts what the player plays by semitones, -12..12. Listeners hear the keys themselves. */
     fun setTranspose(semitones: Int)
     fun setInstrument(id: InstrumentId)
+
+    /** A second instrument that sounds with the first, or null. */
+    fun setLayer(id: InstrumentId?)
 
     /** Loads an SF2 file. Returns null on success, otherwise a technical reason. */
     suspend fun loadSoundFont(file: File): String?

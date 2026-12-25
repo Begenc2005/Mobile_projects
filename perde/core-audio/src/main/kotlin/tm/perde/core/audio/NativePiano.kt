@@ -34,6 +34,11 @@ internal object NativePiano {
     const val RESONANCE_AMOUNT = 18
     const val GROOVE = 19
     const val DRUM_LEVEL = 20
+    const val LAYER_LEVEL = 21
+    const val WARMTH = 22
+    const val TREMOLO = 23
+    const val TREMOLO_RATE = 24
+    const val SHIMMER = 25
 
     const val PLAYER = 0
     const val SONG = 1
@@ -51,9 +56,13 @@ internal object NativePiano {
     external fun postMidi(type: Int, note: Int, value: Float, timeNanos: Long)
 
     /** Both return null on success and a reason otherwise. */
-    external fun loadAsset(assets: AssetManager, path: String, gain: Float): String?
+    external fun loadAsset(assets: AssetManager, path: String, gain: Float, layer: Boolean): String?
     external fun loadFile(path: String, gain: Float): String?
     external fun loadProgress(): Float
+    external fun clearLayer()
+
+    /** Before the first [start]: the drums can only be exchanged while nothing sounds. */
+    external fun loadDrums(assets: AssetManager, path: String)
 
     external fun renderWav(
         path: String,

@@ -32,7 +32,7 @@ void header(FILE* file, uint32_t dataBytes) {
 
 }  // namespace
 
-bool renderToWav(const std::string& path, const Instrument* instrument,
+bool renderToWav(const std::string& path, const Instrument* instrument, const Instrument* layer,
                  const std::vector<EngineEvent>& settings, const std::vector<EngineEvent>& song) {
     FILE* file = std::fopen(path.c_str(), "wb");
     if (file == nullptr) return false;
@@ -42,6 +42,7 @@ bool renderToWav(const std::string& path, const Instrument* instrument,
     for (const EngineEvent& e : settings) engine->post(e);
     engine->prepare(kRate);
     engine->setInstrument(instrument);
+    engine->setLayer(layer);
 
     const double seconds = song.empty() ? 0.0 : static_cast<double>(song.back().dueNanos) / 1.0e9;
     const auto minimum = static_cast<int64_t>((seconds + 0.5) * kRate);

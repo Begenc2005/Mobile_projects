@@ -50,6 +50,7 @@ class FakeAudio : PianoAudio {
     override fun setTuning(a4Hz: Int) = Unit
     override fun setTranspose(semitones: Int) = Unit
     override fun setInstrument(id: InstrumentId) = Unit
+    override fun setLayer(id: InstrumentId?) = Unit
     override suspend fun loadSoundFont(file: File): String? = null
     override fun setSound(settings: SoundSettings) = Unit
     override fun setMetronome(bpm: Int, beatsPerBar: Int) = Unit

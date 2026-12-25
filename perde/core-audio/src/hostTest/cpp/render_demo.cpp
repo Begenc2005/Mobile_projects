@@ -51,5 +51,5 @@ int main(int argc, char** argv) {
     for (int note : {36, 48, 55, 60, 64, 72}) add(EventType::NoteOn, note, 0.55f, t);
     add(EventType::Sustain, 0, 0.0f, t + 5'000'000'000);
     for (int note : {36, 48, 55, 60, 64, 72}) add(EventType::NoteOff, note, 0.0f, t + 5'000'000'000);
-    return perde::renderToWav(argv[1], instrument.get(), {}, song) ? EXIT_SUCCESS : EXIT_FAILURE;
+    return perde::renderToWav(argv[1], instrument.get(), nullptr, {}, song) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

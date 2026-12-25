@@ -162,6 +162,8 @@ class PlayViewModel @Inject constructor(
         val preferences = repository.preferences
         follow(preferences) { latest = it }
         follow(preferences.map { it.instrument }, audio::setInstrument)
+        // The same instrument twice would only be louder.
+        follow(preferences.map { p -> p.layer.takeIf { it != p.instrument } }, audio::setLayer)
         follow(preferences.map { it.a4Hz }, audio::setTuning)
         follow(preferences.map { it.transpose }) {
             transpose = it

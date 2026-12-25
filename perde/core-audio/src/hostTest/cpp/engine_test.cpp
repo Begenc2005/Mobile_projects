@@ -583,4 +583,54 @@ TEST(everyEffectStaysStableAtItsLimits) {
     CHECK_MSG(peak(rig.run(0.5f)) < 0.003f, "the effects never die away");
 }
 
+TEST(theNewEffectsStayCleanAndDieAway) {
+    Rig rig;
+    for (auto type : {EventType::Warmth, EventType::Tremolo, EventType::Shimmer, EventType::ReverbAmount}) {
+        rig.set(type, 1.0f);
+    }
+    rig.set(EventType::TremoloRate, 6.0f);
+    CHECK(rig.engine->post({EventType::ReverbSpace, 2}));
+    for (int i = 0; i < 30; ++i) {
+        rig.on(33 + i, 1.0f);
+        CHECK(peak(rig.run(0.05f)) <= Limiter::kCeiling + 1e-6f);
+    }
+    rig.set(EventType::AllNotesOff, 0.0f);
+    rig.run(14.0f);
+    CHECK_MSG(peak(rig.run(0.5f)) < 0.003f, "the effects never die away");
+}
+
+TEST(warmthAddsOvertonesWithoutMakingItMuchLouder) {
+    const auto play = [](float warmth) {
+        Rig rig;
+        rig.set(EventType::ReverbAmount, 0.0f);
+        rig.set(EventType::Warmth, warmth);
+        rig.run(0.3f);
+        rig.on(60, 0.8f);
+        return rms(rig.run(0.6f));
+    };
+    const float ratio = play(0.6f) / play(0.0f);
+    CHECK_MSG(ratio > 0.6f && ratio < 1.8f, "%.2f", static_cast<double>(ratio));
+}
+
+TEST(tremoloSwaysBetweenTheEars) {
+    Rig rig;
+    rig.set(EventType::ReverbAmount, 0.0f);
+    rig.set(EventType::Tremolo, 1.0f);
+    rig.set(EventType::TremoloRate, 2.0f);
+    rig.on(48, 0.9f);
+    float most = 0.0f, least = 1.0e9f;
+    for (int i = 0; i < 20; ++i) {
+        std::vector<float> audio(2 * 2400);
+        rig.engine->render(audio.data(), 2400, 0);
+        float l = 1.0e-9f, r = 1.0e-9f;
+        for (size_t f = 0; f + 1 < audio.size(); f += 2) {
+            l += audio[f] * audio[f];
+            r += audio[f + 1] * audio[f + 1];
+        }
+        most = std::max(most, l / r);
+        least = std::min(least, l / r);
+    }
+    CHECK_MSG(most > 2.0f * least, "%.2f %.2f", static_cast<double>(most), static_cast<double>(least));
+}
+
 int main() { return runAllTests(); }

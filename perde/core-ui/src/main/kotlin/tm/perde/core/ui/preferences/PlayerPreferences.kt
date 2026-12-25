@@ -21,6 +21,8 @@ data class PlayerPreferences(
     val touchCurve: TouchCurve = TouchCurve.Balanced,
     val theme: ThemeId = ThemeId.ConcertHall,
     val instrument: InstrumentId = InstrumentId.ConcertGrand,
+    /** A second instrument that sounds along, or none. */
+    val layer: InstrumentId? = null,
     val sound: SoundSettings = SoundSettings(),
     val layout: KeyboardLayout = KeyboardLayout.Single,
     val transpose: Int = 0,

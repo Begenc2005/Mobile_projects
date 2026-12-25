@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import tm.perde.core.audio.InstrumentId
 import tm.perde.core.audio.SoundSettings
 import tm.perde.core.midi.NoteNaming
 import tm.perde.core.midi.OneFingerChord
@@ -36,6 +37,7 @@ class PreferencesRepository @Inject constructor(private val store: DataStore<Pre
             stored[CURVE] = next.touchCurve.name
             stored[THEME] = next.theme.name
             stored[INSTRUMENT] = next.instrument.name
+            stored[LAYER] = next.layer?.name ?: NONE
             stored[LAYOUT] = next.layout.name
             stored[TRANSPOSE] = next.transpose
             stored[CALM] = next.reduceMotion
@@ -51,6 +53,11 @@ class PreferencesRepository @Inject constructor(private val store: DataStore<Pre
             stored[TREBLE] = next.sound.treble
             stored[SUSTAIN] = next.sound.sustain
             stored[RESONANCE] = next.sound.resonance
+            stored[WARMTH] = next.sound.warmth
+            stored[TREMOLO] = next.sound.tremolo
+            stored[TREMOLO_RATE] = next.sound.tremoloRate
+            stored[SHIMMER] = next.sound.shimmer
+            stored[LAYER_LEVEL] = next.sound.layerLevel
             stored[SUSTAIN_ON] = next.sustainOn
             stored[GROOVE] = next.groove.name
             stored[DRUM_LEVEL] = next.drumLevel
@@ -73,6 +80,7 @@ class PreferencesRepository @Inject constructor(private val store: DataStore<Pre
             touchCurve = enumOr(p[CURVE], default.touchCurve),
             theme = enumOr(p[THEME], default.theme),
             instrument = enumOr(p[INSTRUMENT], default.instrument),
+            layer = InstrumentId.entries.firstOrNull { it.name == p[LAYER] },
             sound = SoundSettings(
                 space = enumOr(p[SPACE], sound.space),
                 reverb = (p[REVERB] ?: sound.reverb).coerceIn(0f, 1f),
@@ -84,6 +92,11 @@ class PreferencesRepository @Inject constructor(private val store: DataStore<Pre
                 treble = (p[TREBLE] ?: 0f).coerceIn(-12f, 12f),
                 sustain = (p[SUSTAIN] ?: sound.sustain).coerceIn(0f, 1f),
                 resonance = (p[RESONANCE] ?: sound.resonance).coerceIn(0f, 1f),
+                warmth = (p[WARMTH] ?: 0f).coerceIn(0f, 1f),
+                tremolo = (p[TREMOLO] ?: 0f).coerceIn(0f, 1f),
+                tremoloRate = (p[TREMOLO_RATE] ?: sound.tremoloRate).coerceIn(0.5f, 10f),
+                shimmer = (p[SHIMMER] ?: 0f).coerceIn(0f, 1f),
+                layerLevel = (p[LAYER_LEVEL] ?: sound.layerLevel).coerceIn(0f, 1f),
             ),
             sustainOn = p[SUSTAIN_ON] ?: default.sustainOn,
             layout = enumOr(p[LAYOUT], default.layout),
@@ -130,6 +143,12 @@ class PreferencesRepository @Inject constructor(private val store: DataStore<Pre
         val TREBLE = floatPreferencesKey("treble")
         val SUSTAIN = floatPreferencesKey("sustain_level")
         val RESONANCE = floatPreferencesKey("resonance")
+        val LAYER = stringPreferencesKey("second_instrument")
+        val LAYER_LEVEL = floatPreferencesKey("second_level")
+        val WARMTH = floatPreferencesKey("warmth")
+        val TREMOLO = floatPreferencesKey("tremolo")
+        val TREMOLO_RATE = floatPreferencesKey("tremolo_rate")
+        val SHIMMER = floatPreferencesKey("shimmer")
         const val NONE = "none"
         val GROOVE = stringPreferencesKey("groove")
         val DRUM_LEVEL = floatPreferencesKey("drum_level")

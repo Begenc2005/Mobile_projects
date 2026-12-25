@@ -21,13 +21,21 @@ namespace perde {
  */
 class InstrumentLoader {
 public:
+    /** The instrument under the fingers, and one that may sound along with it. */
+    enum class Slot { Main, Layer };
+
     explicit InstrumentLoader(PianoEngine& engine) : mEngine(engine) {}
 
     /** Blocks until fully decoded. Returns an empty string or what went wrong. */
-    std::string loadAsset(AAssetManager* assets, const std::string& path, float gain);
+    std::string loadAsset(AAssetManager* assets, const std::string& path, float gain, Slot slot = Slot::Main);
     std::string loadFile(const std::string& path, float gain);
 
-    /** 0..1 for the instrument that was requested last. */
+    /** Plays the main instrument alone again. */
+    void clearLayer();
+    /** The recorded drums. Call before the stream is started for the first time. */
+    void loadDrums(AAssetManager* assets, const std::string& path);
+
+    /** 0..1 for the instruments that were requested last. */
     float progress() const;
     /** Frees retired instruments that nothing uses any more. Call now and then. */
     void collect();
@@ -45,7 +53,7 @@ public:
         Use& operator=(const Use&) = delete;
         const Instrument* const instrument;
     };
-    std::unique_ptr<Use> use() const;
+    std::unique_ptr<Use> use(Slot slot = Slot::Main) const;
 
 private:
     /** One concert grand and a few small instruments. Another grand is playable again at once. */
@@ -61,7 +69,7 @@ private:
         int64_t callbacks;
     };
     static int threads();
-    void activate(Instrument* instrument, int request);
+    void activate(Instrument* instrument, int request, Slot slot);
     void makeRoom();
 
     PianoEngine& mEngine;
@@ -70,7 +78,10 @@ private:
     std::unique_ptr<Instrument> mImported;
     std::vector<Retired> mRetired;
     Instrument* mActive{nullptr};
-    std::atomic<int> mRequest{0};
+    Instrument* mLayer{nullptr};
+    std::atomic<int> mRequest{0}, mLayerRequest{0};
+    /** Orders the uses of both slots for the eviction of the oldest. */
+    std::atomic<int> mClock{0};
     const std::atomic<bool> mNever{false};
 };
 

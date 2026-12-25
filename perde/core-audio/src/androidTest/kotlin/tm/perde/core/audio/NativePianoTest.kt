@@ -88,14 +88,14 @@ class NativePianoTest {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
         for (id in InstrumentId.entries) {
             val begin = SystemClock.elapsedRealtime()
-            assertEquals(null, NativePiano.loadAsset(assets, "instruments/${id.file}.sf3", id.gain))
+            assertEquals(null, NativePiano.loadAsset(assets, "instruments/${id.file}.sf3", id.gain, false))
             assertEquals(1f, NativePiano.loadProgress(), 0f)
             Log.i("PerdeTest", "$id loaded in ${SystemClock.elapsedRealtime() - begin} ms")
             noteOn(60, 0.8f)
             waitUntil("$id sounds") { NativePiano.loudness() > 0.002f }
             noteOff(60)
         }
-        assertTrue(NativePiano.loadAsset(assets, "instruments/none.sf3", 1f) != null)
+        assertTrue(NativePiano.loadAsset(assets, "instruments/none.sf3", 1f, false) != null)
     }
 
     @Test

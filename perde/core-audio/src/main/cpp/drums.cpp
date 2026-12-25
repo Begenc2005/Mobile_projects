@@ -179,14 +179,61 @@ const Groove& grooveAt(int index) noexcept {
     return kPatterns[static_cast<size_t>(std::clamp(index - 1, 0, kGrooves - 1))];
 }
 
+void DrumKit::record(const Instrument& kit) {
+    for (size_t d = 0; d < kDrums; ++d) {
+        for (size_t t = 0; t < kTakes; ++t) {
+            const Zone* zones[Instrument::kMaxZonesPerNote];
+            if (kit.findZones(static_cast<int>(d * kTakes + t), 100, zones) == 0) continue;
+            const Sample& s = kit.sample(zones[0]->sample);
+            Recording& r = mRecordings[d][t];
+            r.rate = s.rate;
+            r.data.resize(std::min<size_t>(s.frames, s.pcm.size() / static_cast<size_t>(s.channels)));
+            for (size_t i = 0; i < r.data.size(); ++i) {
+                r.data[i] = static_cast<float>(s.pcm[i * static_cast<size_t>(s.channels)]) / 32768.0f;
+            }
+        }
+    }
+    mRate = 0.0f;
+}
+
 void DrumKit::prepare(float rate) {
     if (rate == mRate) return;
     mRate = rate;
+    const bool complete = std::all_of(mRecordings.begin(), mRecordings.end(),
+                                      [](const auto& takes) { return takes[0].data.size() > 8; });
+    if (!complete) synthesize(rate);
+    for (size_t d = 0; d < kDrums; ++d) {
+        mTakes[d] = 1;
+        int takes = 0;
+        for (const Recording& r : mRecordings[d]) {
+            if (r.data.size() < 8) continue;
+            std::vector<float>& out = mSounds[d][static_cast<size_t>(takes++)];
+            const double step = static_cast<double>(r.rate) / static_cast<double>(rate);
+            out.resize(static_cast<size_t>(static_cast<double>(r.data.size() - 1) / step));
+            for (size_t i = 0; i < out.size(); ++i) {
+                const double at = static_cast<double>(i) * step;
+                const auto whole = static_cast<size_t>(at);
+                const auto part = static_cast<float>(at - static_cast<double>(whole));
+                out[i] = r.data[whole] + (r.data[whole + 1] - r.data[whole]) * part;
+            }
+        }
+        if (takes > 0) mTakes[d] = takes;
+        // The mix was made for the synthesized kit; this brings the recordings to the same loudness.
+        constexpr std::array<float, kDrums> kLevel = {1.35f, 1.40f, 1.25f, 0.95f, 0.95f, 1.40f, 0.85f, 1.40f, 1.40f, 0.85f};
+        for (int t = 0; t < takes; ++t) {
+            std::vector<float>& out = mSounds[d][static_cast<size_t>(t)];
+            addRoom(out, rate, 0.08f);
+            for (float& x : out) x *= kLevel[d];
+        }
+    }
+}
+
+void DrumKit::synthesize(float rate) {
     Noise noise;
     const auto put = [&](Drum drum, std::vector<float> sound, float room) {
         addRoom(sound, rate, room);
         normalize(sound);
-        mSounds[static_cast<size_t>(drum)] = std::move(sound);
+        mSounds[static_cast<size_t>(drum)][0] = std::move(sound);
     };
     const auto membrane = [&](float low, float bend, float bendTime, float decay, float slap) {
         float phase = 0.0f;
@@ -316,7 +363,7 @@ void RhythmSection::strike(Drum drum, float strength) noexcept {
     }
     const Mix& mix = kMix[static_cast<size_t>(drum)];
     const float gain = mix.gain * std::pow(strength, 1.4f);
-    free->sound = &mKit.sound(drum);
+    free->sound = &mKit.sound(drum, ++mTurn);
     free->at = 0;
     free->drum = drum;
     free->choke = 1.0f;

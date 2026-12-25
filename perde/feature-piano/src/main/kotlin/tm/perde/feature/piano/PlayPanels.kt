@@ -1,22 +1,62 @@
 package tm.perde.feature.piano
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import tm.perde.core.audio.Groove
+import tm.perde.core.audio.InstrumentFamily
 import tm.perde.core.audio.InstrumentId
 import tm.perde.core.audio.Pedal
 import tm.perde.core.audio.ReverbSpace
@@ -36,6 +76,7 @@ import tm.perde.core.ui.components.SidePanel
 import tm.perde.core.ui.components.Stepper
 import tm.perde.core.ui.components.SwitchRow
 import tm.perde.core.ui.components.ThemePreview
+import tm.perde.core.ui.components.springy
 import tm.perde.core.ui.preferences.KeyboardLayout
 import tm.perde.core.ui.preferences.PlayerPreferences
 import tm.perde.core.ui.theme.LocalPerdeColors
@@ -51,18 +92,39 @@ internal val InstrumentId.label: Int
         InstrumentId.Felt -> R.string.felt
         InstrumentId.Saloon -> R.string.saloon
         InstrumentId.ElectricPiano -> R.string.electric_piano
+        InstrumentId.DigitalPiano -> R.string.digital_piano
         InstrumentId.Harpsichord -> R.string.harpsichord
+        InstrumentId.Celesta -> R.string.celesta
         InstrumentId.JazzOrgan -> R.string.jazz_organ
         InstrumentId.ChurchOrgan -> R.string.church_organ
+        InstrumentId.Accordion -> R.string.accordion
         InstrumentId.Strings -> R.string.strings
+        InstrumentId.Violin -> R.string.violin
+        InstrumentId.Cello -> R.string.cello
+        InstrumentId.Pizzicato -> R.string.pizzicato
+        InstrumentId.Harp -> R.string.harp
+        InstrumentId.NylonGuitar -> R.string.nylon_guitar
+        InstrumentId.SteelGuitar -> R.string.steel_guitar
+        InstrumentId.Strumstick -> R.string.strumstick
+        InstrumentId.Zither -> R.string.zither
+        InstrumentId.Dulcimer -> R.string.dulcimer
+        InstrumentId.MusicBox -> R.string.music_box
+        InstrumentId.Kalimba -> R.string.kalimba
+        InstrumentId.Marimba -> R.string.marimba
+        InstrumentId.Vibraphone -> R.string.vibraphone
+        InstrumentId.Glockenspiel -> R.string.glockenspiel
+        InstrumentId.HandChimes -> R.string.hand_chimes
+        InstrumentId.Flute -> R.string.flute
+        InstrumentId.Clarinet -> R.string.clarinet
+        InstrumentId.Horn -> R.string.horn
+        InstrumentId.Trumpet -> R.string.trumpet
         InstrumentId.Choir -> R.string.choir
         InstrumentId.WarmPad -> R.string.warm_pad
-        InstrumentId.MusicBox -> R.string.music_box
-        InstrumentId.Vibraphone -> R.string.vibraphone
+        InstrumentId.Glass -> R.string.glass
     }
 
-/** One line about each acoustic piano; the other instruments speak for themselves. */
-internal val InstrumentId.character: Int?
+/** One line about where the sound comes from. */
+internal val InstrumentId.character: Int
     get() = when (this) {
         InstrumentId.ConcertGrand -> R.string.concert_grand_hint
         InstrumentId.GoldenGrand -> R.string.golden_grand_hint
@@ -70,7 +132,47 @@ internal val InstrumentId.character: Int?
         InstrumentId.Upright -> R.string.upright_hint
         InstrumentId.Felt -> R.string.felt_hint
         InstrumentId.Saloon -> R.string.saloon_hint
-        else -> null
+        InstrumentId.ElectricPiano -> R.string.electric_piano_hint
+        InstrumentId.DigitalPiano -> R.string.digital_piano_hint
+        InstrumentId.Harpsichord -> R.string.harpsichord_hint
+        InstrumentId.Celesta -> R.string.celesta_hint
+        InstrumentId.JazzOrgan -> R.string.jazz_organ_hint
+        InstrumentId.ChurchOrgan -> R.string.church_organ_hint
+        InstrumentId.Accordion -> R.string.accordion_hint
+        InstrumentId.Strings -> R.string.strings_hint
+        InstrumentId.Violin -> R.string.violin_hint
+        InstrumentId.Cello -> R.string.cello_hint
+        InstrumentId.Pizzicato -> R.string.pizzicato_hint
+        InstrumentId.Harp -> R.string.harp_hint
+        InstrumentId.NylonGuitar -> R.string.nylon_guitar_hint
+        InstrumentId.SteelGuitar -> R.string.steel_guitar_hint
+        InstrumentId.Strumstick -> R.string.strumstick_hint
+        InstrumentId.Zither -> R.string.zither_hint
+        InstrumentId.Dulcimer -> R.string.dulcimer_hint
+        InstrumentId.MusicBox -> R.string.music_box_hint
+        InstrumentId.Kalimba -> R.string.kalimba_hint
+        InstrumentId.Marimba -> R.string.marimba_hint
+        InstrumentId.Vibraphone -> R.string.vibraphone_hint
+        InstrumentId.Glockenspiel -> R.string.glockenspiel_hint
+        InstrumentId.HandChimes -> R.string.hand_chimes_hint
+        InstrumentId.Flute -> R.string.flute_hint
+        InstrumentId.Clarinet -> R.string.clarinet_hint
+        InstrumentId.Horn -> R.string.horn_hint
+        InstrumentId.Trumpet -> R.string.trumpet_hint
+        InstrumentId.Choir -> R.string.choir_hint
+        InstrumentId.WarmPad -> R.string.warm_pad_hint
+        InstrumentId.Glass -> R.string.glass_hint
+    }
+
+private val InstrumentFamily.label: Int
+    get() = when (this) {
+        InstrumentFamily.Pianos -> R.string.family_pianos
+        InstrumentFamily.Keys -> R.string.family_keys
+        InstrumentFamily.Strings -> R.string.family_strings
+        InstrumentFamily.Plucked -> R.string.family_plucked
+        InstrumentFamily.Bells -> R.string.family_bells
+        InstrumentFamily.Winds -> R.string.family_winds
+        InstrumentFamily.Voices -> R.string.family_voices
     }
 
 internal val Pedal.label: Int
@@ -110,21 +212,162 @@ internal fun PlayPanel(
 
 @Composable
 private fun InstrumentPanel(state: PlayUiState, actions: PlayActions) {
-    @Composable
-    fun options(ids: List<InstrumentId>) {
-        for (id in ids) {
-            OptionRow(
-                title = stringResource(id.label),
-                hint = id.character?.let { stringResource(it) },
-                selected = id == state.preferences.instrument,
-                onSelect = { actions.change { it.copy(instrument = id) } },
-            )
+    val preferences = state.preferences
+    var second by rememberSaveable { mutableStateOf(false) }
+    val chosen = if (second) preferences.layer else preferences.instrument
+    var family by rememberSaveable(second) { mutableStateOf((chosen ?: InstrumentId.Strings).family) }
+
+    PanelSection(stringResource(R.string.presets), stringResource(R.string.presets_hint)) {
+        PresetRow(preferences, actions)
+    }
+    PanelSection(stringResource(R.string.own_mix)) {
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SoundSlot(
+                stringResource(R.string.first_sound),
+                stringResource(preferences.instrument.label),
+                !second,
+                Modifier.weight(1f),
+            ) { second = false }
+            SoundSlot(
+                stringResource(R.string.second_sound),
+                stringResource(preferences.layer?.label ?: R.string.none),
+                second,
+                Modifier.weight(1f),
+            ) { second = true }
+        }
+        AnimatedVisibility(second) {
+            Column {
+                Text(
+                    stringResource(R.string.second_sound_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalPerdeColors.current.textMuted,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                if (preferences.layer != null) {
+                    val sound = preferences.sound
+                    LabeledSlider(
+                        title = stringResource(R.string.second_level),
+                        value = sound.layerLevel,
+                        range = 0f..1f,
+                        format = { stringResource(R.string.percent, (it * 100).roundToInt()) },
+                        onChange = { actions.preview(sound.copy(layerLevel = it)) },
+                        onDone = { level -> actions.change { it.copy(sound = it.sound.copy(layerLevel = level)) } },
+                    )
+                    Pill(stringResource(R.string.remove_second), { actions.change { it.copy(layer = null) } })
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Chips(InstrumentFamily.entries, family, label = { stringResource(it.label) }, onSelect = { family = it })
+        Spacer(Modifier.height(8.dp))
+        AnimatedContent(
+            family,
+            transitionSpec = {
+                val way = if (targetState > initialState) 1 else -1
+                (slideInHorizontally { way * it / 4 } + fadeIn() togetherWith slideOutHorizontally { -way * it / 4 } + fadeOut())
+                    .using(SizeTransform(clip = false))
+            },
+            label = "family",
+        ) { shown ->
+            Column(Modifier.selectableGroup()) {
+                for (id in InstrumentId.entries.filter { it.family == shown }) {
+                    OptionRow(
+                        title = stringResource(id.label),
+                        hint = stringResource(id.character),
+                        selected = id == chosen,
+                        onSelect = {
+                            actions.change {
+                                when {
+                                    second -> it.copy(layer = id.takeIf { new -> new != it.instrument })
+                                    else -> it.copy(instrument = id, layer = it.layer.takeIf { old -> old != id })
+                                }
+                            }
+                        },
+                    )
+                }
+            }
         }
     }
-    PanelSection(stringResource(R.string.pianos)) { options(InstrumentId.entries.filter { it.character != null }) }
-    PanelSection(stringResource(R.string.other_sounds)) { options(InstrumentId.entries.filter { it.character == null }) }
     PanelSection(stringResource(R.string.own_sound), stringResource(R.string.own_sound_hint)) {
         Pill(stringResource(R.string.open_soundfont), actions.pickSoundFont, icon = CoreR.drawable.ic_import)
+    }
+}
+
+/** One of the two places an instrument can be put in. */
+@Composable
+private fun SoundSlot(title: String, name: String, selected: Boolean, modifier: Modifier, onSelect: () -> Unit) {
+    val colors = LocalPerdeColors.current
+    val edge by animateColorAsState(if (selected) colors.accent else colors.panelLine, label = "slot")
+    Surface(
+        modifier = modifier.selectable(selected, role = Role.Tab, onClick = onSelect),
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) colors.accent.copy(alpha = 0.14f) else Color.Transparent,
+        contentColor = colors.text,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, edge),
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted, maxLines = 1)
+            Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun PresetRow(preferences: PlayerPreferences, actions: PlayActions) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        for (preset in SoundPreset.entries) {
+            val on = preset.matches(preferences)
+            val source = remember { MutableInteractionSource() }
+            Box(
+                Modifier
+                    .springy(source)
+                    .size(width = 146.dp, height = 100.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Brush.linearGradient(listOf(preset.from, preset.to)))
+                    .drawBehind { glow(preset) }
+                    .then(if (on) Modifier.border(2.5.dp, Color.White, RoundedCornerShape(14.dp)) else Modifier)
+                    .selectable(on, source, LocalIndication.current, role = Role.RadioButton) {
+                        actions.change { preset.applyTo(it) }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                contentAlignment = Alignment.BottomStart,
+            ) {
+                Column {
+                    Text(
+                        stringResource(preset.label),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        listOfNotNull(preset.instrument, preset.layer).map { stringResource(it.label) }.joinToString(" + "),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 15.sp),
+                        color = Color.White.copy(alpha = 0.88f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Sound waves that run over the card, more of them the wider its room. */
+private fun DrawScope.glow(preset: SoundPreset) {
+    val waves = 2 + preset.sound.space.ordinal
+    for (i in 0 until waves) {
+        val path = Path()
+        val base = size.height * (0.16f + 0.10f * i)
+        for (x in 0..24) {
+            val t = x / 24f
+            val y = base + sin(t * 9f + i * 1.3f + preset.ordinal) * size.height * 0.09f * sin(t * PI.toFloat())
+            if (x == 0) path.moveTo(0f, y) else path.lineTo(t * size.width, y)
+        }
+        drawPath(path, Color.White.copy(alpha = 0.34f - 0.05f * i), style = Stroke(1.4.dp.toPx()))
     }
 }
 
@@ -190,6 +433,19 @@ private fun SoundPanel(sound: SoundSettings, actions: PlayActions) {
     }
     PanelSection(stringResource(R.string.effects)) {
         amount(R.string.chorus, sound.chorus) { sound.copy(chorus = it) }
+        amount(R.string.shimmer, sound.shimmer) { sound.copy(shimmer = it) }
+        amount(R.string.warmth, sound.warmth) { sound.copy(warmth = it) }
+        amount(R.string.tremolo, sound.tremolo) { sound.copy(tremolo = it) }
+        if (sound.tremolo > 0f) {
+            LabeledSlider(
+                title = stringResource(R.string.tremolo_rate),
+                value = sound.tremoloRate,
+                range = 0.5f..10f,
+                format = { stringResource(R.string.per_second, it) },
+                onChange = { actions.preview(sound.copy(tremoloRate = it)) },
+                onDone = { save(sound.copy(tremoloRate = it)) },
+            )
+        }
         amount(R.string.echo, sound.echo) { sound.copy(echo = it) }
         LabeledSlider(
             title = stringResource(R.string.echo_time),
@@ -206,7 +462,7 @@ private fun SoundPanel(sound: SoundSettings, actions: PlayActions) {
         band(R.string.treble, sound.treble) { sound.copy(treble = it) }
     }
     Spacer(Modifier.height(12.dp))
-    Pill(stringResource(R.string.reset_sound), { save(SoundSettings()) })
+    Pill(stringResource(R.string.reset_sound), { save(SoundSettings(layerLevel = sound.layerLevel)) })
 }
 
 @Composable

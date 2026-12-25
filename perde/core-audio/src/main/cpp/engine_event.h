@@ -26,6 +26,11 @@ enum class EventType : int32_t {
     ResonanceAmount,  // value: 0..1, how much the undamped strings answer
     Groove,           // note: 0 = the metronome's click, 1.. = a drum pattern
     DrumLevel,        // value: 0..1, loudness of the click and the drums
+    LayerLevel,       // value: 0..1, loudness of the second instrument
+    Warmth,           // value: 0..1, soft saturation as from tape and tubes
+    Tremolo,          // value: 0..1, sound that sways between left and right
+    TremoloRate,      // value: sways per second
+    Shimmer,          // value: 0..1, the octave above glowing in the reverberation
 };
 
 struct EngineEvent {
