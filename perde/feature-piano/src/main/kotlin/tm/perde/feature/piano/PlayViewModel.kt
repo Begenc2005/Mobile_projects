@@ -141,6 +141,16 @@ class PlayViewModel @Inject constructor(
             if (note < 64) low = low and (1L shl note).inv() else high = high and (1L shl (note - 64)).inv()
             nameChord()
         }
+
+        override fun onSustain(down: Boolean, timeNanos: Long) = sustain(down, timeNanos)
+    }
+
+    /** Pedal of the screen or of a MIDI keyboard. */
+    private fun sustain(down: Boolean, timeNanos: Long) {
+        stage.pedalDown = down
+        sustaining = down
+        looper.pedal = down
+        recorder?.onPedal(down, timeNanos)
     }
 
     private var sustaining = false
@@ -181,10 +191,7 @@ class PlayViewModel @Inject constructor(
         follow(preferences.map { it.sound }, audio::setSound)
         follow(preferences.map { it.sustainOn }) { down ->
             audio.setPedal(Pedal.Sustain, down)
-            stage.pedalDown = down
-            sustaining = down
-            looper.pedal = down
-            recorder?.onPedal(down, System.nanoTime())
+            sustain(down, System.nanoTime())
         }
         follow(preferences.map { it.reduceMotion }) { stage.calm = it }
         follow(combine(preferences, local) { p, l -> if (l.metronome) p.bpm to p.beatsPerBar else 0 to 4 }) {

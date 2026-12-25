@@ -7,6 +7,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import kotlin.math.max
+import kotlinx.coroutines.Job
 import tm.perde.core.midi.PianoRange
 import tm.perde.core.midi.isBlackKey
 
@@ -20,6 +21,15 @@ class KeyboardViewport(first: Float, visible: Float) {
 
     init {
         show(first, visible)
+    }
+
+    /** The keyboard rolling on after a swipe. */
+    internal var rolling: Job? = null
+
+    /** A finger on the keys, or anywhere else that moves them, stops the roll. */
+    internal fun halt() {
+        rolling?.cancel()
+        rolling = null
     }
 
     fun show(first: Float, visible: Float) {

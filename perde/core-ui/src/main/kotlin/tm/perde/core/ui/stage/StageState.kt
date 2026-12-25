@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.util.Random
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sin
@@ -88,6 +90,9 @@ class StageState {
     var pedalDown = false
 
     internal var stirring: Stirring? = null
+
+    /** Where the smoke is computed. */
+    var worker: Executor = WORKER
 
     /** Called when something starts to move while the frame loop is idle. */
     var wake: () -> Unit = {}
@@ -304,6 +309,10 @@ class StageState {
         const val RIBBONS = 160
         const val PARTICLES = 700
         const val OPEN = Float.MAX_VALUE
+
+        internal val WORKER: Executor = Executors.newSingleThreadExecutor { work ->
+            Thread(work, "stage-smoke").apply { isDaemon = true }
+        }
 
         private const val AMBIENT_SECONDS = 150f
 

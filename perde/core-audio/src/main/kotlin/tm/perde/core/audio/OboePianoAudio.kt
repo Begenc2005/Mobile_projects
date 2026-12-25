@@ -58,7 +58,7 @@ internal class OboePianoAudio @Inject constructor(
     }
 
     private val listeners = CopyOnWriteArrayList<PlayerListener>()
-    private val midi = MidiInput(context, scope, ::onMidi)
+    private val midi = MidiInput(context, scope, ::onMidi, ::onMidiPedal)
     override val midiDevices: StateFlow<List<String>> = midi.devices
 
     @Volatile
@@ -166,15 +166,41 @@ internal class OboePianoAudio @Inject constructor(
         for (listener in listeners) listener.onNoteOff(note, time)
     }
 
-    /** Runs on the MIDI thread: straight into the engine, then to the listeners on main. */
+    // A pedal is down while it is held on the screen or by a foot on a real one.
+    private val screenPedals = BooleanArray(Pedal.entries.size)
+    private val midiPedals = BooleanArray(Pedal.entries.size)
+    private val midiLock = Any()
+
+    private fun typeOf(pedal: Pedal) = when (pedal) {
+        Pedal.Sustain -> NativePiano.SUSTAIN
+        Pedal.Sostenuto -> NativePiano.SOSTENUTO
+        Pedal.Soft -> NativePiano.SOFT
+    }
+
+    private fun onMidiPedal(pedal: Pedal, down: Boolean, timeNanos: Long) {
+        val whole = synchronized(midiLock) {
+            midiPedals[pedal.ordinal] = down
+            val either = down || screenPedals[pedal.ordinal]
+            NativePiano.postMidi(typeOf(pedal), 0, if (either) 1f else 0f, timeNanos)
+            either
+        }
+        if (pedal == Pedal.Sustain) scope.launch { for (listener in listeners) listener.onSustain(whole, timeNanos) }
+    }
+
+    /**
+     * Runs on the thread of a MIDI port: straight into the engine, then to the listeners on main.
+     * The engine expects one voice at a time, and a keyboard can have several ports.
+     */
     private fun onMidi(note: Int, velocity: Float, timeNanos: Long) {
         if (note !in PianoRange.FIRST..PianoRange.LAST) return
-        if (velocity > 0f) {
-            val pitch = (note + transpose).coerceIn(PianoRange.FIRST, PianoRange.LAST)
-            midiSoundingAs[note] = pitch
-            NativePiano.postMidi(NativePiano.NOTE_ON, pitch, velocity, timeNanos)
-        } else {
-            NativePiano.postMidi(NativePiano.NOTE_OFF, midiSoundingAs[note], 0f, timeNanos)
+        synchronized(midiLock) {
+            if (velocity > 0f) {
+                val pitch = (note + transpose).coerceIn(PianoRange.FIRST, PianoRange.LAST)
+                midiSoundingAs[note] = pitch
+                NativePiano.postMidi(NativePiano.NOTE_ON, pitch, velocity, timeNanos)
+            } else {
+                NativePiano.postMidi(NativePiano.NOTE_OFF, midiSoundingAs[note], 0f, timeNanos)
+            }
         }
         scope.launch {
             for (listener in listeners) {
@@ -196,12 +222,11 @@ internal class OboePianoAudio @Inject constructor(
     }
 
     override fun setPedal(pedal: Pedal, down: Boolean) {
-        val type = when (pedal) {
-            Pedal.Sustain -> NativePiano.SUSTAIN
-            Pedal.Sostenuto -> NativePiano.SOSTENUTO
-            Pedal.Soft -> NativePiano.SOFT
+        val either = synchronized(midiLock) {
+            screenPedals[pedal.ordinal] = down
+            down || midiPedals[pedal.ordinal]
         }
-        post(type, value = if (down) 1f else 0f)
+        post(typeOf(pedal), value = if (either) 1f else 0f)
     }
 
     override fun allNotesOff() = post(NativePiano.ALL_NOTES_OFF)

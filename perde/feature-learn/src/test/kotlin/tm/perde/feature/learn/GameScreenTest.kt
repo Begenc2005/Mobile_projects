@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
+import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -48,7 +49,10 @@ class GameScreenTest {
     val compose = createComposeRule()
 
     private val audio = FakeAudio()
-    private val stage = StageState().apply { ribbonsRise = false }
+    private val stage = StageState().apply {
+        ribbonsRise = false
+        worker = Executor(Runnable::run)
+    }
     private val songs = File("src/main/assets/songs").listFiles()!!.sorted()
         .map { SongCatalog.parse(it.name, it.readText()) }
     private val folder = File("src/main/assets/classics")

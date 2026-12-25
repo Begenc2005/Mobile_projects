@@ -1,0 +1,5 @@
+Drums: MuldjordKit by Lars Muldjord (www.muldjord.com), FreePats version of 2020-10-18
+Drum samples provided by DrumGizmo.org.
+Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
+Changes: a few strokes selected, mixed to mono, shortened, compressed and converted by tools/soundfonts/drums.py.
+Claps, claves, shaker and darbuka in the same file are from VCSL, see VCSL-and-OldPianoFB-CC0.txt.

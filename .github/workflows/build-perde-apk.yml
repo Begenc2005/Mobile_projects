@@ -79,8 +79,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 26 is the oldest supported version and uses OpenSL ES; 35 uses AAudio.
-        api: [26, 35]
+        # 26 is the oldest supported version and uses OpenSL ES; 33 is the first with runtime
+        # shaders and has the oldest compiler for them; 35 uses AAudio.
+        api: [26, 33, 35]
     steps:
       - uses: actions/checkout@v4
 

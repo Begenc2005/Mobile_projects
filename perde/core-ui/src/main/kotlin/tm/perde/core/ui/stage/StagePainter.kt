@@ -20,6 +20,7 @@ import android.os.Build
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import java.util.concurrent.Executor
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -71,6 +72,7 @@ class StagePainter(
     private val height: Float,
     private val density: Float,
     naming: NoteNaming = NoteNaming.Off,
+    worker: Executor = StageState.WORKER,
 ) {
     private val glowPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
         if (!colors.light) additive(this)
@@ -108,7 +110,7 @@ class StagePainter(
     private val skins = arrayOfNulls<NoteSkin>(4)
     private val skinColors = arrayOf(colors.rightHand, colors.leftHand, shade(colors.rightHand), shade(colors.leftHand))
     private val skinPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    private val fluid = LightFluid(width, height, colors.light)
+    private val fluid = LightFluid(width, height, colors.light, worker)
     private var lastKeys: KeyboardGeometry? = null
     private val handFilters = Array(2) { tint(handColors[it]) }
 

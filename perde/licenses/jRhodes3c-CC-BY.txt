@@ -1,0 +1,4 @@
+Electric Piano: jRhodes3c, a 1977 Rhodes Mark I sampled by Jeff Learman
+https://github.com/sfzinstruments/jlearman.jRhodes3c
+Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
+Changes: notes shortened, given their natural decay, balanced and converted by tools/soundfonts/world.py.

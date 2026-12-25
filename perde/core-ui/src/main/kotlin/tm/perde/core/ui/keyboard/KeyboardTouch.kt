@@ -73,8 +73,10 @@ private class KeyboardTouchNode(
             val id = change.id.value
             val time = change.uptimeMillis * NANOS_PER_MILLI
             when {
-                change.changedToDownIgnoreConsumed() ->
+                change.changedToDownIgnoreConsumed() -> {
+                    viewport.halt()
                     tracker.down(id, change.position.x, change.position.y, time)
+                }
                 change.changedToUpIgnoreConsumed() -> tracker.up(id)
                 change.pressed -> {
                     // Batched samples matter for a fast glissando: without them keys get skipped.

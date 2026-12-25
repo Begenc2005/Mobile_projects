@@ -85,6 +85,7 @@ class MusicLibrary internal constructor(private val dao: LibraryDao, private val
     suspend fun delete(item: LibraryItem) = withContext(Dispatchers.IO) {
         dao.delete(item.id)
         dao.deleteScore(songId(item))
+        dao.deleteScore(songId(item) + "~easy")
         dao.deleteMark(songId(item))
         File(folder, item.fileName).delete()
         Unit

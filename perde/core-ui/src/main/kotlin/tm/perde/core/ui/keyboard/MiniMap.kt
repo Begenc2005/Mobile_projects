@@ -47,6 +47,7 @@ fun MiniMap(
                 awaitEachGesture {
                     fun go(x: Float) = viewport.centerOn(x / size.width * KeyboardViewport.MAX)
                     val down = awaitFirstDown()
+                    viewport.halt()
                     val white = down.position.x / size.width * KeyboardViewport.MAX
                     val grabbed = white - viewport.firstWhite in 0f..viewport.visibleWhites
                     // Grabbing the frame moves it from where it is; elsewhere it jumps there first.

@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
+import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -55,7 +56,7 @@ class PlayScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val stage = StageState()
+    private val stage = StageState().apply { worker = Executor(Runnable::run) }
 
     /** Behaves like the real audio layer: everything played comes back to the stage. */
     private inner class Sink : NoteSink {

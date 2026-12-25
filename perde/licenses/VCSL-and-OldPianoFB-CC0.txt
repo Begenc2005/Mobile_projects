@@ -4,5 +4,14 @@ Versilian Community Sample Library, Versilian Studios and Ivy Audio, https://git
 Saloon Piano (Francis Bacon player piano):
 Old Piano FB, Piotr Barcz and FreePats, https://github.com/freepats/old-piano-FB
 
-Both are released under CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
-Shortened, balanced and converted for Perde by tools/soundfonts/pianos.py.
+Digital Piano, Harp, Strumstick, Dan Tranh, Kalimba, Marimba, Vibraphone, Glockenspiel, Hand Chimes, Singing Glasses,
+claps, claves, shaker and darbuka: Versilian Community Sample Library, as above
+
+Strings, Violin, Cellos, Flute, Clarinet, French Horn, Trumpet and Pizzicato:
+VSCO 2 Community Edition, Versilian Studios, https://github.com/sgossner/VSCO-2-CE
+
+Classical Guitar: FreePats, https://github.com/freepats/spanish-classical-guitar
+Acoustic Guitar (Martin HD28): Jeff Learman, in https://github.com/sfzinstruments/Discord-SFZ-GM-Bank
+
+All are released under CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+Shortened, balanced and converted for Perde by the scripts in tools/soundfonts.

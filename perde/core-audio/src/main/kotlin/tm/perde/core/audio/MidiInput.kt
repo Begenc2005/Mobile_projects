@@ -17,12 +17,14 @@ import kotlinx.coroutines.launch
 
 /**
  * Connects every MIDI keyboard that is plugged in while the app is visible. USB devices need no
- * permission. [onNote] runs on the MIDI thread; velocity 0 is a release.
+ * permission. [onNote] and [onPedal] run on the thread of the port the message came through;
+ * velocity 0 is a release.
  */
 internal class MidiInput(
     context: Context,
     private val scope: CoroutineScope,
     private val onNote: (note: Int, velocity: Float, timeNanos: Long) -> Unit,
+    private val onPedal: (pedal: Pedal, down: Boolean, timeNanos: Long) -> Unit,
 ) {
     private val manager: MidiManager? =
         if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_MIDI)) {
@@ -33,7 +35,7 @@ internal class MidiInput(
     private val _devices = MutableStateFlow<List<String>>(emptyList())
     val devices: StateFlow<List<String>> = _devices.asStateFlow()
 
-    private class Connection(val device: MidiDevice, val ports: List<MidiOutputPort>, val name: String)
+    private class Connection(val device: MidiDevice, val ports: List<MidiOutputPort>, val parsers: List<Parser>, val name: String)
 
     private val connections = HashMap<Int, Connection>()
     private var handler: Handler? = null
@@ -80,9 +82,9 @@ internal class MidiInput(
                     return@launch
                 }
                 val ports = (0 until info.outputPortCount).mapNotNull(device::openOutputPort)
-                for (port in ports) port.connect(Parser())
+                val parsers = ports.map { port -> Parser().also(port::connect) }
                 val name = info.properties.getString(MidiDeviceInfo.PROPERTY_NAME) ?: "MIDI"
-                connections[info.id] = Connection(device, ports, name)
+                connections[info.id] = Connection(device, ports, parsers, name)
                 publish()
             }
         }, handler)
@@ -91,6 +93,8 @@ internal class MidiInput(
     private fun close(connection: Connection) {
         connection.ports.forEach { it.close() }
         connection.device.close()
+        // Whatever was held when the cable came out would sound forever.
+        connection.parsers.forEach { it.letGo() }
     }
 
     private fun publish() {
@@ -99,18 +103,55 @@ internal class MidiInput(
 
     /** Android already splits the stream into complete messages; one packet may hold several. */
     private inner class Parser : MidiReceiver() {
-        override fun onSend(data: ByteArray, offset: Int, count: Int, timestamp: Long) {
-            parseMidi(data, offset, count) { note, velocity -> onNote(note, velocity, timestamp) }
+        private val held = BooleanArray(128)
+        private val pedals = BooleanArray(Pedal.entries.size)
+
+        override fun onSend(data: ByteArray, offset: Int, count: Int, timestamp: Long) = synchronized(held) {
+            parseMidi(
+                data, offset, count,
+                onNote = { note, velocity ->
+                    held[note] = velocity > 0f
+                    onNote(note, velocity, timestamp)
+                },
+                onControl = { control, value ->
+                    val pedal = pedalOf(control)
+                    val down = value >= 64
+                    if (pedal != null && pedals[pedal.ordinal] != down) {
+                        pedals[pedal.ordinal] = down
+                        onPedal(pedal, down, timestamp)
+                    }
+                },
+            )
+        }
+
+        fun letGo() = synchronized(held) {
+            val now = System.nanoTime()
+            for (note in held.indices) if (held[note]) onNote(note, 0f, now)
+            for (pedal in Pedal.entries) if (pedals[pedal.ordinal]) onPedal(pedal, false, now)
+            held.fill(false)
+            pedals.fill(false)
         }
     }
 }
 
-/** Calls [onNote] for every note message; a velocity of 0 means the key went up. */
+/** The pedal that a MIDI controller number stands for. */
+internal fun pedalOf(control: Int): Pedal? = when (control) {
+    64 -> Pedal.Sustain
+    66 -> Pedal.Sostenuto
+    67 -> Pedal.Soft
+    else -> null
+}
+
+/**
+ * Calls [onNote] for every note message; a velocity of 0 means the key went up. [onControl] hears
+ * of pedals and other controllers.
+ */
 internal inline fun parseMidi(
     data: ByteArray,
     offset: Int,
     count: Int,
     onNote: (note: Int, velocity: Float) -> Unit,
+    onControl: (control: Int, value: Int) -> Unit = { _, _ -> },
 ) {
     var i = offset
     val end = offset + count
@@ -127,6 +168,7 @@ internal inline fun parseMidi(
             when (status and 0xF0) {
                 0x90 -> onNote(note, value / 127f)
                 0x80 -> onNote(note, 0f)
+                0xB0 -> onControl(note, value)
             }
         }
         i += length

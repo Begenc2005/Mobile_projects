@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max
@@ -15,9 +17,11 @@ import kotlin.math.sqrt
  *
  * A small two-dimensional flow: speeds live on a coarse grid and are kept free of sources and
  * sinks, which is what makes them swirl; the colours ride on a grid twice as fine. Everything is
- * allocated once, and nothing is computed while the air is clear.
+ * allocated once, and nothing is computed while the air is clear. The computing is done by
+ * [worker], away from the thread that draws and hears touches; the picture of the last finished
+ * step is shown meanwhile.
  */
-internal class LightFluid(width: Float, height: Float, private val light: Boolean) {
+internal class LightFluid(width: Float, height: Float, private val light: Boolean, private val worker: Executor) {
     // About the same number of cells for every shape of stage, and all of them square.
     private val h = sqrt(CELLS * height / max(1f, width)).toInt().coerceIn(16, 64)
     private val w = (h * width / max(1f, height)).toInt().coerceIn(24, 220)
@@ -40,20 +44,43 @@ internal class LightFluid(width: Float, height: Float, private val light: Boolea
 
     // The screen may still be reading the last picture while the next one is written.
     private val pictures = Array(3) { Bitmap.createBitmap(dw, dh, Bitmap.Config.ARGB_8888) }
+    @Volatile
     private var current = 0
     private var pending = 0f
+
+    @Volatile
     private var clear = true
+
+    /** Belongs to whoever is at work on the grids. */
+    private val busy = AtomicBoolean(false)
+
+    // What was blown into the air since the last step: collected here, then handed over.
+    private var gusts = FloatArray(GUSTS * 7)
+    private var handed = FloatArray(GUSTS * 7)
+    private var gustCount = 0
     private val rect = RectF()
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { if (!light) additive(this) }
 
     /** Whether any smoke is left. */
-    val active: Boolean get() = !clear
+    val active: Boolean get() = !clear || gustCount > 0
 
     /**
      * Blows into the air at [x] (0..1 across): [up] and [side] in screen heights per second,
      * [amount] of the colour [rgb] per second.
      */
     fun blow(x: Float, reach: Float, up: Float, side: Float, rgb: Int, amount: Float, dt: Float) {
+        if (gustCount == GUSTS) return
+        val at = 7 * gustCount++
+        gusts[at] = x
+        gusts[at + 1] = reach
+        gusts[at + 2] = up
+        gusts[at + 3] = side
+        gusts[at + 4] = (rgb and 0xFFFFFF).toFloat() // exact below 2^24
+        gusts[at + 5] = amount
+        gusts[at + 6] = dt
+    }
+
+    private fun blowNow(x: Float, reach: Float, up: Float, side: Float, rgb: Int, amount: Float, dt: Float) {
         val cx = x * w
         val r = max(1.2f, reach * w)
         val force = min(1f, dt * 14f)
@@ -89,16 +116,29 @@ internal class LightFluid(width: Float, height: Float, private val light: Boolea
 
     /** Moves the air on. Works in steps of a sixtieth, however fast the screen is. */
     fun step(seconds: Float) {
-        if (clear) return
+        if (clear && gustCount == 0) return
         pending = min(pending + seconds, 3 * STEP)
-        if (pending < STEP * 0.75f) return
-        var steps = 0
-        while (pending >= STEP * 0.75f && steps < 2) {
-            pending = max(0f, pending - STEP)
-            steps++
-            advance(STEP)
+        if (pending < STEP * 0.75f || !busy.compareAndSet(false, true)) return
+        val steps = if (pending >= STEP * 1.75f) 2 else 1
+        pending = max(0f, pending - steps * STEP)
+        val count = gustCount
+        gustCount = 0
+        gusts = handed.also { handed = gusts }
+        worker.execute {
+            try {
+                for (i in 0 until count) {
+                    val at = 7 * i
+                    blowNow(
+                        handed[at], handed[at + 1], handed[at + 2], handed[at + 3],
+                        handed[at + 4].toInt(), handed[at + 5], handed[at + 6],
+                    )
+                }
+                repeat(steps) { if (!clear) advance(STEP) }
+                paintPicture()
+            } finally {
+                busy.set(false)
+            }
         }
-        paintPicture()
     }
 
     private fun advance(dt: Float) {
@@ -227,7 +267,6 @@ internal class LightFluid(width: Float, height: Float, private val light: Boolea
 
     private fun reset() {
         clear = true
-        pending = 0f
         dye.fill(0f)
         vx.fill(0f)
         vy.fill(0f)
@@ -251,8 +290,9 @@ internal class LightFluid(width: Float, height: Float, private val light: Boolea
             pixels[at] = ((alpha * 255f).toInt() shl 24) or ((r * scale).toInt() shl 16) or
                 ((g * scale).toInt() shl 8) or (b * scale).toInt()
         }
-        current = (current + 1) % pictures.size
-        pictures[current].setPixels(pixels, 0, dw, 0, 0, dw, dh)
+        val next = (current + 1) % pictures.size
+        pictures[next].setPixels(pixels, 0, dw, 0, 0, dw, dh)
+        current = next
     }
 
     fun draw(canvas: Canvas, width: Float, height: Float, strength: Float) {
@@ -268,5 +308,8 @@ internal class LightFluid(width: Float, height: Float, private val light: Boolea
         const val STEP = 1f / 60f
         const val SWIRL = 16f
         const val LIMIT = 2.4f
+
+        /** More than ten fingers and their strikes ever cause in the time of a step. */
+        const val GUSTS = 96
     }
 }

@@ -64,10 +64,11 @@ fun Stage(
     val colors = LocalPerdeColors.current
     val density = LocalDensity.current.density
     val scope = rememberCoroutineScope()
+    val assets = LocalContext.current.assets
     val trusted = rememberRich(colors.id.name)
-    val rich = remember(colors, trusted) { Scene.create(colors, density, trusted) }
+    val rich = remember(colors, trusted) { Scene.create(colors, density, assets, trusted) }
     // Takes over on a phone that cannot keep up with the shader.
-    val light = remember(colors) { lazy(LazyThreadSafetyMode.NONE) { Scene.create(colors, density, rich = false) } }
+    val light = remember(colors) { lazy(LazyThreadSafetyMode.NONE) { Scene.create(colors, density, assets, rich = false) } }
     val input = remember { SceneInput() }
     state.spark = colors.spark
     // A new scene opens like the iris of a lens, as between two acts.
@@ -86,7 +87,7 @@ fun Stage(
             .clipToBounds()
             .pointerInput(viewport) { slide(viewport, scope) }
             .drawWithCache {
-                val painter = StagePainter(colors, size.width, size.height, density, naming)
+                val painter = StagePainter(colors, size.width, size.height, density, naming, state.worker)
                 onDrawBehind {
                     state.frame
                     val keys = KeyboardGeometry(
@@ -119,10 +120,9 @@ fun Stage(
 
 /** Drags and pinches the keyboard. Let go in motion, it rolls on and comes to rest by itself. */
 private suspend fun PointerInputScope.slide(viewport: KeyboardViewport, scope: CoroutineScope) {
-    var rolling: Job? = null
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        rolling?.cancel()
+        viewport.halt()
         val speed = VelocityTracker()
         speed.addPosition(down.uptimeMillis, down.position)
         var moving = false
@@ -149,7 +149,7 @@ private suspend fun PointerInputScope.slide(viewport: KeyboardViewport, scope: C
         } while (event.changes.any { it.pressed })
         val leaving = speed.calculateVelocity().x
         if (!moving || abs(leaving) < 120 * density) return@awaitEachGesture
-        rolling = scope.launch {
+        viewport.rolling = scope.launch {
             var before = 0f
             AnimationState(0f, initialVelocity = leaving).animateDecay(exponentialDecay(frictionMultiplier = 1.4f)) {
                 val from = viewport.firstWhite

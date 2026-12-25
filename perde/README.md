@@ -2,15 +2,15 @@
 
 Android için piyano. Kotlin + Jetpack Compose arayüz, C++ (Oboe) ses motoru. İnternet, hesap ve izin istemez.
 
-- **Ses:** altı gerçek piyano (Yamaha C5, Steinway B, Kawai, Knight duvar piyanosu, keçe piyano, antika saloon) ve 9 enstrüman daha; katmanlar arası yumuşak geçiş, susturucu sesi, tel rezonansı, ayarlanabilir uzatma seviyesi, SF2 açma, yankı, koro, eko, ekolayzer
+- **Ses:** altı gerçek piyano (Yamaha C5, Steinway B, Kawai, Knight duvar piyanosu, keçe piyano, antika saloon) ve 30 enstrüman daha (Rhodes, klasik ve akustik gitar, arp, yaylılar, keman, çello, üflemeliler, kalimba, marimba, çanlar…); iki sesi birlikte çalma, 12 hazır ses, tel rezonansı, ayarlanabilir uzatma seviyesi, SF2 açma, yankı, ışıltı, bant sıcaklığı, tremolo, koro, eko, ekolayzer
 - **Şarkılar:** kamu malı 121 parça (34 düzenleme, 87 tam nota), her birinin kolay sürümü; bekleyen öğrenme modu, puanlı çalma, dinleme, tek el, %25-150 hız, döngü
 - **Diller:** English, Русский, Türkçe, Türkmençe; uygulama içinden veya Android 13+ sistem ayarlarından seçilir
-- **Çalma yardımcıları:** 14 davul ritmi, katmanlı döngü kaydedici (davulun ölçüsüne uyar), tuşlarda 9 dizi, tek parmakla akor
+- **Çalma yardımcıları:** gerçek davul ve darbuka kayıtlarıyla 14 ritim, katmanlı döngü kaydedici (davulun ölçüsüne uyar), tuşlarda 9 dizi, tek parmakla akor
 - **Çalışma:** günlük süre, hedef ve üst üste gün sayacı; müzik hafızası, nota okuma, nota bulma, aralık ve akor tanıma alıştırmaları
 - **MIDI:** başka uygulamadan veya dosya yöneticisinden tek dokunuşla açma; grup için yazılmış dosyalar iki ele düzenlenir
 - **Müziklerim:** kayıt, WAV ve MIDI paylaşma, her şeyi tek dosyaya yedekleme ve geri yükleme
-- **Klavye:** 88 tuş, kaydırma, yakınlaştırma, mini harita, tek/çift/karşılıklı düzen, USB MIDI
-- **Görünüm:** notalara tepki veren 9 canlı sahne (Android 13+ gölgelendirici, eskilerde boyanmış sürüm), temaya özel parçacıklar, şarkı kapakları, akor adları, metronom
+- **Klavye:** 88 tuş, kaydırma, yakınlaştırma, mini harita, tek/çift/karşılıklı düzen, USB MIDI (pedallar dahil)
+- **Görünüm:** notalara tepki veren 12 canlı sahne (Android 13+ gölgelendirici, eskilerde aynı sahnelerin önceden çizilmiş anları), tuşlardan yükselen akışkan duman, cam notalar, temaya özel parçacıklar, şarkı kapakları, akor adları, metronom
 
 ## Derleme
 
@@ -55,5 +55,7 @@ Güncellemelerin eski sürümün üstüne kurulabilmesi için depo gizli değiş
 Konser piyanosu: Salamander Grand Piano V3, Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), kısaltılıp dönüştürüldü. Diğer piyanolar: [VCSL](https://github.com/sgossner/VCSL) ve [Old Piano FB](https://github.com/freepats/old-piano-FB), CC0; `tools/soundfonts/pianos.py` altısını da kaynaklarından yeniden üretir. Diğer enstrümanlar: FluidR3 GM (Frank Wen) ve MuseScore General (S. Christian Collins ve diğerleri), MIT; `tools/soundfonts/build.py`. Piyano dosyaları stereo Vorbis örnekleri ve biçimin boş bıraktığı birkaç üreteç kullanır; bunlar Perde'ye özel uzantılardır.
 
 Notalar: [Mutopia Project](https://www.mutopiaproject.org) dizgileri, parça parça kaynak ve lisans için bkz. `licenses/SCORES.md`. `tools/songs/perform.py` düz notayı ses yüksekliği, pedal ve tempo ile yoruma çevirir. Telifli şarkılar bilerek eklenmemiştir.
+
+Rhodes: jRhodes3c, Jeff Learman, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Davul: MuldjordKit, Lars Muldjord, CC BY 4.0 (Drum samples provided by DrumGizmo.org). Yaylılar ve üflemeliler: [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), CC0. Üretim betikleri: `tools/soundfonts/{world,orchestra,drums}.py`. Sahnelerin resimleri: `tools/scenes/render.py`.
 
 Yazı tipleri: Instrument Sans, Bodoni Moda, Kiril harfleri için Golos Text ve Playfair Display; anahtar ve diyez çizimleri Bravura (hepsi SIL OFL 1.1, bkz. `licenses/`). Oboe: Apache 2.0. stb_vorbis: kamu malı.

@@ -44,7 +44,7 @@ class LightFluidTest {
 
     @Test
     fun `smoke rises from a held key and clears up afterwards`() {
-        val fluid = LightFluid(width, height, light = false)
+        val fluid = LightFluid(width, height, light = false, Runnable::run)
         val dt = 1 / 60f
         repeat(8) {
             fluid.blow(0.3f, 0.02f, 1.1f, 0.9f, 0xFFFF8030.toInt(), 10f, dt)
@@ -64,7 +64,7 @@ class LightFluidTest {
 
     @Test
     fun `it costs little`() {
-        val fluid = LightFluid(width, height, light = false)
+        val fluid = LightFluid(width, height, light = false, Runnable::run)
         val begin = System.nanoTime()
         repeat(300) {
             for (i in 0 until 10) fluid.blow(0.05f + i * 0.1f, 0.02f, 0.8f, 0.1f, -1, 3f, 1 / 60f)

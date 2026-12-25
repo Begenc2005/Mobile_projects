@@ -11,7 +11,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,8 +23,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -47,10 +54,12 @@ fun ThemePreview(
     val here = LocalPerdeColors.current
     val colors = remember(id) { colorsOf(id) }
     val density = LocalDensity.current.density
+    val assets = LocalContext.current.assets
     val trusted = rememberRich("previews")
-    val scene = remember(id, trusted) { Scene.create(colors, density * 0.55f, trusted) }
+    val scene = remember(id, trusted) { Scene.create(colors, density * 0.55f, assets, trusted) }
     val input = remember { SceneInput() }
     val clock = sceneClock(moving)
+    var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val shape = RoundedCornerShape(14.dp)
     Box(
         modifier
@@ -61,7 +70,12 @@ fun ThemePreview(
             .border(if (selected) 3.dp else 1.dp, if (selected) here.accent else here.panelLine, shape),
     ) {
         Spacer(
-            Modifier.matchParentSize().drawBehind {
+            Modifier.matchParentSize().onPlaced { place = it }.drawBehind {
+                // Scrolled out of sight: the next frame looks again.
+                if (moving && place?.takeIf { it.isAttached }?.boundsInWindow()?.isEmpty == true) {
+                    clock()
+                    return@drawBehind
+                }
                 val time = 18f + clock()
                 input.time = time
                 input.energy = 0.25f

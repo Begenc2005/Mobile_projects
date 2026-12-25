@@ -99,6 +99,24 @@ class NativePianoTest {
     }
 
     @Test
+    fun aSecondInstrumentAndEveryEffectSoundTogether() {
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        assertEquals(null, NativePiano.loadAsset(assets, "instruments/felt.sf3", 1.9f, false))
+        assertEquals(null, NativePiano.loadAsset(assets, "instruments/strings.sf3", 1.5f, true))
+        for (type in listOf(NativePiano.WARMTH, NativePiano.TREMOLO, NativePiano.SHIMMER, NativePiano.LAYER_LEVEL)) {
+            NativePiano.post(type, 0, 0.7f, NativePiano.PLAYER, 0, 0)
+        }
+        noteOn(60, 0.8f)
+        waitUntil("both instruments") { report()[11] == 2.0 }
+        waitUntil("sound") { NativePiano.loudness() > 0.002f }
+        noteOff(60)
+        NativePiano.clearLayer()
+        for (type in listOf(NativePiano.WARMTH, NativePiano.TREMOLO, NativePiano.SHIMMER)) {
+            NativePiano.post(type, 0, 0f, NativePiano.PLAYER, 0, 0)
+        }
+    }
+
+    @Test
     fun scheduledNotesWaitForTheirTime() {
         val now = System.nanoTime()
         NativePiano.post(NativePiano.NOTE_ON, 60, 0.8f, NativePiano.SONG, 0, now + 600_000_000)

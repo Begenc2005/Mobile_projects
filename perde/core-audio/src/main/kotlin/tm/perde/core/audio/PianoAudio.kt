@@ -121,6 +121,9 @@ enum class Pedal { Sustain, Sostenuto, Soft }
 interface PlayerListener {
     fun onNoteOn(note: Int, velocity: Float, timeNanos: Long)
     fun onNoteOff(note: Int, timeNanos: Long)
+
+    /** The sustain pedal of a MIDI keyboard moved. */
+    fun onSustain(down: Boolean, timeNanos: Long) = Unit
 }
 
 /** The instrument as the rest of the app sees it. Call from the main thread. */
