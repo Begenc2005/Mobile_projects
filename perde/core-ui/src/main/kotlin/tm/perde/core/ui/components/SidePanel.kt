@@ -31,6 +31,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -98,7 +100,7 @@ fun SidePanel(
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp),
                     content = {
-                        content()
+                        CompositionLocalProvider(LocalArrivals provides remember { Arrivals() }) { content() }
                         Spacer(Modifier.height(20.dp))
                     },
                 )

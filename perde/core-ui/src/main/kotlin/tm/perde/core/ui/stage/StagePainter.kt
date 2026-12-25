@@ -85,7 +85,6 @@ class StagePainter(
         typeface = Typeface.DEFAULT_BOLD
     }
     private val names = Array(PianoRange.KEY_COUNT) { pitchName(it + PianoRange.FIRST, naming) }
-    private val shine = Paint(Paint.FILTER_BITMAP_FLAG)
     private val petal = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val accentFilter = tint(colors.accent.toArgb())
     private val sprite = when (colors.spark) {

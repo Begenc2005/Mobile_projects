@@ -3,6 +3,7 @@ package tm.perde.core.ui.stage
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.tween
@@ -24,6 +25,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -33,6 +39,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -63,7 +70,8 @@ fun Stage(
     val light = remember(colors) { lazy(LazyThreadSafetyMode.NONE) { Scene.create(colors, density, rich = false) } }
     val input = remember { SceneInput() }
     state.spark = colors.spark
-    // A new scene fades in from the dark, as between two acts.
+    // A new scene opens like the iris of a lens, as between two acts.
+    val iris = remember { Path().apply { fillType = PathFillType.EvenOdd } }
     val shade = remember { Animatable(0f) }
     var shown by remember { mutableStateOf(colors) }
     LaunchedEffect(colors) {
@@ -71,7 +79,7 @@ fun Stage(
         shown = colors
         state.wake()
         shade.snapTo(1f)
-        shade.animateTo(0f, tween(650))
+        shade.animateTo(0f, tween(900, easing = FastOutSlowInEasing))
     }
     Spacer(
         modifier
@@ -91,7 +99,19 @@ fun Stage(
                         scene.draw(canvas, size.width, size.height, input)
                         painter.draw(canvas, state, keys, falling)
                     }
-                    if (shade.value > 0f) drawRect(colors.lacquer, alpha = shade.value)
+                    if (shade.value > 0f) {
+                        val radius = hypot(size.width, size.height) / 2 * (1f - shade.value)
+                        iris.rewind()
+                        iris.addRect(Rect(Offset.Zero, size))
+                        iris.addOval(Rect(center, radius))
+                        drawPath(iris, colors.lacquer)
+                        for (i in 0..3) {
+                            drawCircle(
+                                colors.accent, radius + i * 3 * density, center, alpha = shade.value * (0.7f - 0.17f * i),
+                                style = Stroke(3 * density),
+                            )
+                        }
+                    }
                 }
             },
     )

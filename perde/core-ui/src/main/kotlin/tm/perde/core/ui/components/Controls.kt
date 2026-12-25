@@ -2,6 +2,7 @@ package tm.perde.core.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -45,8 +46,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -61,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import tm.perde.core.ui.theme.LocalPerdeColors
 
 private val PillShape = RoundedCornerShape(10.dp)
@@ -98,12 +102,13 @@ fun RailIcon(
 ) {
     val colors = LocalPerdeColors.current
     val source = remember { MutableInteractionSource() }
+    val fill by animateColorAsState(if (active) colors.accent else colors.accent.copy(alpha = 0f), label = "rail")
     IconButton(
         onClick = onClick,
         modifier = modifier.springy(source),
         interactionSource = source,
         colors = IconButtonDefaults.iconButtonColors(
-            containerColor = if (active) colors.accent else Color.Transparent,
+            containerColor = fill,
             contentColor = if (active) colors.onAccent else tint ?: colors.text,
         ),
     ) { Icon(painterResource(icon), contentDescription = label) }
@@ -243,9 +248,31 @@ fun OptionRow(title: String, selected: Boolean, onSelect: () -> Unit, hint: Stri
     }
 }
 
+/** Counts the sections of a panel that has just been opened, so that they come in one by one. */
+internal class Arrivals {
+    var next = 0
+}
+
+internal val LocalArrivals = staticCompositionLocalOf<Arrivals?> { null }
+
+@Composable
+private fun Modifier.arriving(): Modifier {
+    val arrivals = LocalArrivals.current ?: return this
+    val order = remember { arrivals.next++ }
+    val way = remember { Animatable(if (order < 6) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        delay(45L * order)
+        way.animateTo(1f, spring(0.80f, Spring.StiffnessMediumLow))
+    }
+    return graphicsLayer {
+        alpha = way.value.coerceIn(0f, 1f)
+        translationX = (1f - way.value) * 56.dp.toPx()
+    }
+}
+
 @Composable
 fun PanelSection(title: String, hint: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
+    Column(Modifier.fillMaxWidth().arriving().padding(top = 18.dp)) {
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
