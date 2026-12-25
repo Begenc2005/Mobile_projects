@@ -216,7 +216,9 @@ class PlayingTest {
         val keyboard = compose.onNodeWithContentDescription("Piano keyboard", substring = true)
         for (theme in ThemeId.entries) {
             runBlocking { preferences.update { it.copy(theme = theme) } }
-            run(1_500) // until the new scene has opened
+            run(200)
+            compose.mainClock.advanceTimeBy(1_500) // until the new scene has opened
+            run(200)
             keyboard.performTouchInput {
                 for (finger in 0 until 3) down(finger, Offset(width * (finger * 2 + 1) / 6.4f, height * 0.85f))
             }

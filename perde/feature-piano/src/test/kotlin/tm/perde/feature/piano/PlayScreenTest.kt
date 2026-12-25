@@ -7,9 +7,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -364,6 +366,28 @@ class PlayScreenTest {
         screenshot("panel-themes")
         compose.onNodeWithText("Denizin Altı").performScrollTo().performClick()
         assertEquals(ThemeId.Ocean, chosen.theme)
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR-$PHONE")
+    fun aNewThemeShowsThroughTheOpeningIris() {
+        var state by mutableStateOf(running)
+        compose.setContent {
+            PerdeTheme(colorsOf(state.preferences.theme)) { PlayContent(state, stage, sink, { 1 }, PlayActions()) }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread {
+            state = running.copy(preferences = turkish.copy(theme = ThemeId.Ocean))
+            Snapshot.sendApplyNotifications()
+        }
+        repeat(20) { compose.mainClock.advanceTimeByFrame() }
+        val picture = compose.onRoot().captureToImage().asAndroidBitmap()
+        screenshot("theme-iris")
+        val y = picture.height * 28 / 100
+        val lacquer = colorsOf(ThemeId.Ocean).lacquer.toArgb()
+        assertEquals("still closed at the edge", lacquer, picture.getPixel(picture.width / 100, y))
+        assertTrue("open in the middle", picture.getPixel(picture.width / 2, y) != lacquer)
     }
 
     @Test

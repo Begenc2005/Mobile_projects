@@ -72,7 +72,7 @@ fun Stage(
     val input = remember { SceneInput() }
     state.spark = colors.spark
     // A new scene opens like the iris of a lens, as between two acts.
-    val iris = remember { Path().apply { fillType = PathFillType.EvenOdd } }
+    val iris = remember { Path() }
     val shade = remember { Animatable(0f) }
     var shown by remember { mutableStateOf(colors) }
     LaunchedEffect(colors) {
@@ -103,6 +103,7 @@ fun Stage(
                     if (shade.value > 0f) {
                         val radius = hypot(size.width, size.height) / 2 * (1f - shade.value)
                         iris.rewind()
+                        iris.fillType = PathFillType.EvenOdd // which rewinding has reset
                         iris.addRect(Rect(Offset.Zero, size))
                         iris.addOval(Rect(center, radius))
                         drawPath(iris, colors.lacquer)
