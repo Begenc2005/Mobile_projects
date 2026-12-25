@@ -11,8 +11,8 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -21,6 +21,7 @@ import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -29,7 +30,6 @@ import tm.perde.core.audio.AudioReport
 import tm.perde.core.audio.AudioState
 import tm.perde.core.audio.Groove
 import tm.perde.core.ui.theme.ThemeId
-import tm.perde.core.ui.theme.label
 
 /** The whole path on a device: finger, canvas, JNI, queue, engine, audio stream. */
 @RunWith(AndroidJUnit4::class)
@@ -130,6 +130,7 @@ class PlayingTest {
         waitFor("sound") { audio.state.value == AudioState.Running }
         // Until then the system's splash window is still on top and takes the touches.
         waitForTheWindow()
+        touchesHaveToArrive()
         run(500)
         val keyboard = compose.onNodeWithContentDescription("Piano keyboard", substring = true)
             .fetchSemanticsNode().boundsInWindow
@@ -158,6 +159,15 @@ class PlayingTest {
         Log.i("PerdeTest", "report after $TAPS system touches, $refused refused: $report")
         assertEquals("$report", TAPS.toLong(), report.measuredNotes)
         assertTrue("$report", report.averageInputDelayMs > 0.0 && report.maxInputDelayMs < 1_000.0)
+    }
+
+    /**
+     * On Android 13 the emulator's test bridge goes on believing in an upright screen after the
+     * app has turned it, and its touches land beside the keys. Its pictures give that away.
+     */
+    private fun touchesHaveToArrive() {
+        val picture = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        assumeTrue("the test bridge has not noticed that the screen is turned", picture.width > picture.height)
     }
 
     /** Returns whether the system delivered the event. */
@@ -206,7 +216,7 @@ class PlayingTest {
         val keyboard = compose.onNodeWithContentDescription("Piano keyboard", substring = true)
         for (theme in ThemeId.entries) {
             runBlocking { preferences.update { it.copy(theme = theme) } }
-            run(700)
+            run(1_500) // until the new scene has opened
             keyboard.performTouchInput {
                 for (finger in 0 until 3) down(finger, Offset(width * (finger * 2 + 1) / 6.4f, height * 0.85f))
             }
@@ -219,10 +229,14 @@ class PlayingTest {
         // A slow device plays in front of the painted scenes. The gallery always shows the real ones.
         compose.onNodeWithContentDescription("Themes").performClick()
         run(1_500)
-        for (theme in listOf(ThemeId.ConcertHall, ThemeId.Karakum, ThemeId.EnchantedForest, ThemeId.Ember, ThemeId.MinimalWhite)) {
-            compose.onNodeWithText(compose.activity.getString(theme.label)).performScrollTo()
+        for (page in 1..4) {
+            screenshot("gallery-$page")
+            compose.onRoot().performTouchInput {
+                down(Offset(width * 0.85f, height * 0.9f))
+                repeat(12) { moveBy(Offset(0f, -height * 0.06f)) }
+                up()
+            }
             run(900)
-            screenshot("gallery-$theme")
         }
     }
 
@@ -253,6 +267,9 @@ class PlayingTest {
     fun drumsALoopAndAnExercise() {
         waitFor("the grand") { audio.state.value == AudioState.Running && audio.loading.value == 1f }
         waitForTheWindow()
+        touchesHaveToArrive()
+        // The scenes have a test of their own; drawn without a graphics chip they only slow this one down.
+        runBlocking { preferences.update { it.copy(reduceMotion = true) } }
         compose.onNodeWithContentDescription("Rhythm").performClick()
         waitForText("Rock")
         settle()
@@ -304,7 +321,7 @@ class PlayingTest {
         waitFor("a verdict") {
             listOf("Correct!", "Not quite").any { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }
         }
-        runBlocking { preferences.update { it.copy(groove = Groove.Click) } }
+        runBlocking { preferences.update { it.copy(groove = Groove.Click, reduceMotion = false) } }
     }
 
     @Test

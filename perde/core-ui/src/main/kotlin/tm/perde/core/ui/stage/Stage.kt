@@ -80,7 +80,7 @@ fun Stage(
         shown = colors
         state.wake()
         shade.snapTo(1f)
-        shade.animateTo(0f, tween(900, easing = FastOutSlowInEasing))
+        shade.animateTo(0f, tween(750, easing = FastOutSlowInEasing))
     }
     Spacer(
         modifier

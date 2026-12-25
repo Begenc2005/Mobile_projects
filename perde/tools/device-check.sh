@@ -55,10 +55,14 @@ sleep 1
 adb exec-out screencap -p > "$out/release.png"
 # Play a song in the release build the way a person would, finding buttons by their text.
 tap_text() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  local at
-  at=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep "text=\"$1\"" | head -1 |
-    sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+  local at=""
+  for try in 1 2 3 4; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    at=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep "text=\"$1\"" | head -1 |
+      sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+    [ -n "$at" ] && break
+    sleep 3  # the ring that shows an instrument loading keeps the finder waiting as well
+  done
   if [ -z "$at" ]; then echo "no \"$1\" on screen"; status=1; return; fi
   read -r x1 y1 x2 y2 <<<"$at"
   adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
