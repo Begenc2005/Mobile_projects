@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,6 +29,7 @@ import tm.perde.core.audio.AudioReport
 import tm.perde.core.audio.AudioState
 import tm.perde.core.audio.Groove
 import tm.perde.core.ui.theme.ThemeId
+import tm.perde.core.ui.theme.label
 
 /** The whole path on a device: finger, canvas, JNI, queue, engine, audio stream. */
 @RunWith(AndroidJUnit4::class)
@@ -217,14 +219,10 @@ class PlayingTest {
         // A slow device plays in front of the painted scenes. The gallery always shows the real ones.
         compose.onNodeWithContentDescription("Themes").performClick()
         run(1_500)
-        for (page in 1..3) {
-            screenshot("gallery-$page")
-            compose.onNodeWithText("Deep Space").performTouchInput {
-                down(center)
-                repeat(12) { moveBy(Offset(0f, -60f)) }
-                up()
-            }
+        for (theme in listOf(ThemeId.ConcertHall, ThemeId.Karakum, ThemeId.EnchantedForest, ThemeId.Ember, ThemeId.MinimalWhite)) {
+            compose.onNodeWithText(compose.activity.getString(theme.label)).performScrollTo()
             run(900)
+            screenshot("gallery-$theme")
         }
     }
 
